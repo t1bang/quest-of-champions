@@ -1228,17 +1228,45 @@ function drawChampTrophy(x,y,k){ctx.save();ctx.translate(x,y);ctx.scale(k,k);
   ctx.fillStyle='#6b4600';ctx.font="bold 8px 'Rubik',Arial";ctx.textAlign='center';ctx.fillText('CHAMPIONS',0,51);
   if((t+20)%50<8){ctx.fillStyle='#fff';ctx.fillRect(14,-52,3,10);ctx.fillRect(10,-48,11,3);}
   ctx.restore();}
+function bossFist(x,y,k,col,flip){ctx.save();ctx.translate(x,y);ctx.scale(flip?-k:k,k);
+  ctx.fillStyle='#111';roundRect(-21,-19,42,38,12);ctx.fill();ctx.fillStyle=col;roundRect(-18,-16,36,32,10);ctx.fill();
+  ctx.fillStyle='rgba(0,0,0,0.28)';for(let i=0;i<3;i++)ctx.fillRect(-12+i*10,-14,2,12);ctx.fillStyle='rgba(255,255,255,0.18)';ctx.fillRect(-14,-13,26,4);
+  ctx.fillStyle=col;roundRect(-24,-4,12,18,6);ctx.fill();ctx.strokeStyle='#111';ctx.lineWidth=2;roundRect(-24,-4,12,18,6);ctx.stroke();ctx.restore();}
+function fireBall(x,y,r){for(let i=0;i<10;i++){const a=i/10*Math.PI*2,fl=r*(.7+.3*Math.sin(t/3+i*2));for(const [c,k] of [['#c41a0a',1],['#ff7a00',.75],['#ffd23f',.45]]){ctx.fillStyle=c;ctx.beginPath();
+    const bx=x+Math.cos(a)*r*.75,by=y+Math.sin(a)*r*.75;ctx.moveTo(bx-6*k,by);ctx.quadraticCurveTo(bx+Math.cos(a)*fl*k,by+Math.sin(a)*fl*k-fl*.6*k,bx+6*k,by);ctx.fill();}}
+  const g=ctx.createRadialGradient(x-r*.3,y-r*.3,2,x,y,r);g.addColorStop(0,'#ffb347');g.addColorStop(1,'#c8500a');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();
+  ctx.strokeStyle='#3a1500';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.stroke();ctx.beginPath();ctx.moveTo(x-r,y);ctx.lineTo(x+r,y);ctx.moveTo(x,y-r);ctx.lineTo(x,y+r);ctx.stroke();
+  ctx.beginPath();ctx.arc(x-r*1.25,y,r*.85,-0.9,0.9);ctx.stroke();ctx.beginPath();ctx.arc(x+r*1.25,y,r*.85,Math.PI-0.9,Math.PI+0.9);ctx.stroke();}
+function iceFootball(x,y,r){ctx.save();ctx.translate(x,y);ctx.rotate(-0.5);
+  ctx.fillStyle='#7a3d12';ctx.beginPath();ctx.ellipse(0,0,r*1.25,r*.75,0,0,7);ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-r*.4,0);ctx.lineTo(r*.4,0);ctx.stroke();for(let i=-2;i<=2;i++){ctx.beginPath();ctx.moveTo(i*r*.16,-4);ctx.lineTo(i*r*.16,4);ctx.stroke();}
+  ctx.fillStyle='rgba(170,230,255,0.55)';ctx.strokeStyle='#e8fbff';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-r*1.6,-r*.4);ctx.lineTo(-r*.8,-r*1.15);ctx.lineTo(r*.9,-r*1.1);ctx.lineTo(r*1.65,-r*.2);ctx.lineTo(r*1.2,r*1.0);ctx.lineTo(-r*1.1,r*1.05);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.strokeStyle='rgba(255,255,255,0.8)';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(-r*.9,-r*.8);ctx.lineTo(-r*.3,-r*.95);ctx.moveTo(r*.5,r*.6);ctx.lineTo(r*1.1,r*.3);ctx.stroke();
+  for(let i=0;i<5;i++){const a=t/15+i*1.3;ctx.fillStyle='#fff';ctx.fillRect(Math.cos(a)*r*1.8,Math.sin(a)*r*1.3,2,2);}ctx.restore();}
+function lightningOrb(x,y,r){const g=ctx.createRadialGradient(x,y,2,x,y,r);g.addColorStop(0,'#fff');g.addColorStop(.4,'#c9b8ff');g.addColorStop(1,'rgba(110,70,255,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();
+  ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.shadowColor='#9f7bff';ctx.shadowBlur=12;for(let i=0;i<5;i++){let a=(i/5)*Math.PI*2+t/7,px=x,py=y;ctx.beginPath();ctx.moveTo(px,py);for(let j=1;j<=4;j++){px=x+Math.cos(a)*r*j/4*1.3+((j*13+t*5+i*7)%10-5);py=y+Math.sin(a)*r*j/4*1.3+((j*17+t*3+i*5)%10-5);ctx.lineTo(px,py);}ctx.stroke();}ctx.shadowBlur=0;}
+function bossHands(o,kind,x,y,sc){const col=o.gloves||o.skin,k=sc*0.95,dx=72*sc;
+  if(kind==='fire'){bossFist(x-dx,y,k,col,false);fireBall(x+dx,y-28*sc,22*sc);bossFist(x+dx,y,k,col,true);}
+  else if(kind==='ice'){bossFist(x-dx,y,k,col,false);iceFootball(x-dx,y-30*sc,18*sc);bossFist(x+dx,y,k,col,true);}
+  else{lightningOrb(x-dx,y-20,34*sc);lightningOrb(x+dx,y-20,34*sc);bossFist(x-dx,y,k,col,false);bossFist(x+dx,y,k,col,true);
+    if(t%20<12){ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.shadowColor='#9f7bff';ctx.shadowBlur=16;ctx.beginPath();let px=x-dx,py=y-20;ctx.moveTo(px,py);for(let j=1;j<=8;j++){px=x-dx+2*dx*j/8;py=y-20+((j*29+t*7)%24-12);ctx.lineTo(px,py);}ctx.stroke();ctx.shadowBlur=0;}}}
 function drawTitle(){
   bgStars();MENU.items=[];
-  // three bosses up top
-  const bosses=[[LEVELS[1].boss,180,'fire'],[LEVELS[2].boss,480,'ice'],[LEVELS[3].boss,780,'lightning']];
-  for(const [b,x,kind] of bosses){const feet=150,sc=0.56;bossAura(kind,x,feet,130);titleFig(b.o,x,feet,sc,x<480?1:(x>480?-1:1),true);
-    {const hy=feet-b.o.size*25*sc*1.55;if(t%90<84){ctx.fillStyle='#ff2020';ctx.shadowColor='#ff0000';ctx.shadowBlur=10;ctx.fillRect(x-7,hy,4,3);ctx.fillRect(x+3,hy,4,3);ctx.shadowBlur=0;}}
-    outlined(b.name,x,feet+16,13,kind==='fire'?'#ff8a3d':kind==='ice'?'#9be7ff':'#c9b8ff');}
+  // three bosses up top: giant faces and hands, THUNDERTAKER in the middle
+  const bosses=[[LEVELS[1].boss,170,'fire',1.05],[LEVELS[3].boss,480,'lightning',1.25],[LEVELS[2].boss,790,'ice',1.05]];
+  for(const [b,x,kind,sc] of bosses){const top=b.o.hat||b.o.hair&&b.o.hair.type==='crown'?40:26,bodyH=b.o.size*47*sc,feet=top+bodyH;
+    bossAura(kind,x,170,190);
+    ctx.save();ctx.beginPath();ctx.rect(x-170,0,340,172);ctx.clip();
+    titleFig(b.o,x,feet,sc,1,true);
+    // fade the body out under the face
+    const gr=ctx.createLinearGradient(0,118,0,172);gr.addColorStop(0,'rgba(5,5,10,0)');gr.addColorStop(1,'rgba(5,5,10,1)');ctx.fillStyle=gr;ctx.fillRect(x-170,118,340,56);
+    ctx.restore();
+    const hy=feet-b.o.size*38.75*sc;if(t%90<84){ctx.fillStyle='#ff2020';ctx.shadowColor='#ff0000';ctx.shadowBlur=12;ctx.fillRect(x-13*sc,hy,7*sc,5*sc);ctx.fillRect(x+6*sc,hy,7*sc,5*sc);ctx.shadowBlur=0;}
+    bossHands(b.o,kind,x,150,sc);
+    outlined(b.name,x,kind==='lightning'?184:178,kind==='lightning'?17:14,kind==='fire'?'#ff8a3d':kind==='ice'?'#9be7ff':'#c9b8ff');}
   // title with the three prizes around it
-  outlined('QUEST OF',W/2,196,46,'#e0202a');outlined('CHAMPIONS',W/2,250,74,'#f2c94c');
-  drawChampRing(118,232,0.95);drawChampTrophy(842,230,1.05);drawChampBelt(W/2,302,1.05);
-  if(t%60<40)outlined('TAP TO START',W/2,348,26,'#fff');
+  outlined('QUEST OF',W/2,214,44,'#e0202a');outlined('CHAMPIONS',W/2,264,70,'#f2c94c');
+  drawChampRing(130,262,0.95);drawChampTrophy(830,256,1.05);drawChampBelt(W/2,312,1.0);
+  if(t%60<40)outlined('TAP TO START',W/2,354,24,'#fff');
   // the crew: playable champions in back, big three beside Tone, Tone front and center
   const others=Object.keys(CHARS).filter(k=>k!=='tone');
   const backX=[46,112,178,710,776,842,908];
@@ -1248,7 +1276,6 @@ function drawTitle(){
   titleFig(L1.o,365,530,1.0,1,true);
   titleFig(L2.o,598,530,1.0,-1,true);
   titleFig(TONE,W/2,536,1.12,1,false);
-  outlined('T1 ENTERTAINMENT · CEDAR RAPIDS, IOWA',W/2,372,11,'#888');
 }
 // slim the wide-stance champions so every card matches Tone's build
 const SELECT_FIT={silence:0.95,jlimm:0.82,klazik:0.82};
