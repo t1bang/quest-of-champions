@@ -408,7 +408,9 @@ function showLinks(mode){
 // ---------------- cutscenes ----------------
 // Each scene is a list of beats: {d:frames, s:(k)=>{} setup, u:(k,f)=>{} per-frame, cap:'caption'}
 function actor(o,x,z,face){return {o,x,y:z,z,face:face||1,walk:0,attack:0,kick:0,hurt:0,air:false,moving:false};}
+function champShort(){return {tone:'Tone',ike:'Ike',silence:'Silence',chuck:'Chuck',nikki:'Nikki',jlimm:'J-Limm',tevin:'Tevin',klazik:'Klazik'}[charKey]||CHARS[charKey].name;}
 function startCutscene(n){
+  const FULLNAME=CHARS[charKey].name,SHORT=champShort();
   cut={beats:[],i:0,f:0,actors:{},fx:[]};const c=cut;
   const me=actor(CHARS[charKey].o,-80,GROUND-60,1);c.actors.me=me;
   const team=actor(L.team.o,-140,GROUND-40,1);c.actors.team=team;
@@ -420,13 +422,13 @@ function startCutscene(n){
     const shoot=(from)=>{c.fx.push({type:'ball',x:from.x-20,y:from.y-70,vx:(HOOP.x-from.x)/42,vy:-11,g:0.33,life:42,swish:true});};
     const happy=()=>{floatText(me.x,me.y-130,'HA HA!','#fff');floatText(team.x,team.y-130,'LET\'S GO!','#fff');};
     c.beats=[
-      {d:60,cap:'T1 ARENA · Tone and Step Curly just hooping…',u:(k,f)=>{if(f%14<7){me.walk+=0.2;}}},
-      {d:40,cap:'Tone passes it over.',s:()=>{me.attack=1;c.fx.push({type:'ball',x:me.x-30,y:me.y-60,vx:-3.2,vy:-5,g:0.3,life:36});},u:(k,f)=>{me.attack=Math.max(0,1-f/30);}},
+      {d:60,cap:`T1 ARENA · ${SHORT} and Step Curly just hooping…`,u:(k,f)=>{if(f%14<7){me.walk+=0.2;}}},
+      {d:40,cap:`${SHORT} passes it over.`,s:()=>{me.attack=1;c.fx.push({type:'ball',x:me.x-30,y:me.y-60,vx:-3.2,vy:-5,g:0.3,life:36});},u:(k,f)=>{me.attack=Math.max(0,1-f/30);}},
       {d:60,cap:'Curly lets it fly… SWISH!',s:()=>{team.attack=1;shoot(team);},u:(k,f)=>{team.attack=Math.max(0,1-f/40);if(f===42){puff(HOOP.x,HOOP.y+10,'#fff',12,3);floatText(HOOP.x+30,HOOP.y-30,'SWISH!','#f2c94c');happy();}if(f>44&&f<58){me.air=true;team.air=true;me.y=me.z-Math.sin((f-44)/14*Math.PI)*30;team.y=team.z-Math.sin((f-44)/14*Math.PI)*30;}else{me.air=false;team.air=false;me.y=me.z;team.y=team.z;}}},
-      {d:40,cap:'Back to Tone…',s:()=>{team.attack=1;c.fx.push({type:'ball',x:team.x+20,y:team.y-60,vx:3.6,vy:-5,g:0.3,life:36});},u:(k,f)=>{team.attack=Math.max(0,1-f/30);}},
-      {d:60,cap:'Tone from deep… COUNT IT!',s:()=>{me.attack=1;shoot(me);},u:(k,f)=>{me.attack=Math.max(0,1-f/40);if(f===42){puff(HOOP.x,HOOP.y+10,'#fff',12,3);floatText(HOOP.x+30,HOOP.y-30,'SWISH!','#f2c94c');happy();}if(f>44&&f<58){me.air=true;team.air=true;me.y=me.z-Math.sin((f-44)/14*Math.PI)*30;team.y=team.z-Math.sin((f-44)/14*Math.PI)*30;}else{me.air=false;team.air=false;me.y=me.z;team.y=team.z;}}},
+      {d:40,cap:`Back to ${SHORT}…`,s:()=>{team.attack=1;c.fx.push({type:'ball',x:team.x+20,y:team.y-60,vx:3.6,vy:-5,g:0.3,life:36});},u:(k,f)=>{team.attack=Math.max(0,1-f/30);}},
+      {d:60,cap:`${SHORT} from deep… COUNT IT!`,s:()=>{me.attack=1;shoot(me);},u:(k,f)=>{me.attack=Math.max(0,1-f/40);if(f===42){puff(HOOP.x,HOOP.y+10,'#fff',12,3);floatText(HOOP.x+30,HOOP.y-30,'SWISH!','#f2c94c');happy();}if(f>44&&f<58){me.air=true;team.air=true;me.y=me.z-Math.sin((f-44)/14*Math.PI)*30;team.y=team.z-Math.sin((f-44)/14*Math.PI)*30;}else{me.air=false;team.air=false;me.y=me.z;team.y=team.z;}}},
       {d:45,cap:'KING RING BARRER jumps in!',s:()=>{bossA.x=W+140;bossA.z=GROUND-60;bossA.y=bossA.z;},u:(k,f)=>{const k2=Math.min(1,f/36);bossA.x=W+140-(W+140-680)*k2;bossA.y=bossA.z-Math.sin(k2*Math.PI)*170;bossA.air=k2<1;if(f===36){shake=18;puff(bossA.x,bossA.z,'#999',16,5);me.face=1;team.face=1;}}},
-      {d:40,cap:'One ball for Tone…',s:()=>{bossA.attack=1;c.fx.push({type:'bigball',x:bossA.x-60,y:bossA.y-90,vx:-11,vy:-1,g:0.12,life:36,r:26});},u:(k,f)=>{bossA.attack=Math.max(0,1-f/30);if(f===28){me.down=true;shake=16;puff(me.x,me.y-40,'#fff',14,5);floatText(me.x,me.y-120,'OOF!','#e0202a');}}},
+      {d:40,cap:`One ball for ${SHORT}…`,s:()=>{bossA.attack=1;c.fx.push({type:'bigball',x:bossA.x-60,y:bossA.y-90,vx:-11,vy:-1,g:0.12,life:36,r:26});},u:(k,f)=>{bossA.attack=Math.max(0,1-f/30);if(f===28){me.down=true;shake=16;puff(me.x,me.y-40,'#fff',14,5);floatText(me.x,me.y-120,'OOF!','#e0202a');}}},
       {d:40,cap:'…one for Curly.',s:()=>{bossA.attack=1;c.fx.push({type:'bigball',x:bossA.x-60,y:bossA.y-90,vx:-13,vy:-2,g:0.1,life:40,r:26});},u:(k,f)=>{bossA.attack=Math.max(0,1-f/30);if(f===36){team.down=true;shake=16;puff(team.x,team.y-40,'#fff',14,5);floatText(team.x,team.y-120,'OOF!','#e0202a');}}},
       {d:70,cap:'"HA HA HA! I\'ll take those rings!"',u:(k,f)=>{if(f<40){bossA.x-=7;bossA.walk+=0.4;bossA.moving=true;bossA.face=-1;}else{bossA.moving=false;}if(f===42){bossA.attack=1;c.fx.push({type:'ring',x:me.x,y:me.y-20,vx:(bossA.x-me.x)/20,vy:-7,g:0.35,life:20});c.fx.push({type:'ring',x:team.x,y:team.y-20,vx:(bossA.x-team.x)/20,vy:-8,g:0.4,life:20});}if(f>42)bossA.attack=Math.max(0,1-(f-42)/25);}},
       {d:55,cap:'And he runs off with them!',u:(k,f)=>{bossA.face=1;bossA.x+=10;bossA.walk+=0.5;bossA.moving=true;}},
@@ -437,8 +439,8 @@ function startCutscene(n){
     const hop=(a,f,start,len)=>{if(f>start&&f<start+len){a.air=true;a.y=a.z-Math.sin((f-start)/len*Math.PI)*34;}else{a.air=false;a.y=a.z;}};
     c.beats=[
       {d:50,cap:'THE GRIDIRON · P. MyHomie takes the snap…',u:(k,f)=>{team.attack=f>30?1:0;}},
-      {d:70,cap:'Tone breaks for the end zone!',s:()=>{team.attack=1;c.fx.push({type:'football',x:team.x+30,y:team.y-70,vx:7.2,vy:-10.5,g:0.3,life:70});},u:(k,f)=>{team.attack=Math.max(0,1-f/40);me.moving=f<60;if(f<60){me.x+=3.8;me.walk+=0.3;}if(f===60){me.attack=1;me.moving=false;}}},
-      {d:70,cap:'TOUCHDOWN, TONE DA BOSS!',s:()=>{me.attack=1;floatText(me.x,me.y-130,'TOUCHDOWN!','#ffd23f');floatText(team.x,team.y-130,'LET\'S GO!','#fff');},u:(k,f)=>{me.attack=f<30?1:0;hop(me,f,10,24);hop(team,f,16,24);if(f%10===0)puff(me.x+rnd(-50,50),me.y-120,['#ffd23f','#e31837','#fff'][f%3],4,3);}},
+      {d:70,cap:`${SHORT} breaks for the end zone!`,s:()=>{team.attack=1;c.fx.push({type:'football',x:team.x+30,y:team.y-70,vx:7.2,vy:-10.5,g:0.3,life:70});},u:(k,f)=>{team.attack=Math.max(0,1-f/40);me.moving=f<60;if(f<60){me.x+=3.8;me.walk+=0.3;}if(f===60){me.attack=1;me.moving=false;}}},
+      {d:70,cap:`TOUCHDOWN, ${FULLNAME}!`,s:()=>{me.attack=1;floatText(me.x,me.y-130,'TOUCHDOWN!','#ffd23f');floatText(team.x,team.y-130,'LET\'S GO!','#fff');},u:(k,f)=>{me.attack=f<30?1:0;hop(me,f,10,24);hop(team,f,16,24);if(f%10===0)puff(me.x+rnd(-50,50),me.y-120,['#ffd23f','#e31837','#fff'][f%3],4,3);}},
       {d:45,cap:'J. HERTZ storms onto the field!',s:()=>{bossA.x=W+140;bossA.z=GROUND-60;bossA.y=bossA.z;},u:(k,f)=>{const k2=Math.min(1,f/36);bossA.x=W+140-(W+140-760)*k2;bossA.y=bossA.z-Math.sin(k2*Math.PI)*150;bossA.air=k2<1;if(f===36){shake=18;puff(bossA.x,bossA.z,'#999',16,5);}}},
       {d:50,cap:'He chucks a GIANT football!',s:()=>{bossA.attack=1;c.fx.push({type:'bigfootball',x:bossA.x-70,y:bossA.y-90,vx:-12,vy:-1.5,g:0.1,life:60});},u:(k,f)=>{bossA.attack=Math.max(0,1-f/30);if(f===20){me.down=true;shake=16;puff(me.x,me.y-40,'#fff',14,5);floatText(me.x,me.y-120,'OOF!','#e31837');}if(f===44){team.down=true;shake=16;puff(team.x,team.y-40,'#fff',14,5);floatText(team.x,team.y-120,'OOF!','#e31837');}}},
       {d:55,cap:'"HA HA HA! This is MY field now."',u:(k,f)=>{if(f===10){floatText(bossA.x,bossA.y-200,'HA HA HA!','#9bff6a');}}},
@@ -449,7 +451,7 @@ function startCutscene(n){
     me.x=W/2-80;team.x=W/2+80;team.face=-1;me.z=team.z=GROUND-70;me.y=team.y=me.z;bossA.x=W/2;bossA.z=GROUND-85;bossA.y=bossA.z;bossA.hidden=true;c.ring=true;
     const beltAt=(a,up)=>({type:'belt',x:a.x+(up?0:a.face*18),y:up?a.y-175:a.y-70,life:999,big:true});
     c.beats=[
-      {d:110,cap:'HUSTLEMANIA · NEW TAG TEAM CHAMPIONS: TONE DA BOSS & SLAM HENDRIX!',s:()=>{me.face=1;team.face=-1;me.x=W/2-110;team.x=W/2+110;if(SPRITES[me.o.sprite]&&SPRITES[me.o.sprite].frames.beltup)me.frame='beltup';else c.fx.push(beltAt(me,true));if(SPRITES.kam.frames.beltup&&team.o.sprite==='kam')team.frame='beltup';else c.fx.push(beltAt(team,true));},u:(k,f)=>{me.attack=0;team.attack=0;me.y=me.z-Math.abs(Math.sin(f/9))*10;team.y=team.z-Math.abs(Math.sin(f/9+1.4))*10;if(f%8===0)puff(rnd(150,W-150),rnd(130,260),['#ffd23f','#fff','#e0202a'][f%3|0],4,2);if(f%30===0){floatText(rnd(200,W-200),rnd(140,220),'🏆','#ffd23f');}}},
+      {d:110,cap:`HUSTLEMANIA · NEW TAG TEAM CHAMPIONS: ${FULLNAME} & SLAM HENDRIX!`,s:()=>{me.face=1;team.face=-1;me.x=W/2-110;team.x=W/2+110;if(SPRITES[me.o.sprite]&&SPRITES[me.o.sprite].frames.beltup)me.frame='beltup';else c.fx.push(beltAt(me,true));if(SPRITES.kam.frames.beltup&&team.o.sprite==='kam')team.frame='beltup';else c.fx.push(beltAt(team,true));},u:(k,f)=>{me.attack=0;team.attack=0;me.y=me.z-Math.abs(Math.sin(f/9))*10;team.y=team.z-Math.abs(Math.sin(f/9+1.4))*10;if(f%8===0)puff(rnd(150,W-150),rnd(130,260),['#ffd23f','#fff','#e0202a'][f%3|0],4,2);if(f%30===0){floatText(rnd(200,W-200),rnd(140,220),'🏆','#ffd23f');}}},
       {d:40,cap:'…lightning?!',s:()=>{me.y=me.z;team.y=team.z;lightning.push({x:W/2,z:GROUND-85,t:30,warn:0,cut:true});flash=10;shake=14;},u:(k,f)=>{if(f===18){bossA.hidden=false;}}},
       {d:60,cap:'THUNDERTAKER.',u:(k,f)=>{if(f===30){me.frame=null;team.frame=null;me.y=me.z;team.y=team.z;me.down=true;team.down=true;lightning.push({x:me.x,z:me.z,t:20,warn:0,cut:true});lightning.push({x:team.x,z:team.z,t:20,warn:0,cut:true});flash=12;shake=22;c.fx=c.fx.filter(x=>x.type!=='belt');c.fx.push({type:'belt',x:bossA.x-46,y:bossA.y-120,life:999,big:true});c.fx.push({type:'belt',x:bossA.x+46,y:bossA.y-120,life:999,big:true});}}},
       {d:50,cap:'"These belts belong to ME."',u:(k,f)=>{bossA.attack=1;}},
@@ -751,7 +753,7 @@ function drawMegatron(){
     // Stadium scoreboard: navy board, white rail, bulb-yellow digits, game clock = song clock
     rect(0,y0-8,W,hh+16,'#e8e8e8');rect(0,y0-4,W,hh+8,'#0b1f3a');rect(0,y0,W,hh,'#071428');
     const ct=music.currentTime||0;const clock=`${Math.floor(ct/60)}:${String(Math.floor(ct%60)).padStart(2,'0')}`;
-    cell(6,y0+4,96,hh-8,'TONE',recs,'#ffe14a','#06101f');cell(106,y0+4,90,hh-8,'QTR',String(level),'#ffe14a','#06101f');
+    cell(6,y0+4,96,hh-8,champShort().toUpperCase(),recs,'#ffe14a','#06101f');cell(106,y0+4,90,hh-8,'QTR',String(level),'#ffe14a','#06101f');
     cell(W-196,y0+4,90,hh-8,'CLOCK',clock,'#ffe14a','#06101f');cell(W-102,y0+4,96,hh-8,'PTS',String(kos),'#ffe14a','#06101f');
     const lx=204,lw=W-408;rect(lx,y0+4,lw,hh-8,'#02060f');
     ctx.save();ctx.beginPath();ctx.rect(lx,y0+4,lw,hh-8);ctx.clip();
