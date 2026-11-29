@@ -261,8 +261,8 @@ const NIKKI={sprite:'nik',skin:'#c58a5a',hair:{type:'long',color:'#f2c94c'},top:
 // Selectable roster. Code-drawn until a sprite sheet is supplied (add sprite:'key' + SPRITES entry).
 const CHARS={
   tone:{name:'TONE DA BOSS',tag:'The Voice of Champions',o:TONE},
+  ike:{name:'IKE MIDAS',tag:'Playable',o:{sprite:'ike',skin:'#6b3f22',hair:{type:'short'},hat:{type:'cap',color:'#f2c94c'},top:'#111',topAccent:'#f2c94c',pants:'#2a2a2a',boots:'#111',mic:true,fireFoot:true,size:3}},
   silence:{name:'SILENCE',tag:'Playable',o:{sprite:'silence',skin:'#e8c4a8',hair:{type:'short',color:'#4a3220'},hat:{type:'cap',color:'#111'},top:'#444',sleeve:'#e8c4a8',tattoo:true,pants:'#1c1c1c',wide:true,boots:'#111',gloves:'#1a1a1a',mic:true,fireFoot:true,face:{beard:true},size:3}},
-  dachaman:{name:'DACHAMAN',tag:'Playable',o:DACHAMAN},
   chuck:{name:'CHUCK',tag:'MPC Beatmaker',o:{sprite:'chuckSheet',skin:'#a97552',hair:{type:'afro'},top:'#b3202a',sleeve:'#b3202a',pants:'#151515',boots:'#111',size:3,mic:false}},
   nikki:{name:'NIKKI KATZ',tag:'Playable',o:NIKKI},
   jlimm:{name:'J-LIMM',tag:'Assist & playable',o:{sprite:'jlimm',skin:'#8d5a3b',hair:{type:'short'},top:'#3d7bf5',sleeve:'#3d7bf5',topAccent:'#fff',pants:'#111',wide:true,boots:'#fff',gloves:'#1a1a1a',mic:true,fireFoot:true,face:{goatee:true,shades:true},size:3}},
@@ -270,7 +270,7 @@ const CHARS={
   klazik:{name:'KLAZIK',tag:'Playable',o:{sprite:'klazik',skin:'#7a4a2b',hair:{type:'dreads',color:'#1a1a1a',tip:'#1a1a1a',len:14},top:'#2a2a2a',sleeve:'#2a2a2a',hood:'#6a1aa0',topAccent:'#6a1aa0',pants:'#111',wide:true,boots:'#111',gloves:'#1a1a1a',mic:true,fireFoot:true,face:{goatee:true,shades:true},size:3}},
 };
 let charKey='tone';
-const ASSIST_CHAR={'DACHAMAN':'dachaman','J-LIMM':'jlimm','NIKKI KATZ':'nikki'};
+const ASSIST_CHAR={'IKE MIDAS':'ike','DACHAMAN':'dachaman','J-LIMM':'jlimm','NIKKI KATZ':'nikki'};
 let ASSISTS=[];
 function buildAssists(){ASSISTS=L.assists.filter(a=>ASSIST_CHAR[a.name]!==charKey);if(charKey!=='tone')ASSISTS.push({name:'TONE DA BOSS',key:'tonegold',o:TONE});
   const n=ASSISTS.length;const w=n>2?88:120,x0=n>2?392:400;['a1','a2','a3'].forEach((k,i)=>{BTN[k].w=w;BTN[k].x=i<n?x0+i*(w+(n>2?6:8)):-9999;});}
@@ -1189,13 +1189,16 @@ function drawTitle(){
   outlined('Arrows/WASD move · J punch · K kick · S duck · Space jump · 1/2 assists · T turbo · Enter pause · Shift menu',W/2,500,16,'#888');
   outlined('T1 ENTERTAINMENT · CEDAR RAPIDS, IOWA',W/2,525,14,'#666');
 }
+// slim the wide-stance champions so every card matches Tone's build
+const SELECT_FIT={silence:0.95,jlimm:0.82,klazik:0.82};
 function drawCharSelect(){
   bgStars();MENU.items=[];outlined('SELECT YOUR CHAMPION',W/2,50,48,'#e0202a');
   const keysC=Object.keys(CHARS);const cw=Math.min(170,Math.floor((W-20)/keysC.length));const x0=W/2-(keysC.length*cw)/2;
   keysC.forEach((k,i)=>{const c=CHARS[k];const x=x0+i*cw+10,y=90;const sel=k===charKey;
     ctx.fillStyle=sel?'#2a1016':'#15151b';roundRect(x,y,cw-20,330,14);ctx.fill();ctx.strokeStyle=sel?'#f2c94c':'#333';ctx.lineWidth=sel?4:2;ctx.stroke();MENU.items.push({x,y,w:cw-20,h:330,id:'char:'+k});
     outlined(c.name,x+(cw-20)/2,y+26,c.name.length>9?14:20,sel?'#f2c94c':'#fff');
-    drawEntity({o:c.o,x:camX+x+(cw-20)/2,y:y+280,face:1,walk:sel?t/8:0,moving:sel,vx:sel?1:0,attack:0,kick:0,hurt:0});
+    {const cx=x+(cw-20)/2,sx=SELECT_FIT[k]||1;ctx.save();ctx.translate(cx,0);ctx.scale(sx,1);ctx.translate(-cx,0);
+     drawEntity({o:c.o,x:camX+cx,y:y+280,face:1,walk:sel?t/8:0,moving:sel,vx:sel?1:0,attack:0,kick:0,hurt:0});ctx.restore();}
     text(c.tag,x+(cw-20)/2,y+310,11,'#aaa','center','body');});
   button(W/2-120,450,240,56,'PICK LEVEL →','go');
 }
