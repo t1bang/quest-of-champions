@@ -909,9 +909,12 @@ SPRITES.dcm={h:150,walk:['walk1','walk2','walk3','walk4','walk5','walk6'],idleCy
 // Tevin, DaChaMan and LyriKal are built on Tone's painted body frames
 function toneBody(prefix,h){const A={idle:[.46,1],idle2:[.5,1],walk1:[.5,1],walk2:[.5,1],punch:[.3,1],kick:[.22,1],jump:[.5,.85],hit:[.55,1],duck0:[.5,1],duck:[.5,1],knockback:[.5,1],down:[.5,1],getup:[.5,1]};
   const fr={};for(const k in A)fr[k]={src:`sprites/${prefix}_${k}.png`,ax:A[k][0],ay:A[k][1]};return {h,frames:fr,idleCycle:['idle','idle2'],idleRate:28};}
-SPRITES.tv=toneBody('tv',150);SPRITES.dc=toneBody('dc',150);SPRITES.dcf=toneBody('dcf',150);SPRITES.lk=toneBody('lk',176);
+SPRITES.tv=toneBody('tv',150);// DaChaMan frames cut from his uploaded "Beat Architect" sheet
+function dcBody(prefix){const A={idle:[.5,1],idle2:[.5,1],walk1:[.5,1],walk2:[.5,1],punch:[.35,1],kick:[.4,1],jump:[.5,.9],hit:[.55,1],duck0:[.5,1],duck:[.5,1],knockback:[.55,1],down:[.5,1],getup:[.5,1]};
+  const fr={};for(const k in A)fr[k]={src:`sprites/${prefix}_${k}.png`,ax:A[k][0],ay:A[k][1]};return {h:136,frames:fr,idleCycle:['idle','idle2'],idleRate:28};}
+SPRITES.dc=dcBody('dc');SPRITES.dcf=dcBody('dcf');SPRITES.lk=toneBody('lk',176);
 // every champion renders at Tone's height
-for(const k in SPRITES)if(k!=='ike'&&k!=='achia'&&k!=='nik'&&k!=='kam'&&k!=='lk')SPRITES[k].h=150;
+for(const k in SPRITES)if(k!=='ike'&&k!=='achia'&&k!=='nik'&&k!=='kam'&&k!=='lk'&&k!=='dc'&&k!=='dcf')SPRITES[k].h=150;
 const IMG={};
 for(const c in SPRITES)for(const f in SPRITES[c].frames){const fr=SPRITES[c].frames[f];const im=new Image();im.src=fr.src;im.onload=()=>{fr.ok=true;};fr.img=im;}
 const FX={note:[1,2,3,4].map(i=>{const m=new Image();m.src=`sprites/fx_note${i}.png`;return m;}),fireball:[1,2,3,4].map(i=>{const m=new Image();m.src=`sprites/fx_fireball${i}.png`;return m;})};
@@ -1082,10 +1085,8 @@ function drawCustomCharacter(e){
  ctx.drawImage(im,-w*.5,-h,w,h);ctx.restore();return true;
 }
 function drawEntity(e){
-  if(e.o&&(e.o.sprite==='mahomesSheet'||e.o.sprite==='tevin'||e.o.sprite==='chuckSheet'||e.o.sprite==='dc')){
-    if(e.o.sprite==='dc'){const original=e.o.sprite;e.o.sprite='dachamanSheet';const painted=drawCustomCharacter(e);e.o.sprite=original;if(painted)return;}
-    else if(drawCustomCharacter(e))return;
-    if(e.o.sprite==='dc'&&drawSprite(e))return;if(drawCustomCharacter(e))return;ctx.save();ctx.fillStyle='#ffd23f';ctx.font='bold 13px sans-serif';ctx.fillText('SPRITE LOADING',e.x-camX-60,e.y-90);ctx.restore();return;}
+  if(e.o&&(e.o.sprite==='mahomesSheet'||e.o.sprite==='tevin'||e.o.sprite==='chuckSheet')){
+    if(drawCustomCharacter(e))return;if(drawCustomCharacter(e))return;ctx.save();ctx.fillStyle='#ffd23f';ctx.font='bold 13px sans-serif';ctx.fillText('SPRITE LOADING',e.x-camX-60,e.y-90);ctx.restore();return;}
   if(e.o&&e.o.sprite==='currySheet'){if(drawCurryPartner(e))return;ctx.save();ctx.fillStyle='#ffd23f';ctx.font='bold 14px sans-serif';ctx.fillText('CURRY SPRITE LOADING',e.x-camX-70,e.y-95);ctx.restore();return;}
   if(e.o&&e.o.sprite&&drawSprite(e))return;
   if(e.scale&&e.scale!==1){const x=e.x-camX,y=e.y;ctx.save();ctx.translate(x,y);ctx.scale(e.scale,e.scale);ctx.translate(-x,-y);const sc=e.scale;e.scale=1;drawEntity(e);e.scale=sc;ctx.restore();return;}
