@@ -914,7 +914,8 @@ function toneBody(prefix,h){const A={idle:[.46,1],idle2:[.5,1],walk1:[.5,1],walk
 SPRITES.tv=toneBody('tv',150);// DaChaMan frames cut from his uploaded "Beat Architect" sheet
 function dcBody(prefix){const A={idle:[.5,1],idle2:[.5,1],walk1:[.5,1],walk2:[.5,1],punch:[.35,1],kick:[.4,1],jump:[.5,.9],hit:[.55,1],duck0:[.5,1],duck:[.5,1],knockback:[.55,1],down:[.5,1],getup:[.5,1]};
   const fr={};for(const k in A)fr[k]={src:`sprites/${prefix}_${k}.png`,ax:A[k][0],ay:A[k][1]};return {h:136,frames:fr,idleCycle:['idle','idle2'],idleRate:28};}
-SPRITES.dc=dcBody('dc');SPRITES.dcf=dcBody('dcf');SPRITES.lk=toneBody('lk',176);
+SPRITES.dc=dcBody('dc');SPRITES.dcf=dcBody('dcf');SPRITES.st=dcBody('st');
+const STEVIE={sprite:'st',skin:'#7a4a2b',top:'#111',pants:'#1c2a4a',boots:'#f2c94c',size:3};SPRITES.lk=toneBody('lk',176);
 // every champion renders at Tone's height
 for(const k in SPRITES)if(k!=='ike'&&k!=='achia'&&k!=='nik'&&k!=='kam'&&k!=='lk'&&k!=='dc'&&k!=='dcf')SPRITES[k].h=150;
 const IMG={};
@@ -1264,18 +1265,19 @@ function drawTitle(){
     bossHands(b.o,kind,x,150,sc);
     outlined(b.name,x,kind==='lightning'?184:178,kind==='lightning'?17:14,kind==='fire'?'#ff8a3d':kind==='ice'?'#9be7ff':'#c9b8ff');}
   // title with the three prizes around it
-  outlined('QUEST OF',W/2,214,44,'#e0202a');outlined('CHAMPIONS',W/2,264,70,'#f2c94c');
-  drawChampRing(130,262,0.95);drawChampTrophy(830,256,1.05);drawChampBelt(W/2,312,1.0);
-  if(t%60<40)outlined('TAP TO START',W/2,354,24,'#fff');
-  // the crew: playable champions in back, big three beside Tone, Tone front and center
+  outlined('QUEST OF',W/2,208,42,'#e0202a');outlined('CHAMPIONS',W/2,254,66,'#f2c94c');
+  drawChampRing(130,262,0.95);drawChampTrophy(830,256,1.05);drawChampBelt(W/2,298,0.9);
+  if(t%60<40)outlined('TAP TO START',W/2,334,22,'#fff');
+  // the crew: 4 champions each side, the big three behind Tone, Tone up front
   const others=Object.keys(CHARS).filter(k=>k!=='tone');
-  const backX=[46,112,178,710,776,842,908];
-  others.slice(0,7).forEach((k,i)=>titleFig(CHARS[k].o,backX[i],508,0.74,backX[i]<480?1:-1,false));
+  const sideX=[48,118,188,258,702,772,842,912];
+  others.slice(0,8).forEach((k,i)=>titleFig(CHARS[k].o,sideX[i],510,0.74,sideX[i]<480?1:-1,false));
+  titleFig(STEVIE,sideX[others.length],510,0.74,-1,false);
   const L1=LEVELS[1].team,L2=LEVELS[2].team,L3=LEVELS[3].team;
-  titleFig(L3.o,250,528,1.0,1,false);
-  titleFig(L1.o,365,530,1.0,1,true);
-  titleFig(L2.o,598,530,1.0,-1,true);
-  titleFig(TONE,W/2,536,1.12,1,false);
+  titleFig(L3.o,372,496,0.9,1,false);
+  titleFig(L2.o,592,496,0.85,-1,true);
+  titleFig(L1.o,W/2,476,0.8,1,true);
+  titleFig(TONE,W/2,546,0.92,1,false);
 }
 // slim the wide-stance champions so every card matches Tone's build
 const SELECT_FIT={silence:0.95,jlimm:0.82,klazik:0.82};
