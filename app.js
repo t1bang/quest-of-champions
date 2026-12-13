@@ -516,11 +516,21 @@ function openGame(g) {
     <p>${g.blurb}</p>
     ${g.id === 'quest' || g.id === 'cruizin' ? '<p class="rotateTip">↻ Turn your phone sideways for this game.</p>' : ''}
     <button class="btn go" id="gplay">▶ PLAY · 🪙 1</button><button class="btn" id="gtrail">↻ TRAILER</button>
+    ${g.cabinetPhoto ? '<button class="btn" id="gcabinet">CABINET</button>' : ''}
     <div class="cols"><section><h3>HIGH SCORES</h3><ol class="rank" id="grank"><li class="dim">Loading…</li></ol></section>
     <section><h3>COMMENTS</h3><form class="cf" id="gform"><input maxlength="280" placeholder="Say something about ${g.title}"><button class="btn go">POST</button></form><ul class="cm" id="gcm"></ul></section></div>`, g.color);
   const stage = pbody.querySelector('.stage'); let stop = null, timer, paid = false;
   const trailer = () => {
     clearTimeout(timer); if (stop) stop();
+    if (g.trailer.endsWith('.mp4')) {
+      stage.innerHTML = `<video muted autoplay playsinline loop aria-label="${g.title} gameplay" poster="${g.art}" src="${g.trailer}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain"></video>`;
+      const video = stage.firstChild;
+      video.muted = true;
+      video.play().catch(() => { video.controls = true; });
+      video.onerror = () => { if (video.isConnected) stage.innerHTML = cover(g); };
+      stop = () => { video.pause(); video.onerror = null; };
+      return;
+    }
     if (g.id === 'bslam') {
       stage.innerHTML = '<iframe title="Basketball Slam preview" tabindex="-1" style="pointer-events:none" src="games/basketball-slam/?demo"></iframe><em>DEMO</em>';
       return;
@@ -533,6 +543,10 @@ function openGame(g) {
   timer = setTimeout(trailer, 2600);
   cleanup = () => { clearTimeout(timer); if (stop) stop(); };
   $('#gtrail').onclick = () => { clearTimeout(timer); if (stop) stop(); stop = null; stage.innerHTML = cover(g); timer = setTimeout(trailer, 1200); };
+  if (g.cabinetPhoto) $('#gcabinet').onclick = () => {
+    clearTimeout(timer); if (stop) stop(); stop = null;
+    stage.innerHTML = `<img src="${g.cabinetPhoto}" alt="${g.title} arcade cabinet">`;
+  };
   $('#gplay').onclick = () => {
     if (!g.play) return toast('PLAYABLE BUILD COMING SOON');
     if (!auth.pid) { openProfile(); toast('PICK A PLAYER NAME: GAMES COST 1 TOKEN'); return; }
@@ -624,7 +638,11 @@ function launchGame(g) {
   frame.onload = async () => {
     if (launch !== current || current.pending || current.active) return;
     // Cross-origin frames expose load only. Check known local game elements as well.
-    const selector = { quest: 'canvas#c', tiny: 'canvas#c', blankman: '#controls-panel', bslam: 'canvas#court[data-ready="yes"]' }[g.id];
+    if (g.id === 'midas') {
+      try { await frame.contentWindow.midasReady; } catch { return fail(); }
+      if (launch !== current || current.pending || current.active) return;
+    }
+    const selector = { midas: 'canvas#screen[data-ready="yes"]', quest: 'canvas#c', tiny: 'canvas#c', blankman: '#controls-panel', bslam: 'canvas#court[data-ready="yes"]' }[g.id];
     if (selector && !frame.contentDocument?.querySelector(selector)) return fail();
     if (current.owner !== auth.pid) return exitGame();
     current.pending = true;
@@ -1411,9 +1429,12 @@ const gate = $('#gate'), gname = $('#gname');
 const enter = async () => {
   startBgm();
   const name = gname.value.trim();
+  // A shared cabinet link walks to the preview. PLAY still requires a separate press.
+  const cabinet = cabinets.get(new URLSearchParams(location.search).get('cabinet'));
   gate.hidden = true;
-  if (!auth.pid && name) { try { await join(name); toast('WELCOME, ' + me.name.toUpperCase()); if (!store.get('bba-av')) openAvatar(); } catch (err) { toast(err.message.toUpperCase()); } }
+  if (!auth.pid && name) { try { await join(name); toast('WELCOME, ' + me.name.toUpperCase()); if (!cabinet && !store.get('bba-av')) openAvatar(); } catch (err) { toast(err.message.toUpperCase()); } }
   startPresence(); nudgeSoon();
+  if (cabinet && panel.hidden) goTo(cabinet.id);
 };
 $('#genter').onclick = enter; gname.addEventListener('keydown', e => { if (e.key === 'Enter') enter(); });
 setMe(null);
