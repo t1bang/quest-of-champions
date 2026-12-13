@@ -521,6 +521,10 @@ function openGame(g) {
   const stage = pbody.querySelector('.stage'); let stop = null, timer, paid = false;
   const trailer = () => {
     clearTimeout(timer); if (stop) stop();
+    if (g.id === 'bslam') {
+      stage.innerHTML = '<iframe title="Basketball Slam preview" tabindex="-1" style="pointer-events:none" src="games/basketball-slam/?demo"></iframe><em>DEMO</em>';
+      return;
+    }
     const yt = (g.trailer.match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([\w-]{11})/) || [])[1];
     if (yt) { stage.innerHTML = `<iframe src="https://www.youtube.com/embed/${yt}?autoplay=1&playsinline=1" allow="autoplay; fullscreen"></iframe>`; stop = null; earn('trailer', g.id); return; }
     stage.innerHTML = '<canvas width="480" height="270"></canvas><em>TRAILER</em>';
@@ -620,7 +624,7 @@ function launchGame(g) {
   frame.onload = async () => {
     if (launch !== current || current.pending || current.active) return;
     // Cross-origin frames expose load only. Check known local game elements as well.
-    const selector = { quest: 'canvas#c', tiny: 'canvas#c', blankman: '#controls-panel' }[g.id];
+    const selector = { quest: 'canvas#c', tiny: 'canvas#c', blankman: '#controls-panel', bslam: 'canvas#court[data-ready="yes"]' }[g.id];
     if (selector && !frame.contentDocument?.querySelector(selector)) return fail();
     if (current.owner !== auth.pid) return exitGame();
     current.pending = true;
@@ -948,9 +952,12 @@ function openMoves() {
   show(`<h2>YOUR MOVES</h2><p>Use the round buttons on screen or the keys. Other players see your avatar do every move. Hits are just for show.</p>
     <div class="cols"><div class="stage" style="--c:#31d7ff;aspect-ratio:1/1;max-width:240px"><canvas width="256" height="256" id="mvc"></canvas></div>
     <div><ul class="list movelist">${basics.map(([i, n, k]) => `<li><span>${i} ${n}<small>KEY ${k}</small></span></li>`).join('')}</ul></div></div>
+    <button class="btn" id="waveHi">👋 WAVE</button> <button class="btn" id="danceNow">♫ DANCE</button>
     <h3>YOUR LEVELS</h3><p>💪 POWER LV ${lv('power')} · ⏱️ SPEED LV ${lv('speed')} · 🔆 BLAST LV ${lv('blast')}</p>
     <h3>SPECIAL MOVE</h3>${have.length ? `<ul class="list">${have.map(m => `<li><span>${iconTag(m.id)} ${m.name}<small style="display:block;color:var(--dim);font-size:8px">${m.about}</small></span><button class="btn ${moves.special === m.id ? 'off' : 'go'}" data-eq="${m.id}" ${moves.special === m.id ? 'disabled' : ''}>${moves.special === m.id ? 'EQUIPPED' : 'EQUIP'}</button></li>`).join('')}</ul>` : '<p class="dim">You have no special move yet.</p>'}
     <button class="btn go" id="mvshop">GET MORE MOVES + UPGRADES</button> <button class="btn" id="mvbot">WALK TO OPP-BOT</button>`, '#31d7ff');
+  $('#waveHi').onclick = () => { closePanel(); moves.doEmote('wave'); };
+  $('#danceNow').onclick = () => { closePanel(); moves.doEmote('dance'); };
   const c = $('#mvc').getContext('2d'), seq = ['idle', 'walk1', 'walk2', 'punch', 'kick', 'jump', 'spin', 'blast', 'wave', 'dance1', 'dance2']; let n = 0;
   const paint = () => { moves.preview(c, 256, 256, seq[n++ % seq.length], moves.special); }; paint(); const timer = setInterval(paint, 420);
   pbody.onclick = e => { const b = e.target.closest('[data-eq]'); if (b) { moves.setSpecial(b.dataset.eq); clearInterval(timer); openMoves(); } };
@@ -1394,7 +1401,7 @@ document.addEventListener('visibilitychange', applyVol);
 const prox = new Audio(); prox.loop = true; let proxId = null;
 setInterval(() => {
   // the cabinet you are standing in front of
-  const hit = started && !muted && !document.hidden && !jukeOn && panel.hidden && !goal && $('#gf').hidden && near ? SOON.find(g => g.file && g.id === near.id) || null : null;
+  const hit = started && !muted && !document.hidden && !jukeOn && panel.hidden && !goal && $('#gf').hidden && near ? [...SOON, ...GAMES].find(g => g.file && g.id === near.id) || null : null;
   const id = hit ? hit.id : null; if (id === proxId) return; proxId = id;
   if (hit) { prox.src = hit.file; prox.play().catch(() => {}); pauseBgm(true); toast('NOW PLAYING: ' + hit.song.toUpperCase()); } else { prox.pause(); pauseBgm(false); }
 }, 500);

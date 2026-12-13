@@ -181,6 +181,12 @@ export function buildRoom(canvas, GAMES, PRIZES, handlers, SOON = [], opts = {})
     } else { span(dark, OUT[0], OUT[1]); span(base, [151, 4], [151, 62]); span(coin, [151, 80], [151, 192], -58, 58); }
     span(dark, OUT[1], OUT[2]); span(trim, OUT[2], OUT[3]); span(panel, OUT[3], OUT[4]); span(dark, OUT[4], OUT[5]);
     screen.cabinet = marq.cabinet = cabinetLights.get(T);
+    // Load the alternate artwork only after this cabinet is approached.
+    // Both passes reuse the same texture. Never upload a new frame per tick.
+    const alt = g.shots?.find(src => src !== (c ? c + '-screen.jpg' : g.art));
+    if (alt && screen.cabinet) {
+      Object.assign(screen.cabinet, { material:screen, original:screen.t, alt, began:null });
+    }
     span(screen, [124, 274], [99.5, 391], -97, 97);
     span(dark, OUT[5], OUT[6]); span(marq, OUT[6], OUT[7]); span(dark, OUT[7], OUT[8]); span(dark, OUT[8], OUT[9]);
     for (const jx of [-80, 33]) { box(solid('#16161c', 0, 1), T, jx - 3, jx + 3, 250, 280, 160, 166); sphere(solid(c ? trimC : '#ff2a3c', 0.35, 1), T, jx, 287, 163, 11); }
@@ -525,6 +531,19 @@ export function buildRoom(canvas, GAMES, PRIZES, handlers, SOON = [], opts = {})
       cab.strength += ((selected === cab.id ? 1 : 0) - cab.strength) * mix;
       const wave = calm ? 0 : Math.sin(2 * time + cab.phase);
       cab.intensity = 1 + 0.045 * wave + cab.strength * (0.62 + 0.07 * wave);
+      if (cab.material) {
+        const showing = !calm && selected === cab.id;
+        if (showing && !cab.image) cab.image = img(cab.alt);
+        if (!showing) cab.began = null;
+        else cab.began ??= time;
+        if (showing && cab.image.ok && !cab.preview) {
+          cab.preview = tex(512, 256, (x,w,h) => {
+            x.fillStyle = '#0c0c14'; x.fillRect(0,0,w,h);
+            drawFit(x,cab.image,0,0,w,h,false);
+          });
+        }
+        cab.material.t = showing && cab.preview && (time - cab.began) % 5 > 2.5 ? cab.preview : cab.original;
+      }
       cab.screen = 0.96 + wave * 0.025 + cab.strength * 0.15;
     }
     for (const l of lights) l.d = (l.p[0] - P.x) ** 2 + (l.p[2] - P.z) ** 2;

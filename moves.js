@@ -256,9 +256,13 @@ export function createMoves(ctx) {
   }
 
   // ----- which picture another player's avatar shows -----
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
   function peerSprite(p, id, dt) {
     const t = now(); let pose = 'idle', lift = 0;
-    const moving = Math.hypot((p.tx ?? p.x) - p.x, (p.tz ?? p.z) - p.z) > 8;
+    const travel = Math.hypot(p.x - (p.lastWalkX ?? p.x), p.z - (p.lastWalkZ ?? p.z));
+    p.lastWalkX = p.x; p.lastWalkZ = p.z;
+    const moving = travel > 0.2 && travel < 120;
+    if (moving) p.stride = ((p.stride || 0) + travel / 92) % 2;
     if (p.act && t < p.act.t0 + p.act.dur) {
       const k = (t - p.act.t0) / p.act.dur, m = p.act.m, sp = SPECIAL[p.act.k];
       pose = m === 'combo' ? (Math.floor(k * 4) % 2 ? 'kick' : 'punch') : m === 'special' ? (sp ? sp.pose : 'punch') : m === 'hit' ? 'hit' : POSES.includes(m) ? m : 'idle';
@@ -266,8 +270,11 @@ export function createMoves(ctx) {
       if (m === 'special' && p.act.k === 'move-tornado') pose = Math.floor(k * 10) % 2 ? 'spin' : 'kick';
     } else if (p.emote === 'dance') pose = Math.floor(t * 4) % 2 ? 'dance1' : 'dance2';
     else if (p.emote === 'wave') pose = Math.floor(t * 3) % 2 ? 'wave' : 'idle';
-    else if (moving && !p.sit) pose = Math.floor(t * 6 + (id.charCodeAt(0) || 0)) % 2 ? 'walk1' : 'walk2';
-    else lift = Math.sin(t * 2.2 + (id.charCodeAt(0) || 0)) * 3;      // breathing
+    else if (moving && !p.sit) {
+      pose = p.stride >= 1 ? 'walk1' : 'walk2';
+      if (!calm.matches) lift = 7 * Math.abs(Math.sin(p.stride * Math.PI));
+    }
+    else if (!calm.matches) lift = Math.sin(t * 2.2 + (id.charCodeAt(0) || 0)) * 3;      // breathing
     if (!p.texs) p.texs = {};
     if (!p.texs[pose] && p.draw) p.texs[pose] = room.tex(TW, TH, (c, W, H) => drawPose(c, W, H, p.draw, pose, p.act && COLORS[p.act.k]));
     return { tex: p.texs[pose] || p.texs.idle, lift };

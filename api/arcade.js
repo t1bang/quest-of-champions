@@ -26,7 +26,7 @@ async function supabaseAction(action, body, game, authorization) {
   return data;
 }
 
-const GAMES = ['quest', 'vendetta', 'guerilla', 'gamerboy', 'blankman', 'cruizin', 'tiny'];
+const GAMES = ['quest', 'vendetta', 'guerilla', 'gamerboy', 'blankman', 'cruizin', 'tiny', 'bslam'];
 const R_URL = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
 const R_TOK = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
 
@@ -93,6 +93,7 @@ const actions = {
     }
     if (why === 'score') {
       const score = Math.max(0, Math.min(1e9, Math.floor(Number(b.score) || 0)));
+      if (game === 'bslam' && score > 85) throw fail(400, 'Invalid round score');
       const left = 200 - (p.did.scoreTok || 0);
       gained = Math.max(0, Math.min(left, REWARDS.scoreMax, Math.floor(score / 100) * REWARDS.scorePer100));
       p.did.scoreTok = (p.did.scoreTok || 0) + gained;
