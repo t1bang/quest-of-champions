@@ -3,7 +3,8 @@
 // prize wall (prizes.js MOVES / UPGRADES) and live in the player's closet like any other item.
 // Hits are for show: they stagger an avatar and shake the view of the player who was hit, and never move anyone.
 // A sparring bot on the main floor gives you something to hit when the room is empty.
-import { MOVES, UPGRADES } from './prizes.js';
+import { EMOTES } from './avatar.js?v=encore-1';
+import { MOVES, UPGRADES } from './prizes.js?v=encore-1';
 import { shade as shadeC } from './avatar.js';
 
 const TW = 256, TH = 256;                      // avatar texture size (wider than the body so limbs can reach out)
@@ -11,6 +12,8 @@ export const SPRITE = { w: 300, h: 300 };      // its size in the room
 const POSES = ['idle', 'walk1', 'walk2', 'punch', 'kick', 'jump', 'spin', 'blast', 'hit', 'wave', 'dance1', 'dance2'];
 const BASE = { punch: { cd: 0.42, dur: 0.26, dmg: 8, reach: 250 }, kick: { cd: 0.55, dur: 0.32, dmg: 11, reach: 275 }, combo: { cd: 1.1, dur: 0.7, dmg: 6, reach: 255 }, blast: { cd: 0.9, dur: 0.34, dmg: 14 }, jump: { cd: 0.5, dur: 0.62 } };
 const SPECIAL = {
+  'move-pulse': {cd:3,dur:1.05,pose:'clap',label:'BASS DROP'},
+  'move-starlight': {cd:3,dur:1.1,pose:'hype',label:'STAR HOP'},
   'move-uppercut': { cd: 2.2, dur: 0.5, dmg: 26, reach: 200, pose: 'jump', label: 'RISING UPPERCUT' },
   'move-tornado': { cd: 3, dur: 0.8, dmg: 9, reach: 240, pose: 'spin', label: 'TORNADO KICK' },
   'move-dash': { cd: 2.5, dur: 0.22, dmg: 18, reach: 150, pose: 'punch', label: 'FLASH DASH' },
@@ -18,7 +21,7 @@ const SPECIAL = {
   'move-wave': { cd: 5, dur: 1.5, dmg: 7, pose: 'blast', label: 'BIG BANG WAVE' },
   'move-meteor': { cd: 6, dur: 1.2, dmg: 60, pose: 'blast', label: 'METEOR BLAST' },
 };
-const COLORS = { blast: '#b266ff', 'move-wave': '#39b6ff', 'move-meteor': '#ff7a1a', 'move-slam': '#ffc93a', spark: '#ffffff', 'move-tornado': '#3dff9a', 'move-dash': '#ff4fd8', 'move-uppercut': '#ff2a3c' };
+const COLORS = { 'move-pulse':'#46ffde','move-starlight':'#ffc642', blast: '#b266ff', 'move-wave': '#39b6ff', 'move-meteor': '#ff7a1a', 'move-slam': '#ffc93a', spark: '#ffffff', 'move-tornado': '#3dff9a', 'move-dash': '#ff4fd8', 'move-uppercut': '#ff2a3c' };
 
 // ---------- painted sprite sheets (assets/fx/*.webp): 4 x 2 frames each ----------
 // First-person arms and the OPP-BOT. Each sheet loads the first time it is needed; until then (or if it fails)
@@ -182,20 +185,21 @@ export function createMoves(ctx) {
       ready.special = now() + s.cd * sp; setAct({ m: 'special', k: special, dur: s.dur, lock: true, ticks: 0, done: false }, true);
       ctx.toast(s.label + '!');
       if (special === 'move-uppercut') { jumpV = 620; strike(s.reach, s.dmg * pw, special); }
+      if(special==='move-starlight')jumpV=740;
       if (special === 'move-slam') jumpV = 900;
       if (special === 'move-dash') { const [dx, dz] = dir(); act.dash = { dx, dz, left: 380 }; }
       return true;
     }
     return false;
   }
-  function doEmote(kind) { if (ctx.blocked()) return; emote = emote === kind ? null : kind; if (emote) emit('emote', 1); ctx.send({ id: ctx.sid, m: 'emote', k: emote || '', n: ctx.name() }); }
+  function doEmote(kind) { if (ctx.blocked() || !EMOTES.includes(kind)) return; emote = emote === kind ? null : kind; if (emote) emit('emote', 1); ctx.send({ id: ctx.sid, m: 'emote', k: emote || '', n: ctx.name() }); }
 
   // ----- another player did something -----
   function onAct(d) {
     if (!d || typeof d.id !== 'string' || d.id === ctx.sid) return;
     const p = peers.get(d.id); if (!p) return;
     const m = String(d.m || ''), k = String(d.k || '');
-    if (m === 'emote') { p.emote = k === 'wave' || k === 'dance' ? k : null; return; }
+    if (m === 'emote') { p.emote = EMOTES.includes(k) ? k : null; return; }
     const s = SPECIAL[k], dur = m === 'special' && s ? s.dur : m === 'hit' ? 0.35 : (BASE[m] || { dur: 0.3 }).dur;
     p.act = { m, k, t0: now(), dur }; p.emote = null;
     const from = { x: +d.x || p.x, z: +d.z || p.z, yaw: +d.yaw || 0 }, pw = POWER[Math.max(1, Math.min(3, d.pw | 0))] || 1, bl = Math.max(1, Math.min(3, d.bl | 0)), name = String(d.n || 'Player').slice(0, 16);
@@ -204,13 +208,16 @@ export function createMoves(ctx) {
     if (m === 'combo' && near(BASE.combo.reach)) gotHit(name);
     if (m === 'blast') shoot('blast', { x: from.x, z: from.z, yaw: from.yaw, from: name, bl });
     if (m === 'special' && s) {
+      if (k==='move-pulse'||k==='move-starlight') {
+        if(!calm.matches && now()>(p.nextFx||0)){p.nextFx=now()+2;ring(p.x,p.z,k)}
+      }
       if ((k === 'move-uppercut' || k === 'move-tornado' || k === 'move-dash') && near(s.reach + (k === 'move-dash' ? 380 : 0), k === 'move-tornado' ? 3.2 : 0.75)) gotHit(name, true);
       if (k === 'move-slam') setTimeout(() => { ring(from.x, from.z, k); if (Math.hypot(P.x - from.x, P.z - from.z) < s.reach && !ctx.blocked()) gotHit(name, true); }, 700);
       if (k === 'move-wave') for (let i = 0; i < 9; i++) setTimeout(() => shoot(k, { x: from.x, z: from.z, yaw: from.yaw, from: name, bl, size: 120, speed: 1700, life: 0.8 }), 500 + i * 90);
       if (k === 'move-meteor') setTimeout(() => shoot(k, { x: from.x, z: from.z, yaw: from.yaw, from: name, bl, size: 190, speed: 900, life: 0.9, y: 420, vy: -460, big: true }), 350);
     }
   }
-  function ring(x, z, key) { for (let i = 0; i < 14; i++) { const a = i / 14 * 6.283; shots.push({ key, x, z, y: 40, dx: Math.sin(a), dz: Math.cos(a), speed: 620, life: 0.5, size: 80, dmg: 0, mine: false, from: null, hit: new Set(), fx: true }); } }
+  function ring(x, z, key) { for (let i = 0; i < 14; i++) { const a = i / 14 * 6.283; shots.push({ key, x, z, y: 40, vy:key==='move-starlight'?255+i*27:0, dx: Math.sin(a), dz: Math.cos(a), speed: 620, life: 0.5, size: 80, dmg: 0, mine: false, from: null, hit: new Set(), fx: true }); } }
 
   // ----- every frame -----
   function update(dt, sprites) {
@@ -222,6 +229,9 @@ export function createMoves(ctx) {
       if (act.m === 'combo') { const n = Math.min(4, Math.floor(k * 4) + 1); while (act.ticks < n) { act.ticks++; strike(BASE.combo.reach, BASE.combo.dmg * pw * (act.ticks === 4 ? 2 : 1), 'spark'); } }
       if (act.m === 'special') {
         const s = SPECIAL[act.k];
+        if(!calm.matches && (act.k==='move-pulse'||act.k==='move-starlight')&&act.ticks<2&&k>.14+.48*act.ticks){
+          act.ticks++;ring(P.x,P.z,act.k);
+        }
         if (act.k === 'move-tornado') { const n = Math.min(5, Math.floor(k * 5) + 1); while (act.ticks < n) { act.ticks++; strike(s.reach, s.dmg * pw, act.k, 3.2); } }
         if (act.k === 'move-dash' && act.dash && act.dash.left > 0) { const step = Math.min(act.dash.left, 2400 * dt); P.x += act.dash.dx * step; P.z += act.dash.dz * step; act.dash.left -= step; ctx.collide(); if (act.dash.left <= 0) strike(s.reach, s.dmg * pw, act.k, 1.2); }
         if (act.k === 'move-wave' && k > 0.33) { const n = Math.floor((k - 0.33) / 0.67 * 9) + 1; while (act.ticks < Math.min(9, n)) { act.ticks++; shoot(act.k, { dmg: s.dmg * pw, size: 120, speed: 1700, life: 0.8 }); shake = Math.max(shake, 0.2); } }
@@ -266,17 +276,23 @@ export function createMoves(ctx) {
     if (p.act && t < p.act.t0 + p.act.dur) {
       const k = (t - p.act.t0) / p.act.dur, m = p.act.m, sp = SPECIAL[p.act.k];
       pose = m === 'combo' ? (Math.floor(k * 4) % 2 ? 'kick' : 'punch') : m === 'special' ? (sp ? sp.pose : 'punch') : m === 'hit' ? 'hit' : POSES.includes(m) ? m : 'idle';
+      if (m==='special'&&p.act.k==='move-starlight')lift=105*Math.sin(k*Math.PI);
       if (m === 'jump' || (m === 'special' && (p.act.k === 'move-uppercut' || p.act.k === 'move-slam'))) lift = Math.sin(Math.min(1, k) * Math.PI) * (p.act.k === 'move-slam' ? 190 : 130);
       if (m === 'special' && p.act.k === 'move-tornado') pose = Math.floor(k * 10) % 2 ? 'spin' : 'kick';
-    } else if (p.emote === 'dance') pose = Math.floor(t * 4) % 2 ? 'dance1' : 'dance2';
-    else if (p.emote === 'wave') pose = Math.floor(t * 3) % 2 ? 'wave' : 'idle';
+      if (!calm.matches && m!=='hit') pose+=':'+Math.floor(12*(m==='combo'?k*4%1:k));
+    } else if (EMOTES.includes(p.emote)) pose=p.emote+':'+(calm.matches?6:Math.floor(t*14)%12);
     else if (moving && !p.sit) {
-      pose = p.stride >= 1 ? 'walk1' : 'walk2';
+      pose = calm.matches?'idle':'walk:'+Math.floor(p.stride*6);
       if (!calm.matches) lift = 7 * Math.abs(Math.sin(p.stride * Math.PI));
     }
     else if (!calm.matches) lift = Math.sin(t * 2.2 + (id.charCodeAt(0) || 0)) * 3;      // breathing
     if (!p.texs) p.texs = {};
     if (!p.texs[pose] && p.draw) p.texs[pose] = room.tex(TW, TH, (c, W, H) => drawPose(c, W, H, p.draw, pose, p.act && COLORS[p.act.k]));
+    const frames=Object.keys(p.texs);
+    if(frames.length>16) {
+      const expired=frames.find(k=>k!=='idle'&&k!==pose);
+      room.freeTex(p.texs[expired]); delete p.texs[expired];
+    }
     return { tex: p.texs[pose] || p.texs.idle, lift };
   }
   function freePeer(p) { if (p.texs) for (const tx of Object.values(p.texs)) room.freeTex(tx); p.texs = {}; }
@@ -336,6 +352,22 @@ export function createMoves(ctx) {
     } else if (t < guardUntil && !act) {
       const left = guardUntil - t, moving = walking > 0.3;                    // fists stay up for a moment after a move, then drop out of view
       frame('guard', moving ? Math.floor(t * 9) % 8 : 0, { dy: (left < 0.3 ? (1 - left / 0.3) * 0.55 : 0) + (moving ? 0 : Math.sin(t * 2.4) * 0.008) });
+    }
+    if(act?.m==='special' && (act.k==='move-pulse'||act.k==='move-starlight')&&!calm.matches){
+      const progress=Math.min(1,(t-act.t0)/act.dur);
+      g.save();g.globalAlpha=Math.sin(progress*Math.PI);
+      if(act.k==='move-pulse'){
+        for(let i=0;i<2;i++){
+          g.strokeStyle=i?'#59ffcc':'#ff6ba0';g.lineWidth=u;
+          g.beginPath();g.ellipse(W/2,H*.74,W*(.05+(progress+i*.5)%1)*.58,H*.15,0,0,Math.PI*2);g.stroke();
+        }
+        const d=W*(.06+.19*Math.abs(Math.cos(progress*Math.PI*2)));
+        for(const i of [-1,1])arm(W/2+i*d,H*.68,1,true);
+      }else{
+        g.fillStyle='#ffdc49';g.font='bold '+Math.round(7*u)+'px sans-serif';
+        for(let i=0;i<18;i++)g.fillText('★',W*(.5+.42*Math.cos(i*2.4+progress*5)),H*(1.5-progress-i/18));
+      }
+      g.restore();
     }
     if (painted && act && act.m === 'special') {
       const k = Math.min(1, (t - act.t0) / act.dur), key = act.k, col = COLORS[key] || '#fff';

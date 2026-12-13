@@ -1,16 +1,17 @@
 import { createLobbySounds } from './lobby-sounds.js?v=arcade-physics-1';
-import { GAMES, SONGS, MUSIC_PAGES, DONATE, SOCIALS, CLAIM_HELP, BGM, SOON, MACHINES, VAULT, SOCIAL_AUTH, JUKEBOX_PLAYLIST, WALL_VIDEO, WALL_SONG } from './config.js?v=arcade-physics-1';
-import { PRIZES, REWARDS, REAL_PRIZES_LIVE, BAR, TOKEN_PACK, WEAR, SLOTS, JEWELRY, DEFAULT_FIT, MOVES, UPGRADES } from './prizes.js';
-import { createMoves, SPRITE } from './moves.js';
+import { GAMES, SONGS, MUSIC_PAGES, DONATE, SOCIALS, CLAIM_HELP, BGM, SOON, MACHINES, VAULT, SOCIAL_AUTH, JUKEBOX_PLAYLIST, WALL_VIDEO, WALL_SONG } from './config.js?v=encore-1';
+import { PRIZES, REWARDS, REAL_PRIZES_LIVE, BAR, TOKEN_PACK, WEAR, SLOTS, JEWELRY, DEFAULT_FIT, MOVES, UPGRADES } from './prizes.js?v=encore-1';
+import { TITLES,reactions,beatCopy,challenge } from './encore.js?v=encore-1';
+import { createMoves, SPRITE } from './moves.js?v=encore-1';
 import { createLive } from './live.js';
 import { createAlerts } from './alerts.js';
 import { openBartender, BARTENDER } from './bartender.js';
 import { createVoice } from './voice.js';
 import { createVersus } from './versus.js';
-import { drawAvatar as artAvatar, paintIcons, iconTag } from './avatar.js';
+import { EMOTES,drawAvatar as artAvatar, paintIcons, iconTag } from './avatar.js?v=encore-1';
 import { COVERS, playTrailer } from './art.js';
-import { buildRoom, DIMS } from './room.js?v=arcade-physics-1';
-import { createX2 } from './x2.js?v=arcade-physics-1';
+import { buildRoom, DIMS } from './room.js?v=encore-1';
+import { createX2 } from './x2.js?v=encore-1';
 import { supabase, authHeaders, playerCall, enabledProviders, escapeHtml, createActivityTracker } from './player-services.js';
 import { GAME_SERVICES, saveFor, createSiteTracker } from './game-services.js';
 
@@ -106,13 +107,14 @@ const soonCard = g => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 
 SOON.forEach(g => { g.art = g.art || svgUrl(soonCard(g)); });
 const cover = g => `<img src="${g.art}" alt="${g.title} cover art">`;
 await Promise.race([Promise.all([document.fonts.load('40px Bungee'), document.fonts.load('16px "Press Start 2P"')]).catch(() => {}), new Promise(r => setTimeout(r, 1800))]);
-const handlers = { game: g => g.physics ? openMini(g.id) : openGame(g), bigbox: () => openBigBox(), jukebox: () => openJukebox(), closet: () => openCloset(), prizes: () => openPrizes(), scores: () => openBoard('all'), donate: () => openDonate(), credits: () => openCredits(), soon: g => g.physics ? openMini(g.id) : openSoon(g), vault: () => openVault(), bar: () => openBar(), sit: id => sitDown(id), takeSeat, mini: k => openMini(k), eastwing: () => goTo('claw'), arena: () => enterArena(), club: () => enterClub(), dj: () => openDj(), book: i => x2 && x2.book(i), x2: what => x2 && x2.act(what) };
+const handlers = { encore:id=>openEncore(id), game: g => g.physics ? openMini(g.id) : openGame(g), bigbox: () => openBigBox(), jukebox: () => openJukebox(), closet: () => openCloset(), prizes: () => openPrizes(), scores: () => openBoard('all'), donate: () => openDonate(), credits: () => openCredits(), soon: g => g.physics ? openMini(g.id) : openSoon(g), vault: () => openVault(), bar: () => openBar(), sit: id => sitDown(id), takeSeat, mini: k => openMini(k), eastwing: () => goTo('claw'), arena: () => enterArena(), club: () => enterClub(), dj: () => openDj(), book: i => x2 && x2.book(i), x2: what => x2 && x2.act(what) };
 const wallId = ((WALL_VIDEO || '').match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([\w-]{11})/) || [])[1] || '';
 const room = buildRoom(view, GAMES, PRIZES, handlers, MACHINES, { wallVideo: !!wallId });
 // The wall board in the lobby shows the real arcade standings and refreshes while the room is open.
 const refreshWall = () => { if ($('#gf').hidden && room && room.setScores && !document.hidden) board('all').then(r => room.setScores(r.rows)).catch(() => {}); };
 refreshWall(); setInterval(refreshWall, 60000);
 const stations = room ? room.stations : Object.fromEntries([...GAMES.map(g => [g.id, { id: g.id, label: 'PLAY ' + g.title.toUpperCase(), open: () => openGame(g) }]),
+  ...Object.entries(TITLES).map(([id,label])=>[id,{id,label,room2:id==='wax'?'encore':id==='steps'?'steps':'studio',open:()=>openEncore(id)}]),
   ...MACHINES.filter(g=>g.physics).map(g => [g.id, {id:g.id,label:'PLAY '+g.title.toUpperCase(),open:()=>openMini(g.id)}]),
   ...SOON.map(g => [g.id, { id: g.id, label: 'COMING SOON: ' + g.title.toUpperCase(), open: () => openSoon(g) }]),
   ...[['darts', 'PLAY DARTS'], ['pool', 'PLAY POOL'], ['hockey', 'PLAY AIR HOCKEY'], ['bowling', 'GO BOWLING']].map(([id, label]) => [id, { id, label, open: () => openMini(id) }]),
@@ -127,6 +129,7 @@ const motion = matchMedia('(prefers-reduced-motion: reduce)');
 const physicsTitles = {hockey:'AIR HOCKEY',bowling:'BOWLING',pool:'POOL',roller:'BIG BANG ROLL',claw:'PRIZE CLAW'};
 const cabinets = new Map(GAMES.map(g => [g.id, g]));
 for (const [id,title] of Object.entries(physicsTitles)) cabinets.set(id,{id,title,color:'#ffc93a'});
+for (const [id,title] of Object.entries(TITLES)) if(stations[id]) cabinets.set(id,{id,title,color:'#45f6de'});
 function physicsLinks(){
   return `<section class="physics-links"><h3>ARCADE PHYSICS</h3>${Object.entries(physicsTitles).map(([id,title])=>`<button class="btn" data-physics="${id}">${title}</button>`).join('')}</section>`;
 }
@@ -348,6 +351,7 @@ function frame(now, xf) {
   }
   let best = null, bd = 1e9;
   if (room) for (const s of Object.values(stations)) {
+    if ((TITLES[s.id] || s.room2==='encore'||s.room2==='laser') && x2?.roomOf(P)!==s.room2) continue;
     const d = Math.hypot(s.x - P.x, s.z - P.z), a = Math.atan2(s.x - P.x, -(s.z - P.z));
     const angle = Math.abs(angDiff(a, look));
     // Favor the station in the middle of the view when two prompts overlap.
@@ -458,7 +462,7 @@ function xrSelect(e) {
 
 const MOVE_KEYS = { j: 'punch', k: 'kick', ' ': 'jump', l: 'combo', f: 'blast', q: 'special' };
 addEventListener('keydown', e => { if (e.target.tagName === 'INPUT' || !$('#gf').hidden) return; keys[e.key.toLowerCase()] = 1;
-  if (moves && !e.repeat && panel.hidden && $('#gate').hidden) { const m = MOVE_KEYS[e.key.toLowerCase()]; if (m) { e.preventDefault(); moves.doMove(m); } else if (e.key === '1') moves.doEmote('wave'); else if (e.key === '2') moves.doEmote('dance'); } if ((e.key === 'Enter' || e.key.toLowerCase() === 'e') && !e.repeat && panel.hidden && $('#gate').hidden && e.target.tagName !== 'BUTTON') useStation(); if (e.key === 'Escape') closePanel(); });
+  if (moves && !e.repeat && panel.hidden && $('#gate').hidden) { const m = MOVE_KEYS[e.key.toLowerCase()]; if (m) { e.preventDefault(); moves.doMove(m); } else if (/^[1-6]$/.test(e.key)) moves.doEmote(EMOTES[Number(e.key)-1]); } if ((e.key === 'Enter' || e.key.toLowerCase() === 'e') && !e.repeat && panel.hidden && $('#gate').hidden && e.target.tagName !== 'BUTTON') useStation(); if (e.key === 'Escape') closePanel(); });
 addEventListener('keyup', e => { keys[e.key.toLowerCase()] = 0; });
 // ---- looking and walking with a mouse or fingers ----
 // Phones and tablets work the way Roblox does: the left thumb gets a walk stick that appears wherever it lands,
@@ -779,37 +783,112 @@ async function payReturn() {
     if (auth.pid) api('me', {}).then(x => setMe(x.player)).catch(() => {});
   } catch (err) { toast((err.message || 'PAYMENT COULD NOT BE CONFIRMED').toUpperCase()); }
 }
+
+// Only presets, four 16-bit instrument lanes and seeded scores travel over presence.
+// Challenges have no effect on accounts, leaderboards, rewards or balances.
+let sendEncore=null, lastDelivery=0, lastSend=0, invitation=null, playingStation='';
+function receiveEncore(m){
+  const p=peers.get(m?.id), now=Date.now();
+  if(!p || !me || now-lastDelivery<1800 || now-(p.encoreAt||0)<4000 || document.hidden) return;
+  const name=p.name.slice(0,16);
+  if(Number.isInteger(m.reaction)&&reactions[m.reaction]) {
+    if(Math.hypot(p.x-P.x,p.z-P.z)>1450) return;
+    toast(name+' · '+reactions[m.reaction]);
+  } else {
+    const beat=beatCopy(m.beat), valid=challenge(m.kind,m.seed,m.score);
+    if(!beat && !valid)return;
+    invitation={name,beat,kind:beat?'beats':m.kind,seed:valid?m.seed:0,score:valid?m.score:0,expires:now+120000};
+    toast(name+(beat?' shared a beat':' challenged you to '+TITLES[m.kind])+' · Open MOVES');
+    $('#mv').classList.add('mail');
+  }
+  lastDelivery=now; p.encoreAt=now;
+}
+async function broadcastEncore(data) {
+  if(!auth.pid||!me)return toast('SIGN IN TO SHARE');
+  if(!peers.size||!sendEncore)return toast('WAIT FOR ANOTHER PLAYER TO JOIN');
+  if(Date.now()-lastSend<4500)return toast('GIVE IT A FEW SECONDS');
+  lastSend=Date.now();
+  try {
+    if(await sendEncore({id:sid,...data})==='ok')return toast('SENT TO THE LOBBY');
+  } catch {}
+  toast('LOBBY OFFLINE · TRY AGAIN');
+}
+function openEncore(id,invite=null){
+  if(!Object.hasOwn(TITLES,id))return;
+  show(`<h2>${TITLES[id]}</h2><div id="console">Warming up…</div>`,'#49ead2');
+  stopJuke();prox.pause();proxId=null;pauseBgm(true);lobbyPaused=true;playingStation=id;
+  let closed=false,destroy;
+  cleanup=()=>{closed=true;destroy?.();playingStation='';lobbyPaused=false;pauseBgm(false)};
+  import('./studio.js?v=encore-1').then(({mount})=>{
+    if(!closed) destroy=mount($('#console'),id,{invite,store,toast,share:broadcastEncore,muted:()=>muted});
+  }).catch(err=>{console.error(err);if(!closed)$('#console').textContent='Could not load this station. Close and try again.'});
+}
+const quietMotion=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+function socialPanel(){
+  if(invitation && invitation.expires<Date.now()) invitation=null;
+  $('#mv').classList.remove('mail');
+  const reply=invitation;
+  return `<h3>LOBBY · ${peers.size} OTHER PLAYERS</h3>
+    ${reply?`<button class="btn go" id="invite">${escapeHtml(reply.name)} · ${reply.beat?'REMIX BEAT':'BEAT '+reply.score+' IN '+TITLES[reply.kind]}</button>`:''}
+    <div class="chips">${reactions.map((s,i)=>`<button class="btn" data-react="${i}">${s}</button>`).join('')}</div>`;
+}
+function previewShop(item){
+  const fit=wearItem(item.id)?{...myFit,[item.slot]:item.id}:myFit;
+  const pose={'move-pulse':'clap','move-starlight':'hype','move-tornado':'spin','move-uppercut':'punch','move-dash':'punch','move-slam':'jump','move-wave':'blast','move-meteor':'blast'}[item.id];
+  const tile=$('#fitting');
+  tile.hidden=false;
+  tile.innerHTML=`<canvas width="192" height="224"></canvas><div><b>${item.name}</b><p>${pose?'MOVE PREVIEW':'TRYING ON · UNSAVED'}</p></div><button aria-label="End preview" class="btn" data-dismiss>✕</button>`;
+  const x=tile.querySelector('canvas').getContext('2d');
+  let k=0;
+  function paint(){
+    const frame=quietMotion()?7:k++%12;
+    drawAvatar(x,192,224,myAv,'',fit,null,(pose||'groove')+':'+frame,item.accent);
+  }
+  paint();return quietMotion()?null:setInterval(paint,85);
+}
+
 function openPrizes() {
   siteActivity.event('rewards_open');
-  if (!auth.pid) { openProfile(); return toast('SIGN IN TO REACH THE PRIZE WALL'); }
-  const card = p => { const own = me && me.closet.includes(p.id) && !p.real, locked = !own && p.needs && !(me && me.closet.includes(p.needs)); return `<div class="card ${own ? 'on' : ''}"><div class="ico">${p.slot ? iconTag(p.id) : p.icon}</div><span>${p.name}</span>${p.about ? `<p class="about">${p.about}</p>` : ''}
+  let previewTimer;
+  const card = p => { const own = me && me.closet.includes(p.id) && !p.real, locked = !own && p.needs && !(me && me.closet.includes(p.needs)); return `<div class="card ${own ? 'on' : ''} ${p.design?'drop':''}" style="--pop:${p.accent||'#ffc93a'}"><div class="ico">${p.slot ? iconTag(p.id) : p.icon}</div><span>${p.name}</span>${p.about ? `<p class="about">${p.about}</p>` : ''}
+      ${wearItem(p.id)||p.slot==='move'?`<button class="btn try" data-try="${p.id}">${p.slot==='move'?'PREVIEW':'TRY ON'}</button>`:''}
       <button class="btn ${own || locked ? 'off' : 'go'}" data-buy="${p.id}" ${own || locked ? 'disabled' : ''}>${own ? 'OWNED' : locked ? 'GET LEVEL 2 FIRST' : '🪙 ' + p.cost}</button></div>`; };
   const real = PRIZES.filter(p => p.real && REAL_PRIZES_LIVE), songs = PRIZES.filter(p => p.file);
   const group = (label, list, note) => list.length ? `<h3>${label}</h3>${note ? `<p class="dim">${note}</p>` : ''}<div class="grid">${list.map(card).join('')}</div>` : '';
   const bySlot = slots => PRIZES.filter(p => slots.includes(p.slot));
   show(`<h2>PRIZE WALL</h2><p>You have <b style="color:var(--gold)">🪙 ${me ? me.tokens : 0}</b> tokens. Avatar items go in your closet. Plain tees, jeans and sneakers are already there for free.</p>
     <div class="tabs pwmenu"><button class="btn on" data-jump="pw-avatar">AVATAR ITEMS</button><button class="btn" data-jump="pw-moves">MOVES</button><button class="btn" data-jump="pw-songs">SONGS</button><button class="btn" data-jump="pw-real">REAL LIFE ITEMS</button></div>
+    <aside id="fitting" hidden></aside>
+    <button class="btn" id="freeFit">MY CLOSET · FREE TEE + HEADPHONES</button>
     <div id="paybox"></div>
-    <section id="pw-avatar">${group('AVATAR HATS', bySlot(['hat']))}${group('AVATAR CLOTHES', bySlot(['shirt', 'pants', 'shoes', 'eyes']))}
+    <section id="pw-avatar">${group('STUDIO COLLECTION', PRIZES.filter(w=>w.design))}${group('AVATAR HATS', bySlot(['hat']).filter(w=>!w.design))}${group('AVATAR CLOTHES', bySlot(['shirt', 'pants', 'shoes', 'eyes']).filter(w=>!w.design))}
     ${group('AVATAR JEWELRY', bySlot(JEWELRY))}${group('AVATAR EXTRAS', bySlot(['hand']))}</section>
     <section id="pw-moves">${group('SPECIAL MOVES', MOVES, 'Punch, kick, jump, combo and blast are free. Buy a special move once, then press Q (or ★) to use it. Try them on OPP-BOT on the main floor.')}${group('MOVE UPGRADES', UPGRADES, 'Upgrades make every move you have hit harder, recharge faster or blast bigger.')}</section>
     <section id="pw-songs">${group('SONG DOWNLOADS', songs)}</section>
     <section id="pw-real">${group('REAL LIFE ITEMS', real, 'Sign in to redeem. Your claim code and any ticket link are emailed to you.')}</section>
     <h3>HOW TO WIN TOKENS</h3><p class="dim">Every minute you play +${REWARDS.minute} · Beat a Quest of Champions level +${REWARDS.level} · T1 Versus fatality +${REWARDS.fatality} · Each game costs 1 token to start · Sign-in bonus +${REWARDS.signup} (one time) · Daily streak +${REWARDS.daily} on day 1 up to +${REWARDS.daily * REWARDS.streakMax} a day by day ${REWARDS.streakMax} · Game scores up to +${REWARDS.scoreMax} a run</p>`, '#ffc93a');
   pbody.onclick = async e => {
+    if(e.target.closest('#freeFit'))return openCloset();
+    const sample=e.target.closest('[data-try]');
+    if(sample||e.target.closest('[data-dismiss]')){
+      clearInterval(previewTimer);
+      if(sample)previewTimer=previewShop(findItem(sample.dataset.try));
+      else $('#fitting').hidden=true;
+      return;
+    }
     const j = e.target.closest('[data-jump]'); if (j) { $('#' + j.dataset.jump)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); pbody.querySelectorAll('[data-jump]').forEach(x => x.classList.toggle('on', x === j)); return; }
     const b = e.target.closest('[data-buy]'); if (!b || !needMe()) return;
     try { const r = await api('buy', { id: b.dataset.buy }); setMe(r.player); hub('prize');
       if (/^(move|up)-/.test(b.dataset.buy)) { const isMove = b.dataset.buy.startsWith('move-'); if (isMove && moves) moves.setSpecial(b.dataset.buy); hub(isMove ? 'move_bought' : 'upgrade_bought'); openPrizes(); $('#pw-moves')?.scrollIntoView({ block: 'start' }); toast(isMove ? 'MOVE UNLOCKED! PRESS Q OR ★ TO USE IT' : 'UPGRADE ON! YOUR MOVES JUST GOT BETTER'); return; } if (r.code || b.dataset.buy.startsWith('song-') || wearItem(b.dataset.buy)) { const w = wearItem(b.dataset.buy); if (w) { myFit[w.slot] = w.id; store.set('bba-fit', myFit); api('wear', { outfit: myFit }).then(x => x?.player && setMe(x.player)).catch(() => {}); } openCloset(); if (w) toast('BOUGHT! IT IS ON YOUR AVATAR'); if (r.code) toast(r.emailed ? 'REDEEMED! CHECK YOUR EMAIL' : 'REDEEMED! YOUR CODE IS IN YOUR CLOSET'); } else { toast('ADDED TO YOUR CLOSET'); openPrizes(); } } catch (err) { toast(err.message.toUpperCase()); if (/sign in/i.test(err.message)) openProfile(); }
   };
   // Buy tokens with real money (only shown when the payment service is switched on)
-  payConfig().then(c => { const box = $('#paybox'); if (!box || !c.enabled) return;
+  if(auth.pid) payConfig().then(c => { const box = $('#paybox'); if (!box || !c.enabled) return;
     box.innerHTML = `<h3>BUY TOKENS</h3><div class="card on" style="flex-direction:row;text-align:left;gap:12px"><div class="ico">🪙</div><div style="flex:1"><p style="color:#fff">${c.tokens} TOKENS</p><p class="dim">Pay with PayPal. Tokens are added to this player right after payment.</p><button class="btn go" id="paygo">BUY FOR $${c.price}</button></div></div>`;
     $('#paygo').onclick = async () => { const btn = $('#paygo'); btn.disabled = true; btn.textContent = 'OPENING PAYPAL…';
       try { const r = await fetch('/api/pay?a=create', { method: 'POST', headers: { 'Content-Type': 'application/json', ...await authHeaders() }, body: JSON.stringify(auth) }), j = await r.json(); if (!r.ok) throw new Error(j.error); location.href = j.url; }
       catch (err) { toast((err.message || 'PAYMENT COULD NOT START').toUpperCase()); btn.disabled = false; btn.textContent = `BUY FOR $${c.price}`; } };
   });
-  cleanup = () => { pbody.onclick = null; };
+  cleanup = () => { clearInterval(previewTimer); pbody.onclick = null; };
 }
 
 function openCloset() {
@@ -821,12 +900,14 @@ function openCloset() {
   const section = ([slot, label]) => { const list = owned(slot), must = slot === 'shirt' || slot === 'pants' || slot === 'shoes'; if (!list.length) return `<h3>${label}</h3><p class="dim">Nothing yet. Find these on the prize wall.</p>`; return `<h3>${label}</h3><div class="wgrid">${must ? '' : tile(slot, null)}${list.map(w => tile(slot, w)).join('')}</div>`; };
   const songs = PRIZES.filter(p => p.file && closet.includes(p.id));
   show(`<h2>MY CLOSET</h2><p>Everything free and everything you bought. Tap an item to put it on.</p>
-    <div class="cols"><div><div class="stage" style="--c:#3ea8ff;aspect-ratio:3/4;max-width:240px"><canvas width="480" height="640" id="clav"></canvas></div><p class="dim" id="clsaved">&nbsp;</p>
+    <div class="cols"><div><div class="stage" style="--c:#3ea8ff;aspect-ratio:3/4;max-width:240px"><canvas width="480" height="640" id="clav"></canvas></div><button class="btn" id="remix">SHUFFLE MY FIT</button><p class="dim" id="clsaved">&nbsp;</p>
       ${sw('skin', 'SKIN', AV.skin)}${pick('hair', 'HAIR', AV.hair)}${sw('hc', 'HAIR COLOR', AV.hc)}</div>
     <div>${SLOTS.map(section).join('')}<button class="btn go" data-go="prizes" style="margin-top:14px">GET MORE ON THE PRIZE WALL</button></div></div>
     ${songs.length ? `<h3>MY SONG DOWNLOADS</h3><div class="grid">${songs.map(p => `<div class="card"><div class="ico">${p.icon}</div><span>${p.name}</span><a class="btn go" href="${p.file}" download="${p.name}.mp3">⬇ DOWNLOAD</a></div>`).join('')}</div>` : ''}
     ${me && me.claims && me.claims.length ? `<h3>REAL LIFE ITEMS: CLAIM CODES</h3><p>${CLAIM_HELP}</p>${me.claims.map(c => `<div><span class="code">${c.code}</span> ${c.name || (PRIZES.find(p => p.id === c.id) || {}).name || ''}${c.link ? ` <a class="btn go" href="${c.link}" target="_blank" rel="noopener">GET YOUR TICKETS</a>` : ''}</div>`).join('')}` : ''}`, '#3ea8ff');
-  const paint = () => drawAvatar($('#clav').getContext('2d'), 480, 640, myAv, me ? me.name : '', myFit); paint();
+  let tick=0;
+  const paint = () => drawAvatar($('#clav').getContext('2d'), 480, 640, myAv, me ? me.name : '', myFit,null,quietMotion()?'idle':tick++%60===56?'blink':'groove:'+Math.floor(tick/2)%12); paint();
+  const display=quietMotion()?null:setInterval(paint,88);
   let saveT;
   const save = () => { // keep the old-style avatar in step so leaderboards show the right shirt, then save both
     const tee = WEAR.findIndex(w => w.id === myFit.shirt); if (tee > -1 && tee < 8) myAv.shirt = tee; myAv.shades = myFit.eyes === 'shades' ? 1 : 0;
@@ -834,12 +915,20 @@ function openCloset() {
     saveT = setTimeout(async () => { let ok = true; if (auth.pid) { try { const r = await api('avatar', { av: myAv }); if (r?.player) setMe(r.player); const w = await api('wear', { outfit: myFit }); if (w?.player) setMe(w.player); } catch { ok = false; } } const el = $('#clsaved'); if (el) el.textContent = ok ? 'SAVED' : 'SAVED ON THIS DEVICE'; }, 700);
   };
   pbody.onclick = e => {
+    if(e.target.closest('#remix')){
+      for(const slot of ['hat','shirt','pants','shoes','eyes']) {
+        const choices=owned(slot);
+        if(choices.length)myFit[slot]=choices[Math.floor(Math.random()*choices.length)].id;
+      }
+      pbody.querySelectorAll('[data-fit]').forEach(b=>{const [k,v]=b.dataset.fit.split(':'); b.classList.toggle('on',(myFit[k]||'')===v)});
+      paint();save();return;
+    }
     if (e.target.closest('[data-go]')) return goTo('prizes');
     const c = e.target.closest('[data-sw]'), t = e.target.closest('[data-fit]');
     if (c) { const [k, i] = c.dataset.sw.split(':'); myAv[k] = +i; myAv = cleanAv(myAv); pbody.querySelectorAll(`[data-sw^="${k}:"]`).forEach(x => x.classList.toggle('on', x === c)); paint(); save(); }
     if (t) { const [slot, id] = t.dataset.fit.split(':'); if (id) myFit[slot] = id; else delete myFit[slot]; myFit = cleanFit(myFit, closet); pbody.querySelectorAll(`[data-fit^="${slot}:"]`).forEach(x => x.classList.toggle('on', x === t)); paint(); save(); }
   };
-  cleanup = () => { pbody.onclick = null; };
+  cleanup = () => { clearInterval(display); pbody.onclick = null; };
 }
 
 function openBoard(which) {
@@ -872,11 +961,11 @@ function openCircuit() {
 
 function openMap() {
   siteActivity.event('map_open');
-  const groups = { 'ARCADE PHYSICS': [], GAMES: [], ACTIVITIES: [], PLACES: [], 'COMING SOON': [] };
+  const groups = { 'ARCADE PHYSICS': [], 'BANG STUDIOS': [], 'ENCORE + NEON STEPS': [], GAMES: [], ACTIVITIES: [], PLACES: [], 'COMING SOON': [] };
   const activities = new Set([...Object.keys(MINI), 'lasertag', 'shootem', 'ballrack', 'arena', 'ballpit', 'dj']);
   for (const s of Object.values(stations)) {
     if (s.hidden) continue;
-    const group = physicsTitles[s.id] ? 'ARCADE PHYSICS' : GAMES.some(g => g.id === s.id) ? 'GAMES'
+    const group = s.room2==='studio'?'BANG STUDIOS': ['encore','steps'].includes(s.room2)?'ENCORE + NEON STEPS':physicsTitles[s.id] ? 'ARCADE PHYSICS' : GAMES.some(g => g.id === s.id) ? 'GAMES'
       : SOON.some(g => g.id === s.id) ? 'COMING SOON'
       : activities.has(s.id) ? 'ACTIVITIES' : 'PLACES';
     groups[group].push(s);
@@ -1061,15 +1150,24 @@ function openMoves() {
   show(`<h2>YOUR MOVES</h2><p>Use the round buttons on screen or the keys. Other players see your avatar do every move. Hits are just for show.</p>
     <div class="cols"><div class="stage" style="--c:#31d7ff;aspect-ratio:1/1;max-width:240px"><canvas width="256" height="256" id="mvc"></canvas></div>
     <div><ul class="list movelist">${basics.map(([i, n, k]) => `<li><span>${i} ${n}<small>KEY ${k}</small></span></li>`).join('')}</ul></div></div>
-    <button class="btn" id="waveHi">👋 WAVE</button> <button class="btn" id="danceNow">♫ DANCE</button>
+    <div class="chips">${EMOTES.map((m,i)=>`<button class="btn" data-emote="${m}">${i+1} · ${m.toUpperCase()}</button>`).join('')}</div>${socialPanel()}
     <h3>YOUR LEVELS</h3><p>💪 POWER LV ${lv('power')} · ⏱️ SPEED LV ${lv('speed')} · 🔆 BLAST LV ${lv('blast')}</p>
     <h3>SPECIAL MOVE</h3>${have.length ? `<ul class="list">${have.map(m => `<li><span>${iconTag(m.id)} ${m.name}<small style="display:block;color:var(--dim);font-size:8px">${m.about}</small></span><button class="btn ${moves.special === m.id ? 'off' : 'go'}" data-eq="${m.id}" ${moves.special === m.id ? 'disabled' : ''}>${moves.special === m.id ? 'EQUIPPED' : 'EQUIP'}</button></li>`).join('')}</ul>` : '<p class="dim">You have no special move yet.</p>'}
     <button class="btn go" id="mvshop">GET MORE MOVES + UPGRADES</button> <button class="btn" id="mvbot">WALK TO OPP-BOT</button>`, '#31d7ff');
-  $('#waveHi').onclick = () => { closePanel(); moves.doEmote('wave'); };
-  $('#danceNow').onclick = () => { closePanel(); moves.doEmote('dance'); };
-  const c = $('#mvc').getContext('2d'), seq = ['idle', 'walk1', 'walk2', 'punch', 'kick', 'jump', 'spin', 'blast', 'wave', 'dance1', 'dance2']; let n = 0;
-  const paint = () => { moves.preview(c, 256, 256, seq[n++ % seq.length], moves.special); }; paint(); const timer = setInterval(paint, 420);
-  pbody.onclick = e => { const b = e.target.closest('[data-eq]'); if (b) { moves.setSpecial(b.dataset.eq); clearInterval(timer); openMoves(); } };
+  const c=$('#mvc').getContext('2d'), seq=[...EMOTES,'walk','jump','punch','kick','blast'];let n=0;
+  const paint=()=>{moves.preview(c,256,256,seq[Math.floor(n/24)%seq.length]+':'+n%12,moves.special);n++};
+  paint();const timer=quietMotion()?null:setInterval(paint,75);
+  const reply=invitation;
+  pbody.onclick = e => {
+    const {emote,react}=e.target.dataset;
+    if(emote){closePanel();return moves.doEmote(emote)}
+    if(react!=null){closePanel();return broadcastEncore({reaction:+react})}
+    if(e.target.id==='invite'&&reply){
+      invitation=null;
+      if(reply.expires<Date.now())return toast('INVITE EXPIRED');
+      return openEncore(reply.kind,reply);
+    }
+    const b = e.target.closest('[data-eq]'); if (b) { moves.setSpecial(b.dataset.eq); clearInterval(timer); openMoves(); } };
   $('#mvshop').onclick = () => { clearInterval(timer); openPrizes(); setTimeout(() => $('#pw-moves')?.scrollIntoView({ block: 'start' }), 60); };
   $('#mvbot').onclick = () => { clearInterval(timer); closePanel(); const b = moves.bot; P.x = b.x + 20; P.z = b.z + 215; P.yaw = Math.atan2(b.x - P.x, -(b.z - P.z)); P.pitch = 0; collide(); toast('OPP-BOT IS RIGHT IN FRONT OF YOU'); };
   cleanup = () => { clearInterval(timer); pbody.onclick = null; };
@@ -1082,7 +1180,7 @@ const moves = room ? createMoves({ room, P, peers, sid, closet: () => (me && me.
   blocked: () => !$('#gf').hidden || !panel.hidden || !$('#gate').hidden || !!xr, stand: () => { standUp(); }, collide, toast, hub, event: (type, n) => { if (live) live.event(type, n); }, send: payload => { try { window.__bbaAct && window.__bbaAct(payload); } catch {} }, name: () => (me ? me.name : 'Player') }) : null;
 // The expansion rooms: doors, mirrors, books, basketballs, laser tag (x2.js)
 let mirrorTex = null, mirrorKey = '';
-if (room) x2 = createX2({ P, room, stations, peers, store, toast, show, closePanel, legacyCollide: collideOld, setGoal: g => { goal = g; }, sprite: SPRITE, hub, openGame: g => openGame(g),
+if (room) x2 = createX2({ paused:()=>!panel.hidden||!$('#gf').hidden||document.hidden, P, room, stations, peers, store, toast, show, closePanel, legacyCollide: collideOld, setGoal: g => { goal = g; }, sprite: SPRITE, hub, openGame: g => openGame(g),
   emote: m => { try { if (moves) moves.doMove(m); } catch {} },
   swordArt: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400"><defs><radialGradient id="g" cx=".5" cy=".4" r=".7"><stop offset="0" stop-color="#6a2ad0"/><stop offset="1" stop-color="#0c0418"/></radialGradient></defs><rect width="400" height="400" fill="url(#g)"/><path d="M200 50l14 30v170h-28V80z" fill="#e6ecff"/><rect x="150" y="250" width="100" height="16" rx="6" fill="#ffc93a"/><rect x="190" y="266" width="20" height="56" fill="#5a3282"/><circle cx="200" cy="330" r="14" fill="#ffc93a"/><path d="M110 400l30-90 50-24 60 10 40 60 10 44z" fill="#46425a"/></svg>'),
   selfTex: () => { const key = JSON.stringify(myAv) + JSON.stringify(myFit) + (me ? me.name : ''); if (key !== mirrorKey) { if (mirrorTex) room.freeTex(mirrorTex); mirrorKey = key; mirrorTex = room.tex(256, 256, (c2, W, H) => drawAvatar(c2, W, H, myAv, me ? me.name : '', myFit)); } return mirrorTex; } });
@@ -1103,6 +1201,14 @@ const versus = createVersus({ sid, peers, MINI, toast, hub, show, pbody, closePa
 window.__bbaVoice = voice; window.__bbaVersus = versus;
 if (moves) {
   $('#mv').onclick = openMoves;
+  const dancer=document.createElement('canvas');
+  dancer.id='dancer';dancer.width=dancer.height=192;dancer.hidden=true;document.body.append(dancer);
+  let poseFrame=0;
+  setInterval(()=>{
+    const m=moves.myPose();
+    dancer.hidden=!EMOTES.includes(m)||!panel.hidden||!$('#gf').hidden||!!xr||document.hidden;
+    if(!dancer.hidden)moves.preview(dancer.getContext('2d'),192,192,m+':'+(quietMotion()?6:poseFrame++%12));
+  },78);
   const pad = $('#moves');
   // Each button is its own touch, so you can walk, look and fight together. Holding punch, kick or blast keeps it going.
   const held = new Map(), buzz = () => { try { navigator.vibrate && navigator.vibrate(8); } catch {} };
@@ -1117,8 +1223,9 @@ function peerSeen(d) {
   if (!d || typeof d.id !== 'string' || d.id === sid || (peers.size >= 40 && !peers.has(d.id))) return;
   const name = String(d.n || 'Player').replace(/[^A-Za-z0-9 _-]/g, '').slice(0, 16), av = cleanAv(d.av), fit = d.fit ? cleanFit(d.fit) : null, look = { goggles: !!d.d, curvy: drunk > 0 };
   const g = typeof d.g === 'string' && /^[a-z0-9-]{2,24}$/.test(d.g) ? d.g : '', away = !!d.h && !g, tag = name + (g ? ' ▶' : away ? ' …' : ''), key = tag + JSON.stringify(av) + JSON.stringify(fit) + JSON.stringify(look);
-  const x = Math.max(-3400, Math.min(WXB, +d.x || 0)), z = Math.max(-4600, Math.min(LZ1, +d.z || 0)); // anywhere you can walk: main floor, hallway, lounge, East Wing
+  const x = Math.max(-4100, Math.min(4500, +d.x || 0)), z = Math.max(-4600, Math.min(2010, +d.z || 0)); // anywhere you can walk: main floor, hallway, lounge, East Wing
   let p = peers.get(d.id); if (!p) { p = { x, z }; peers.set(d.id, p); if (live) live.joined(name); }
+  if(typeof d.em==='string')p.emote=EMOTES.includes(d.em)?d.em:null;
   p.name = name; p.g = g; p.away = away; p.v = !!d.v;
   if (p.key !== key && room) { if (moves) moves.freePeer(p); p.draw = (c, W, H, pose, tint) => drawAvatar(c, W, H, av, tag, fit, look, pose, tint); p.key = key; }
   p.tx = x; p.tz = z; p.sit = !!d.s; p.drunk = !!d.d; p.last = d; p.seen = performance.now();
@@ -1147,6 +1254,7 @@ async function startPresence() {
   if(presenceStarted)return;presenceStarted=true;
   try {
     const c = await sb(), ch = c.channel('bba-arcade-room', { config: { broadcast: { self: false } } });
+    ch.on('broadcast',{event:'encore'},m=>receiveEncore(m.payload));
     ch.on('broadcast', { event: 'pos' }, m => peerSeen(m.payload));
     ch.on('broadcast', { event: 'act' }, m => moves && moves.onAct(m.payload));
     ch.on('broadcast', { event: 'boss' }, m => live && live.onBoss(m.payload));
@@ -1157,11 +1265,11 @@ async function startPresence() {
     window.__bbaMini = payload => { if (auth.pid && me) ch.send({ type: 'broadcast', event: 'mini', payload }); };
     window.__bbaAct = payload => { if (auth.pid && me) ch.send({ type: 'broadcast', event: 'act', payload }); };
     let timer, previous = '', sentAt = 0;
-    ch.subscribe(st => { clearInterval(timer); if (st === 'SUBSCRIBED') timer = setInterval(() => {
+    ch.subscribe(st => { sendEncore=st==='SUBSCRIBED'?payload=>ch.send({type:'broadcast',event:'encore',payload}):null;clearInterval(timer); if (st === 'SUBSCRIBED') timer = setInterval(() => {
       if (!auth.pid || !me) return;
       // Players stay visible while they are inside a game or on another tab: a slow heartbeat says where they are standing and what they are doing.
       const inGame = !$('#gf').hidden, idle = document.hidden || inGame;
-      const payload = { id:sid, n:me.name, av:myAv, fit:myFit, d:drunk ? 1 : 0, x:Math.round(P.x), z:Math.round(P.z), s:sitting ? 1 : 0, ...(inGame ? { g: $('#gf').dataset.game || 'game' } : document.hidden ? { h: 1 } : {}), ...(voice.on ? { v: 1 } : {}) }, next = JSON.stringify(payload);
+      const payload = { id:sid, n:me.name, av:myAv, fit:myFit, em: EMOTES.includes(moves?.myPose())?moves.myPose():'', d:drunk ? 1 : 0, x:Math.round(P.x), z:Math.round(P.z), s:sitting ? 1 : 0, ...(playingStation?{g:playingStation}:inGame ? { g: $('#gf').dataset.game || 'game' } : document.hidden ? { h: 1 } : {}), ...(voice.on ? { v: 1 } : {}) }, next = JSON.stringify(payload);
       const gap = idle ? 4000 : peers.size > 24 ? 1400 : peers.size > 12 ? 1000 : 0;   // a busy room sends positions a little less often
       if (Date.now()-sentAt < gap || (next === previous && Date.now()-sentAt < 4000)) return;
       previous = next; sentAt = Date.now(); ch.send({ type:'broadcast', event:'pos', payload });
@@ -1497,7 +1605,7 @@ const applyVol = () => {
     const quiet = muted || held || document.hidden; bgm.pause();
     wallCmd(held || document.hidden ? 'pauseVideo' : 'playVideo');
     if (wallMode === 'song') { wallCmd('mute'); wsong.muted = false; if (quiet) wsong.pause(); else wsong.play().catch(() => {}); }
-    else wallCmd(muted ? 'mute' : 'unMute');
+    else wallCmd(quiet ? 'mute' : 'unMute');
     return;
   }
   if (muted || held || document.hidden) bgm.pause(); else bgm.play().catch(() => {});
