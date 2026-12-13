@@ -37,9 +37,22 @@ export function createX2(c) {
     if (s.room2) {
       if (s.room2 === 'chamber' && !flags.secret) return true;
       const r = PLAN.rooms[s.room2], q = rects.find(q => q.id === s.room2).r;
-      const stand = s.seat ? { x: s.seat[0], z: s.seat[2] } : { x: Math.max(q[0], Math.min(q[2], s.x + Math.sin(s.T.th) * 170)), z: Math.max(q[1], Math.min(q[3], s.z + Math.cos(s.T.th) * 170)) };
+      const stand = s.approach || (s.seat ? { x: s.seat[0], z: s.seat[2] } : { x: Math.max(q[0], Math.min(q[2], s.x + Math.sin(s.T.th) * 170)), z: Math.max(q[1], Math.min(q[3], s.z + Math.cos(s.T.th) * 170)) });
       if (cur !== s.room2) { P.x = r.entry.x; P.z = r.entry.z; P.yaw = r.entry.yaw; P.pitch = 0; wasNew = true; if (r.label) toast(r.label); hub('room:' + s.room2); }
-      setGoal({ path: [stand], yaw: -s.T.th, pitch: 0, id, t: 0 }); return true;
+      const path = [];
+      // Use the end of a row or rack before turning into its open aisle.
+      if (s.room2 === 'theater' && (s.id === 'theater' || s.id === 'popcorn') && (P.z < -235 || P.z > -50)) {
+        path.push({x:P.x,z:-150});
+      }
+      if (s.id === 'closet' && P.x < -1650) {
+        const z = P.z < 580 ? 480 : 686;
+        path.push({x:P.x,z}, {x:stand.x,z});
+      }
+      if (s.id === 'library' && P.z !== stand.z && (P.z < -345 || P.z > -150)) {
+        const x = P.x < -2955 ? -3260 : -2680;
+        path.push({x,z:P.z},{x,z:stand.z});
+      }
+      setGoal({ path: [...path,stand], yaw: stand.yaw ?? -s.T.th, pitch: stand.pitch ?? 0, id, t: 0 }); return true;
     }
     if (cur) { const a = PLAN.rooms[cur].anchor; P.x = a.x; P.z = a.z; wasNew = false; }
     return false;
