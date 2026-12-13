@@ -136,7 +136,7 @@ const BR = 215, ZMIN = 320 - HD, ZMAX = ZF - 110, XMAX = HW - 110; // Big Box ha
 const angDiff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 const LANE = 120, HEND = -HD - BD + 400, HZA = -HD - 110, HXB = BW - 270, inHall = p => p.z < ZMIN; // the back room behind the cabinets: a doorway lane, then a room (HZA = just inside it)
 const LZ0 = 960, LZ1 = 1850, inLounge = p => p.z > ZMAX;      // the lounge past the front doorway
-const SOLID = [[-490, 1090, -290, 1390], [290, 1090, 490, 1390], [-350, 1680, 350, 1900], [600, 1240, 780, 1900], [-800, 1590, -695, 1890], [-740, 1795, -400, 1900]]; // lounge furniture
+const SOLID = [[-490, 1090, -290, 1390], [216, 1144, 414, 1456], [535, 1275, 591, 1482], [-350, 1680, 350, 1900], [596, 1250, 784, 1900], [-800, 1590, -695, 1890], [-740, 1795, -400, 1900]]; // lounge furniture
 const WLANE = WD - 50, WXA = HW + 110, WXB = WX - 110, WZA = WZ0 + 320, WZB = WZ1 - 320, inWing = p => p.x > XMAX && p.z <= ZMAX && p.z >= ZMIN; // the East Wing past the right-wall doorway
 // The Arena, west of the lounge: walkable box, and the doorway lane that joins it to the lounge
 const AXA = AX + 110, AXB = -800 - 110, AZA = AZ0 + 110, AZB = AZ1 - 110, ADLANE = ADW - 50, inArena = p => p.x < -730 && p.z > ZMAX;
@@ -172,6 +172,9 @@ function collideOld() {
     if (inLounge(P)) return;
   }
   P.x = Math.max(-XMAX, Math.min(XMAX, P.x));
+  // Keep the camera clear of the two deep machines wrapping the back-left corner.
+  if (P.x < -895 && P.z < -732) P.z = -732;
+  if (P.z > -595 && P.z < -265 && P.x < -1006) P.x = -1006;
   const dx = P.x, dz = P.z - BZ;
   if (Math.abs(dx) < BR && Math.abs(dz) < BR) { if (Math.abs(dx) > Math.abs(dz)) P.x = Math.sign(dx || 1) * BR; else P.z = Math.sign(dz || 1) * BR + BZ; }
 }
@@ -214,19 +217,30 @@ function goTo(id) {
     : tz === 'lounge' ? { x: Math.max(-730, Math.min(730, to.x)), z: Math.max(LZ0 + 20, Math.min(LZ1, to.z)) }
     : tz === 'wing' ? { x: Math.max(WXA + 20, Math.min(WXB, to.x)), z: Math.max(WZA, Math.min(WZB, to.z)) }
     : { x: Math.max(-XMAX, Math.min(XMAX, to.x)), z: Math.max(ZMIN, Math.min(ZMAX, to.z)) };
+  // Stop in the central aisle for hockey and in front of lane 01 for bowling.
+  if (id === 'roller') to = {x: -915, z: -538};
+  if (id === 'hockey') to = {x: 20, z: s.z};
+  if (id === 'bowling') to = {x: 688, z: 1020};
   collide();
   const doorH = { x: 0, z: ZMIN + 10 }, inH = { x: 0, z: HZA - 20 }, doorL = { x: 0, z: ZMAX - 10 }, doorW = { x: XMAX - 10, z: WZ }, inW = { x: WXA + 10, z: WZ }, path = here ? [SIDE[here].in, SIDE[here].out, { x: SIDE[here].out.x, z: 1020 }, S] : []; let cur = S;
   if (dest) to = SIDE[dest].out;
   if (pz !== tz || pz === 'lounge') {
     if (pz === 'hall') { path.push(inH, doorH); cur = doorH; }
-    if (pz === 'lounge') { if (!here) path.push({ x: 0, z: P.z }); cur = { x: 0, z: S.z }; if (tz !== 'lounge') { path.push(doorL); cur = doorL; } }
+    if (pz === 'lounge') { if (!here) {
+      const viaZ = P.z > 1650 ? 1540
+        : P.x >= 186 && P.z < 1486 ? (P.z <= 1114 || P.x >= 505 ? 1020 : 1540)
+        : P.x <= -260 && P.z < 1420 ? (P.z <= 1060 ? 1020 : 1540) : P.z;
+      if (viaZ!==P.z) path.push({x:P.x,z:viaZ});
+      path.push({x:0,z:viaZ});
+    }
+    cur = path.at(-1); if (tz !== 'lounge') { path.push(doorL); cur = doorL; } }
     if (pz === 'wing') { path.push(inW, doorW); cur = doorW; }
   }
   if (tz === 'main') path.push(...(pz === 'main' || cur !== S ? route(cur, to) : [to]));
   else if (tz === 'hall') { if (pz !== 'hall') path.push(...route(cur, doorH), inH); else if (P.z > HZA) path.push(inH); path.push(to); }
   else if (tz === 'wing') { if (pz !== 'wing') path.push(...route(cur, doorW), inW); path.push(to); }
   else { if (pz !== 'lounge') path.push(...route(cur, doorL)); if (dest) path.push({ x: 0, z: 1020 }, { x: to.x, z: 1020 }, to, ...(inside ? [SIDE[dest].in, inside] : [])); else path.push({ x: 0, z: to.z }, to); }
-  goal = { path, yaw: -s.T.th, pitch: s.pitch || 0, id, t: 0 };
+  goal = { path, yaw: id === 'roller' ? -.21 : -s.T.th, pitch: id === 'roller' ? -.32 : s.pitch || 0, id, t: 0 };
 }
 let last = performance.now();
 // Standard Xbox / PlayStation layout. Read the pad only in the room or map.
@@ -291,7 +305,7 @@ function frame(now, xf) {
     const want = lastLeg && d < 260 ? goal.yaw : Math.atan2(dx, -dz), da = angDiff(d > step || lastLeg ? want : P.yaw, P.yaw);
     P.yaw += Math.abs(da) < 0.02 ? da : da * Math.min(1, dt * 6); P.pitch += ((lastLeg ? goal.pitch : 0) - P.pitch) * Math.min(1, dt * 5);
     goal.t += dt;
-    if ((lastLeg && d <= step && Math.abs(angDiff(goal.yaw, P.yaw)) < 0.05) || goal.t > 16) { const id = goal.id; goal = null; stations[id].open(); }
+    if ((lastLeg && d <= step && Math.abs(angDiff(goal.yaw, P.yaw)) < 0.05) || goal.t > 16) { const id = goal.id; P.pitch = goal.pitch; goal = null; stations[id].open(); }
   } else if (f || st) {
     const sp = (xr ? 300 : 430) * dt / Math.max(1, Math.hypot(f, st)) * (1 - (drunk || 0) * 0.17), s = Math.sin(look), c = Math.cos(look);
     P.x += (s * f + c * st) * sp; P.z += (-c * f + s * st) * sp; collide();
@@ -316,7 +330,10 @@ function frame(now, xf) {
   let best = null, bd = 1e9;
   if (room) for (const s of Object.values(stations)) {
     const d = Math.hypot(s.x - P.x, s.z - P.z), a = Math.atan2(s.x - P.x, -(s.z - P.z));
-    if (d < 620 && d < bd && Math.abs(angDiff(a, look)) < 0.6) { best = s; bd = d; }
+    const angle = Math.abs(angDiff(a, look));
+    // Favor the station in the middle of the view when two prompts overlap.
+    const priority = d * (1 + 2 * angle * angle);
+    if (d < 620 && priority < bd && angle < 0.6) { best = s; bd = priority; }
   }
   const ov = x2 && !xr ? x2.override() : null; if (ov) best = ov;      // holding a ball, a ball at your feet, a laser round: the button does that instead
   const shortcut = !xr && goal && cabinets.get(goal.id);
@@ -903,10 +920,28 @@ async function openDarts() {
     window.__darts = view; hud(); view.hint('HOLD TO AIM · LET GO TO THROW');
   } catch (err) { lobbyPaused = false; if (!closed) openMini('darts', true); }           // no 3D on this device: the simple version still works
 }
+// Keep the legacy turn-based challenge and timing mode alongside solo physics.
+async function openAirHockey() {
+  show('<h2>AIR HOCKEY</h2><div id="icegame">SETTING UP THE TABLE…</div>', '#ffcf41');
+  const root = $('#icegame');
+  let closed = false, destroy;
+  lobbyPaused = true;
+  cleanup = () => { closed = true; lobbyPaused = false; destroy?.(); };
+  try {
+    const { mountHockey } = await import('./air-hockey.js');
+    if (closed) return;
+    destroy = mountHockey(root, cues, (you, cpu) => hub('hockey_done', you));
+    root.querySelector('[data-classic]').onclick = () => openMini('hockey', true);
+    root.querySelector('[data-vs]').onclick = () => { if (needMe()) versus.pick('hockey'); };
+  } catch (err) {
+    if (!closed) openMini('hockey', true);
+  }
+}
 // Simple timing games: stop the marker as close to the centre as you can.
 function openMini(kind, classic) {
   const g = MINI[kind]; hub('mini:' + kind);
   if (g.three && !classic) return openDarts();
+  if (kind === 'hockey' && !classic) return openAirHockey();
   show(`<h2>${g.icon} ${g.title}</h2><p>Stop the marker in the gold zone. ${g.rounds} tries.</p><div class="stage" style="--c:#ffc93a;aspect-ratio:16/6"><canvas width="640" height="240" id="mcv"></canvas></div>
     <p id="mtxt" style="color:var(--gold)">&nbsp;</p><button class="btn go" id="mgo">${g.verb}</button><button class="btn" id="magain" hidden>PLAY AGAIN</button> <button class="btn" id="mvs">⚔ CHALLENGE A PLAYER</button>`, '#ffc93a');
   const cv = $('#mcv'), c = cv.getContext('2d'); let round = 0, total = 0, left = g.pool || 0, t0 = performance.now(), frozen = null, raf, done = false;
@@ -925,7 +960,7 @@ function openMini(kind, classic) {
     $('#mtxt').textContent = pts ? `+${pts} ${g.unit}!` : 'MISSED!';
     setTimeout(() => { if (!$('#mcv')) return; if (round >= g.rounds || (g.pool && left <= 0)) { done = true; $('#mgo').hidden = true; $('#magain').hidden = false; $('#mtxt').textContent = `FINAL: ${total} ${g.unit}` + (g.pool && total >= 10 ? ' — STRIKE OUT!' : ''); } else { frozen = null; t0 = performance.now(); } }, 800);
   };
-  $('#mgo').onclick = act; cv.onpointerdown = act; $('#magain').onclick = () => openMini(kind); $('#mvs').onclick = () => { if (needMe()) versus.pick(kind); };
+  $('#mgo').onclick = act; cv.onpointerdown = act; $('#magain').onclick = () => openMini(kind, classic); $('#mvs').onclick = () => { if (needMe()) versus.pick(kind); };
   cleanup = () => cancelAnimationFrame(raf);
 }
 

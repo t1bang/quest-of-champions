@@ -1,5 +1,6 @@
 // Big Bang Arcade — real-time 3D room (WebGL, no libraries).
 // Lit 3D cabinets, coloured point lights, glossy reflective floor, neon glow.
+import { makeProps } from './lobby-props.js';
 import { customCabinets } from './cabs.js';
 import { drawBoard } from './darts-rules.js';
 import { buildExtra, PLAN, BOOKS } from './rooms2.js';
@@ -72,6 +73,10 @@ export function buildRoom(canvas, GAMES, PRIZES, handlers, SOON = [], opts = {})
     const e1 = [B_[0] - A_[0], B_[1] - A_[1], B_[2] - A_[2]], e2 = [D_[0] - A_[0], D_[1] - A_[1], D_[2] - A_[2]];
     const n = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]], l = Math.hypot(...n) || 1;
     const put = (p, u, v) => m.v.push(p[0], p[1], p[2], n[0] / l, n[1] / l, n[2] / l, u, v);
+    if (uv.length === 8) {
+      for (const i of [0,1,2,0,2,3]) put([A_,B_,C_,D_][i],uv[2*i],uv[2*i+1]);
+      return;
+    }
     const [u0, v0, u1, v1] = uv;
     put(A_, u0, v0); put(B_, u1, v0); put(C_, u1, v1); put(A_, u0, v0); put(C_, u1, v1); put(D_, u0, v1);
   }
@@ -129,7 +134,15 @@ export function buildRoom(canvas, GAMES, PRIZES, handlers, SOON = [], opts = {})
   light(O, [0, 500, 520], '#ffffff', 0.55); light(O, [-650, 500, -420], '#ffffff', 0.45); light(O, [650, 500, -420], '#ffffff', 0.45);
 
   const stations = {};
-  const add = (id, label, T, w, depth, h, open) => { const p = tf(T, [0, 0, depth / 2]), r = Math.max(w, depth) / 2 + 10; stations[id] = { id, label, x: T.x, z: T.z, w, depth, T, open, min: [p[0] - r, 0, p[2] - r], max: [p[0] + r, h, p[2] + r] }; };
+  // Pick the rectangular cabinet footprint rather than a square based on the
+  // longest dimension. This also works on the rotated side-wall stations.
+  const add = (id, label, T, w, depth, h, open) => {
+    const p = tf(T, [0, 0, depth / 2]), c = Math.abs(Math.cos(T.th || 0)), s = Math.abs(Math.sin(T.th || 0));
+    const dx = (w*c + depth*s)/2 + 6, dz = (w*s + depth*c)/2 + 6;
+    stations[id] = { id, label, x: T.x, z: T.z, w, depth, T, open,
+      min: [p[0]-dx, 0, p[2]-dz], max: [p[0]+dx, h, p[2]+dz] };
+  };
+  const props = makeProps({ mat, white, tex, box, quad, fitText, glow, light });
   const dark = solid('#12121c', 0, 0.5), metal = solid('#2a2a38', 0, 0.8);
 
   // ---------- game cabinets (classic upright shape; art wraps come from config `cab`) ----------
@@ -209,7 +222,7 @@ export function buildRoom(canvas, GAMES, PRIZES, handlers, SOON = [], opts = {})
   // `style` in config.js swaps the upright cabinet for a custom shape from cabs.js.
   // A game with `room: 'east'` in config.js goes straight to the wing; `hallSlot` still pins one to the hallway.
   const CUSTOM = customCabinets({ box, quad, tri, sphere, tex, mat, solid, neon, glow, light, add, text, fitText, BIG, PIX, handlers });
-  const BACK = [-700, -400, 400, 700, -960, 960].map(x => ({ x, z: 2 - HD, th: 0 }));
+  const BACK = [-680, -345, 365, 720, -1000, 1020].map(x => ({ x, z: 2 - HD, th: 0 }));
   const WING = [1500, 1830, 2170, 2500].flatMap(x => [{ x, z: WZ0 + 2, th: 0 }, { x, z: WZ1 - 2, th: Math.PI }]);
   const takeWing = g => { // the golf bay is two slots wide: it takes the middle pair on the wing's back wall
     const i = WING.findIndex(s => s.x === 1830 && !s.th), j = WING.findIndex(s => s.x === 2170 && !s.th);
@@ -255,11 +268,11 @@ export function buildRoom(canvas, GAMES, PRIZES, handlers, SOON = [], opts = {})
   const emoji = (x, s, cx, cy, size) => text(x, s, cx, cy, `${size}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`, '#fff');
   const L = z => ({ x: 2 - HW, z, th: Math.PI / 2 }), R = z => ({ x: HW - 2, z, th: -Math.PI / 2 }), F = x => ({ x, z: ZF - 2, th: Math.PI });
 
-  let T = L(-620), jukeP;
+  let T = L(-430), jukeP;
   box(fb('jukebox', '#1a0a1c', 0, 0.6), T, -125, 125, 0, 400, 0, 110, { front: jukeP = panel(250, 400, '#ff4fd8', (x, W) => { x.fillStyle = '#ff4fd8'; x.beginPath(); x.arc(W / 2, 190, 150, Math.PI, 0); x.fill(); x.fillStyle = '#0c0c14'; x.beginPath(); x.arc(W / 2, 190, 118, Math.PI, 0); x.fill(); emoji(x, '🎵', W / 2, 140, 96); text(x, 'JUKEBOX', W / 2, 270, `66px ${BIG}`, '#ff4fd8'); for (let i = 0; i < 8; i++) { x.fillStyle = i % 2 ? '#ffc93a' : '#3ea8ff'; x.fillRect(70 + i * 48, 330, 36, 90); } text(x, 'BIG BANG MUSIC', W / 2, 462, `16px ${PIX}`, '#fff'); }) });
   jukeP.fb = 'jukebox'; for (const sx of [-131, 131]) box(fb('jukebox', '#ff4fd8', 1, 0), T, sx - 6, sx + 6, 0, 400, 100, 116);
-  MODELS.push(['jukebox', [[T, { at: [0, 0, 4], size: [null, 400, null], back: true }]]]);
-  glow('#ff4fd8', T, 0, 220, 130, 480, 520); light(T, [0, 260, 240], '#ff4fd8'); add('jukebox', 'OPEN THE JUKEBOX', T, 260, 110, 400, handlers.jukebox);
+  MODELS.push(['jukebox', [[T, { at: [0, 0, 4], size: [272, 366, 158], back: true }]]]);
+  glow('#ff4fd8', T, 0, 220, 130, 480, 520); light(T, [0, 260, 240], '#ff4fd8'); add('jukebox', 'OPEN THE JUKEBOX', T, 274, 162, 400, handlers.jukebox);
 
   // (the closet is now a room of its own through the doorway here: see rooms2.js)
 
@@ -343,24 +356,21 @@ export function buildRoom(canvas, GAMES, PRIZES, handlers, SOON = [], opts = {})
       box(fb(id, rail, 0.1, 0.6), T0, -95, 95, 78, 104, -145, 145); box(top, T0, -84, 84, 100, 106, -134, 134);
       reg(id, label, cx + side * 95, cz, side * Math.PI / 2, 300, [cx - 100, 0, cz - 150], [cx + 100, 115, cz + 150], () => handlers.mini(kind), -0.42); };
     const felt = mat(tex(128, 256, (x, w, h) => { x.fillStyle = '#12703a'; x.fillRect(0, 0, w, h); const bc = ['#ffd23e', '#d2142a', '#3ea8ff', '#111', '#ff7a1a', '#b06cff']; bc.forEach((c, k) => { x.fillStyle = c; x.beginPath(); x.arc(40 + (k % 3) * 24, 60 + (k / 3 | 0) * 24, 9, 0, 7); x.fill(); }); x.fillStyle = '#fff'; x.beginPath(); x.arc(64, 200, 9, 0, 7); x.fill(); }), { emis: 0.45, spec: 0.1 });
-    const ice = mat(tex(128, 256, (x, w, h) => { x.fillStyle = '#eaf6ff'; x.fillRect(0, 0, w, h); x.strokeStyle = '#d2142a'; x.lineWidth = 4; x.beginPath(); x.moveTo(0, h / 2); x.lineTo(w, h / 2); x.stroke(); x.beginPath(); x.arc(w / 2, h / 2, 26, 0, 7); x.stroke(); x.strokeStyle = '#3ea8ff'; x.strokeRect(34, 0, 60, 24); x.strokeRect(34, h - 24, 60, 24); x.fillStyle = '#111'; x.beginPath(); x.arc(64, 96, 8, 0, 7); x.fill(); x.fillStyle = '#d2142a'; x.beginPath(); x.arc(64, 226, 13, 0, 7); x.fill(); x.fillStyle = '#3ea8ff'; x.beginPath(); x.arc(64, 34, 13, 0, 7); x.fill(); }), { emis: 0.7, spec: 0.9 });
-    table('pool', 'PLAY POOL', -390, 1240, felt, '#4a2a14', 1, 'pool'); table('hockey', 'PLAY AIR HOCKEY', 390, 1240, ice, '#1b3fa8', -1, 'hockey');
+    table('pool', 'PLAY POOL', -390, 1240, felt, '#4a2a14', 1, 'pool');
     light(O, [0, 380, 1240], '#ffffff', 0.5);
-    // bowling lane
-    const laneT = mat(tex(128, 512, (x, w, h) => { x.fillStyle = '#c99755'; x.fillRect(0, 0, w, h); for (let k = 0; k < 8; k++) { x.fillStyle = 'rgba(90,50,20,.35)'; x.fillRect(k * 16, 0, 2, h); } x.fillStyle = '#7a3d14'; for (let k = 0; k < 7; k++) { x.beginPath(); x.moveTo(20 + k * 14.6, 380 - Math.abs(3 - k) * -10); x.lineTo(26 + k * 14.6, 396 - Math.abs(3 - k) * -10); x.lineTo(14 + k * 14.6, 396 - Math.abs(3 - k) * -10); x.fill(); } x.fillStyle = '#111'; x.fillRect(0, h - 8, w, 8); }), { emis: 0.35, spec: 0.9 });
-    box(solid('#16161c', 0, 0.6), O, 606, 774, 0, 10, 1250, 1870); quad(laneT, O, [622, 11, 1860], [758, 11, 1860], [758, 11, 1250], [622, 11, 1250]);
-    box(solid('#0c0c14', 0, 0.5), O, 606, 774, 0, 150, 1870, 1896);
-    [[0, 0], [-14, 22], [14, 22], [-28, 44], [0, 44], [28, 44], [-42, 66], [-14, 66], [14, 66], [42, 66]].forEach(([px, pz]) => { box(fb('pin', '#ffffff', 0.5, 0.8), O, 690 + px - 5, 690 + px + 5, 11, 46, 1770 + pz - 5, 1770 + pz + 5); box(fb('pin', '#d2142a', 0.5, 0.5), O, 690 + px - 5.5, 690 + px + 5.5, 34, 39, 1770 + pz - 5.5, 1770 + pz + 5.5); });
-    sphere(solid('#6b191b', 0.25, 1), O, 690, 27, 1300, 16);
+    const hockey = { x: 315, z: 1300, th: 0 };
+    props.sports(hockey, {x:690, z:1250, th:Math.PI});
+    reg('hockey', 'PLAY AIR HOCKEY', hockey.x - 99, hockey.z, -Math.PI/2, 310,
+      [hockey.x-99,0,hockey.z-156], [hockey.x+99,130,hockey.z+156], () => handlers.mini('hockey'), -.52);
     quad(neon('BOWLING', '#3ea8ff'), { x: 798, z: 1560, th: -Math.PI / 2 }, [-150, 470, 4], [150, 470, 4], [150, 400, 4], [-150, 400, 4]);
-    reg('bowling', 'GO BOWLING', 690, 1250, Math.PI, 150, [606, 0, 1250], [774, 150, 1896], () => handlers.mini('bowling'), -0.2);
+    reg('bowling', 'GO BOWLING', 690, 1250, Math.PI, 150, [596, 0, 1250], [784, 190, 1896], () => handlers.mini('bowling'), -.36);
+    stations.bowling.returnBox = {min:[535,0,1275], max:[591,92,1482]};
     light(O, [690, 260, 1650], '#3ea8ff', 0.7);
     // finished models for this room (each replaces the boxes of the same name once it has loaded)
     const CT1 = { x: -798, z: 1740, th: Math.PI / 2 }, CT2 = { x: -570, z: LE - 2, th: Math.PI };
     MODELS.push(
       ['couch', [[CT1, { at: [0, 0, 50], size: [330, null, null] }], [CT2, { at: [0, 0, 50], size: [330, null, null] }]]],
       ['pool', [[{ x: -390, z: 1240, th: 0 }, { size: [null, 108, 296], long: 'z' }]]],
-      ['hockey', [[{ x: 390, z: 1240, th: 0 }, { size: [null, 108, 296], long: 'z' }]]],
       ['counter', [[B, { at: [0, 0, 178], size: [696, 136, 70], long: 'x' }]]],
       ['backbar', [[B, { at: [0, 132, 36], size: [650, 268, 44], long: 'x' }]]],
       ['stool', [-240, -80, 80, 240].map((sx, i) => [B, { at: [sx, 0, 268], size: [null, 94, null], ry: i * 0.9 }])],
@@ -423,7 +433,6 @@ export function buildRoom(canvas, GAMES, PRIZES, handlers, SOON = [], opts = {})
       ['disco', [[O, { at: [cx, 372, cz], size: [null, 186, null] }]]],
       ['hightop', [[LW + 190, CZ1 - 190], [LW + 430, CZ1 - 150], [LW + 190, CZ0 + 560]].map(([tx, tz]) => [O, { at: [tx, 0, tz], size: [null, 114, null] }])],
       ['palm', [[O, { at: [LW - 110, 0, CDZ - CDW - 2], size: [null, 220, null] }], [O, { at: [LW + 62, 0, CDZ + CDW + 110], size: [null, 220, null], ry: Math.PI / 2 }], [O, { at: [-230, 0, ZF - 55], size: [null, 220, null] }], [O, { at: [230, 0, ZF - 55], size: [null, 220, null] }], [O, { at: [CX - 104, 0, CZ0 + 78], size: [null, 220, null] }]]],
-      ['rack', [[O, { at: [556, 0, 1330], size: [null, null, 150], long: 'z' }]]],
     );
   }
 
@@ -449,7 +458,7 @@ export function buildRoom(canvas, GAMES, PRIZES, handlers, SOON = [], opts = {})
   }
 
   // ---------- the expansion: theater, closet, library, laser tag, kid zone, daycare, outside (rooms2.js) ----------
-  const { ballM } = buildExtra({ box, quad, tri, sphere, tex, mat, solid, fb, neon, glow, light, add, text, fitText, emoji, panel, BIG, PIX, handlers, MODELS, stations, ceilM, wallM, floorM, CH, O, DIMS, opts, white, glowT, wallG, DH,
+  const { ballM } = buildExtra({ props, box, quad, tri, sphere, tex, mat, solid, fb, neon, glow, light, add, text, fitText, emoji, panel, BIG, PIX, handlers, MODELS, stations, ceilM, wallM, floorM, CH, O, DIMS, opts, white, glowT, wallG, DH,
     setMirror: v => { mirX = v; }, setHole, BOOKS, RY: { shootem: 0, swordcab: 0 } });
 
   const sprM = mat(white, { emis: 0.75, spec: 0 }); sprM.sprite = true; quad(sprM, O, [-0.5, 1, 0], [0.5, 1, 0], [0.5, 0, 0], [-0.5, 0, 0]);
@@ -562,6 +571,8 @@ export function buildRoom(canvas, GAMES, PRIZES, handlers, SOON = [], opts = {})
   const drawSet = (pred, time, mirror) => {
     for (const m of mats) {
       if (!m.n || m.sprite || m.hide || !pred(m)) continue;
+      // Leave the sight lines between rooms intact but skip distant prop batches.
+      if (m.zone && (m.zone[0]-eyeXZ[0])**2 + (m.zone[1]-eyeXZ[1])**2 > 2500**2) continue;
       if (m.ext) { if ((m.at[0] - eyeXZ[0]) ** 2 + (m.at[1] - eyeXZ[1]) ** 2 > 2900 * 2900) continue; useBuf(m.ext); }   // a finished model: its own vertices; skipped when far away
       gl.uniformMatrix4fv(U.uM, false, m.dyn ? mul(trans(0, 400 + Math.sin(time * 1.6) * 8, BZ), rotY(time * 0.7)) : I);
       gl.bindTexture(gl.TEXTURE_2D, m.t); if (m.cabinet) gl.uniform3f(U.uTint, m.cabinet.screen, m.cabinet.screen, m.cabinet.screen);
@@ -660,9 +671,9 @@ export function buildRoom(canvas, GAMES, PRIZES, handlers, SOON = [], opts = {})
   }
   function pickRay(o, d) {
     let best = null, bt = 1e9;
-    for (const s of Object.values(stations)) {
+    for (const s of Object.values(stations)) for (const hit of s.returnBox ? [s, s.returnBox] : [s]) {
       let t0 = 0, t1 = 1e9;
-      for (let i = 0; i < 3; i++) { const inv = 1 / (d[i] || 1e-9); let a = (s.min[i] - o[i]) * inv, b = (s.max[i] - o[i]) * inv; if (a > b) [a, b] = [b, a]; t0 = Math.max(t0, a); t1 = Math.min(t1, b); }
+      for (let i = 0; i < 3; i++) { const inv = 1 / (d[i] || 1e-9); let a = (hit.min[i] - o[i]) * inv, b = (hit.max[i] - o[i]) * inv; if (a > b) [a, b] = [b, a]; t0 = Math.max(t0, a); t1 = Math.min(t1, b); }
       if (t0 <= t1 && t0 < bt) { bt = t0; best = s; }
     }
     return best ? { s: best, t: bt } : null;
