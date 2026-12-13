@@ -1,7 +1,7 @@
 // Big Bang Arcade — how the expansion rooms play (see rooms2.js for how they look).
 // Walking through the new doorways, the mirrors, the library books and what they open, the seals, the gloves and
 // the sword, loose basketballs and the Shoot'em hoop, laser tag, the kid zone piano.
-import { PLAN, BOOKS, SECRET_ORDER } from './rooms2.js';
+import { PLAN, BOOKS, SECRET_ORDER } from './rooms2.js?v=arcade-physics-1';
 
 export function createX2(c) {
   const { P, room, stations, peers, store, toast, show, closePanel, legacyCollide, setGoal, sprite, selfTex, openGame, emote, hub } = c;

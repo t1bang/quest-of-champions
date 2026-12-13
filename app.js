@@ -1,5 +1,5 @@
-import { createLobbySounds } from './lobby-sounds.js';
-import { GAMES, SONGS, MUSIC_PAGES, DONATE, SOCIALS, CLAIM_HELP, BGM, SOON, MACHINES, VAULT, SOCIAL_AUTH, JUKEBOX_PLAYLIST, WALL_VIDEO, WALL_SONG } from './config.js';
+import { createLobbySounds } from './lobby-sounds.js?v=arcade-physics-1';
+import { GAMES, SONGS, MUSIC_PAGES, DONATE, SOCIALS, CLAIM_HELP, BGM, SOON, MACHINES, VAULT, SOCIAL_AUTH, JUKEBOX_PLAYLIST, WALL_VIDEO, WALL_SONG } from './config.js?v=arcade-physics-1';
 import { PRIZES, REWARDS, REAL_PRIZES_LIVE, BAR, TOKEN_PACK, WEAR, SLOTS, JEWELRY, DEFAULT_FIT, MOVES, UPGRADES } from './prizes.js';
 import { createMoves, SPRITE } from './moves.js';
 import { createLive } from './live.js';
@@ -9,8 +9,8 @@ import { createVoice } from './voice.js';
 import { createVersus } from './versus.js';
 import { drawAvatar as artAvatar, paintIcons, iconTag } from './avatar.js';
 import { COVERS, playTrailer } from './art.js';
-import { buildRoom, DIMS } from './room.js';
-import { createX2 } from './x2.js';
+import { buildRoom, DIMS } from './room.js?v=arcade-physics-1';
+import { createX2 } from './x2.js?v=arcade-physics-1';
 import { supabase, authHeaders, playerCall, enabledProviders, escapeHtml, createActivityTracker } from './player-services.js';
 import { GAME_SERVICES, saveFor, createSiteTracker } from './game-services.js';
 
@@ -106,7 +106,7 @@ const soonCard = g => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 
 SOON.forEach(g => { g.art = g.art || svgUrl(soonCard(g)); });
 const cover = g => `<img src="${g.art}" alt="${g.title} cover art">`;
 await Promise.race([Promise.all([document.fonts.load('40px Bungee'), document.fonts.load('16px "Press Start 2P"')]).catch(() => {}), new Promise(r => setTimeout(r, 1800))]);
-const handlers = { game: g => g.physics ? openMini(g.id) : openGame(g), bigbox: () => openBigBox(), jukebox: () => openJukebox(), closet: () => openCloset(), prizes: () => openPrizes(), scores: () => openBoard('all'), donate: () => openDonate(), credits: () => openCredits(), soon: g => openSoon(g), vault: () => openVault(), bar: () => openBar(), sit: id => sitDown(id), takeSeat, mini: k => openMini(k), eastwing: () => goTo('claw'), arena: () => enterArena(), club: () => enterClub(), dj: () => openDj(), book: i => x2 && x2.book(i), x2: what => x2 && x2.act(what) };
+const handlers = { game: g => g.physics ? openMini(g.id) : openGame(g), bigbox: () => openBigBox(), jukebox: () => openJukebox(), closet: () => openCloset(), prizes: () => openPrizes(), scores: () => openBoard('all'), donate: () => openDonate(), credits: () => openCredits(), soon: g => g.physics ? openMini(g.id) : openSoon(g), vault: () => openVault(), bar: () => openBar(), sit: id => sitDown(id), takeSeat, mini: k => openMini(k), eastwing: () => goTo('claw'), arena: () => enterArena(), club: () => enterClub(), dj: () => openDj(), book: i => x2 && x2.book(i), x2: what => x2 && x2.act(what) };
 const wallId = ((WALL_VIDEO || '').match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([\w-]{11})/) || [])[1] || '';
 const room = buildRoom(view, GAMES, PRIZES, handlers, MACHINES, { wallVideo: !!wallId });
 // The wall board in the lobby shows the real arcade standings and refreshes while the room is open.
@@ -865,7 +865,7 @@ function openMap() {
   }
   const sections = Object.entries(groups).filter(([,items]) => items.length).map(([title,items]) => {
     const buttons = items.map(s => {
-      const label = s.label.replace(/^(COMING SOON: |(PLAY|OPEN|SEE|SHOP) (THE |MY )?)/, '');
+      const label = physicsTitles[s.id] || s.label.replace(/^(COMING SOON: |(PLAY|OPEN|SEE|SHOP) (THE |MY )?)/, '');
       return `<button class="btn" data-go="${escapeHtml(s.id)}">${escapeHtml(label)}</button>`;
     }).join('');
     return `<details class="mapGroup" ${title === 'COMING SOON' ? '' : 'open'}><summary>${title} · ${items.length}</summary><div class="grid">${buttons}</div></details>`;

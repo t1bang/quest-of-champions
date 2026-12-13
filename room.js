@@ -1,9 +1,9 @@
 // Big Bang Arcade — real-time 3D room (WebGL, no libraries).
 // Lit 3D cabinets, coloured point lights, glossy reflective floor, neon glow.
-import { makeProps } from './lobby-props.js';
-import { customCabinets } from './cabs.js';
+import { makeProps } from './lobby-props.js?v=arcade-physics-1';
+import { customCabinets } from './cabs.js?v=arcade-physics-1';
 import { drawBoard } from './darts-rules.js';
-import { buildExtra, PLAN, BOOKS } from './rooms2.js';
+import { buildExtra, PLAN, BOOKS } from './rooms2.js?v=arcade-physics-1';
 
 const VS = `attribute vec3 aP;attribute vec3 aN;attribute vec2 aU;uniform mat4 uVP;uniform mat4 uM;varying vec3 vP;varying vec3 vN;varying vec2 vU;
 void main(){vec4 w=uM*vec4(aP,1.);vP=w.xyz;vN=mat3(uM)*aN;vU=aU;gl_Position=uVP*w;}`;

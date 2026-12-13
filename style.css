@@ -223,9 +223,9 @@ body:has(#act:not([hidden])) #hint{visibility:hidden}
 .box:has(#physics){background:linear-gradient(128deg,#370916,#160716 64%);padding:14px;user-select:none}
 .box:has(#physics) h2{margin:0 48px 10px 0;line-height:40px}
 #physics{display:grid;clear:both;grid-template-columns:minmax(0,1.22fr) minmax(245px,1fr);align-items:center;gap:18px}
-.phy-board{display:grid;place-items:center;min-width:0}
-.phy-board canvas{display:block;touch-action:none;cursor:crosshair;width:min(100%,calc(max(245px,100dvh - 120px)*var(--ratio)));height:auto;aspect-ratio:var(--ratio);border-radius:14px;box-shadow:0 0 0 2px #ffffff27,0 8px 20px #0a0005}
-.phy-deck{display:grid;min-width:0;gap:12px;align-content:center}
+.phy-board{display:flex;justify-content:center;align-items:center;min-width:0;width:100%}
+.phy-board canvas{display:block;min-width:0;max-width:100%;touch-action:none;cursor:crosshair;width:min(100%,calc(max(245px,100dvh - 120px)*var(--ratio)));height:auto;aspect-ratio:var(--ratio);border-radius:14px;box-shadow:0 0 0 2px #ffffff27,0 8px 20px #0a0005}
+.phy-deck{display:grid;grid-template-columns:minmax(0,1fr);min-width:0;gap:12px;align-content:center}
 .phy-score{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#0e0410;border:2px solid #76203b;border-radius:8px;padding:10px 12px}
 .phy-score small{display:block;font-size:9px;color:#f3b0a2}
 .phy-score b{display:block;color:var(--gold);font:26px/1 var(--big)}
@@ -242,7 +242,7 @@ body:has(#act:not([hidden])) #hint{visibility:hidden}
 .phy-help{font-size:9px;color:#ffe38e}
 .phy-help summary{cursor:pointer;padding:5px 0}
 .phy-help p{font:14px/1.35 system-ui,sans-serif}
-.phy-toys{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;padding:6px;background:#100517;border-radius:6px}
+.phy-toys{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px;padding:6px;background:#100517;border-radius:6px}
 .phy-toys strong{grid-column:1/-1;color:var(--gold);font-size:9px}
 .phy-toys canvas{width:100%;min-width:0}
 .phy-toys .missing{filter:grayscale(1);opacity:.38}
@@ -260,7 +260,7 @@ body:has(#act:not([hidden])) #hint{visibility:hidden}
 }
 @media(max-width:610px) and (orientation:portrait){
   #physics{grid-template-columns:minmax(0,1fr)}
-  .phy-board canvas{width:min(100%,calc(max(210px,100dvh - 345px)*var(--ratio)))}
+  .phy-board canvas{width:min(100%,calc(max(210px,100dvh - 371px)*var(--ratio)))}
   .phy-deck{grid-template-columns:minmax(0,1fr) auto}
   .phy-deck>*{grid-column:1/-1}
   .phy-help{grid-column:1}.phy-legacy{grid-column:2;gap:4px}

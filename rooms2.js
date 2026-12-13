@@ -103,7 +103,7 @@ export function buildExtra(k) {
     stations.theater.parts=[stations.theater];
     for(const z of seatRows)for(const start of [-2250,-1780])for(let i=0;i<5;i++){
       const x=start+33+i*66;
-      stations.theater.parts.push({min:[x-32,5,z+6],max:[x+32,132,z+70],
+      stations.theater.parts.push({id:'chair-'+x+'-'+z,label:'TAKE A SEAT',x,z,min:[x-32,5,z+6],max:[x+32,132,z+70],
         inside,tap:()=>handlers.takeSeat(x,z+32)});
     }
     stat('popcorn', 'GRAB SOME POPCORN', popcornX, r.z1 - 80, Math.PI, 150, [popcornX-74, 0, r.z1 - 80], [popcornX+74, 290, r.z1], () => handlers.x2('popcorn'), { room2: 'theater', approach: { x: popcornX-25, z: -237, yaw: Math.PI-.07, pitch: -.38 } });
@@ -135,7 +135,7 @@ export function buildExtra(k) {
     const C = E(r.x1 - 2, 690); box(solid('#0e1a2c', 0, 0.5), C, -100, 100, 0, 400, 0, 30, { front: k.panel(200, 400, '#3ea8ff', (x, Wd) => { emoji(x, '👕', Wd / 2, 190, 150); text(x, 'MY CLOSET', Wd / 2, 380, `58px ${BIG}`, '#3ea8ff'); text(x, 'CHANGE YOUR LOOK', Wd / 2, 450, `15px ${PIX}`, '#fff'); }) });
     glow('#3ea8ff', C, 0, 220, 50, 360, 480); add('closet', 'OPEN MY CLOSET', C, 200, 40, 400, handlers.closet); tagRoom('closet', ['closet']);
     stations.closet.parts=[stations.closet,...[r.z0,r.z1-82].map(z=>({
-      min:[-1870,0,z],max:[-1250,349,z+82],tap:handlers.closet,
+      id:'rack-'+z,label:'OPEN MY CLOSET',x:-1560,z,min:[-1870,0,z],max:[-1250,349,z+82],tap:handlers.closet,
       inside:(x,z)=>x>r.x0&&x<r.x1&&z>r.z0&&z<r.z1
     }))];
     stations.closet.approach = {x:-1360, z:555, yaw:-1.35, pitch:-.21};
