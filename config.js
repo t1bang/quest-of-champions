@@ -49,7 +49,8 @@ export const GAMES = [
 
 // Coming-soon games in the hallway. "file" = the song that plays when a player walks up
 // (an MP3 address); "art" = the song artwork used as the cover for now.
-export const SOON = [
+// Preserve floor slots when a prebuilt machine becomes playable in the lobby.
+export const MACHINES = [
   // Machines that are 3D models (assets/models/<model>.glb). hallSlot 0-5 = back room side walls, 6-7 = either side of the vault;
   // floor: true = a free spot on the main floor's back wall. fit: 'h' sizes the model by height instead of width.
   { hallSlot: 4, model: 'punch', fit: 'h', id: 'punch', title: 'Knockout Punch', color: '#ff2a3c', song: '', file: '', art: '' },
@@ -58,14 +59,14 @@ export const SOON = [
   { hallSlot: 7, model: 'moto', id: 'moto', title: 'Moto Rush', color: '#ff7a1a', song: '', file: '', art: '' },
   // spot: 'island' = free-standing in the middle of the game room, beside the Shoot'em hoop
   { spot: 'island', model: 'slamcab', fit: 'h', id: 'slamjam', title: 'SLAM', color: '#ff5a1a', song: '', file: '', art: '' },
-  { floor: true, model: 'roller', id: 'roller', title: 'Big Bang Roll', color: '#ffc93a', song: '', file: '', art: '' },
+  { floor: true, model: 'roller', physics: true, id: 'roller', title: 'Big Bang Roll', color: '#ffc93a', song: '', file: '', art: '' },
   { hallSlot: 3, id: 'toptier', title: 'Top Tier Wrestling', color: '#ff2a3c', song: 'Everything Top Tier, Everything Critical', file: '', art: '' },
   // East Wing machines. "style" picks the cabinet shape (see cabs.js): racer, golf, dance, pinball, claw.
   // The titles are working names: change them here and every sign updates.
   { room: 'east', style: 'golf', id: 'golf', title: 'Big Bang Golf', color: '#35e06f', song: '', file: '', art: '' },
   { room: 'east', style: 'dance', id: 'dance', title: 'T1 Dance Off', color: '#ff4fd8', song: '', file: '', art: '' },
   { room: 'east', style: 'pinball', id: 'pinball', title: 'Big Bang Pinball', color: '#b06cff', song: '', file: '', art: '' },
-  { room: 'east', style: 'claw', id: 'claw', title: 'Prize Claw', color: '#ff4fd8', song: '', file: '', art: '' },
+  { room: 'east', style: 'claw', physics: true, id: 'claw', title: 'Prize Claw', color: '#ff4fd8', song: '', file: '', art: '' },
 ];
 
 // Big Bang Vault videos. Paste each YouTube link; until then the button opens a YouTube search.
@@ -135,3 +136,5 @@ export const SOCIALS = {
 // How to claim a real prize (shown with the claim code).
 export const CLAIM_HELP = 'We email your code to you. For merch, reply to that email with your size and shipping address.';
 
+
+export const SOON = MACHINES.filter(g => !g.physics);

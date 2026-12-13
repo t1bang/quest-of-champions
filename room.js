@@ -27,7 +27,7 @@ const persp = (fov, asp, n, f) => { const t = 1 / Math.tan(fov / 2); return new 
 // The Arena sits west of the lounge: AX = its far (west) wall, AZ0/AZ1 = north and south walls, ADZ/ADW = doorway centre and half-width in the lounge's west wall.
 export const DIMS = { HW: 1200, HD: 1100, ZF: 900, BZ: -100, WD: 200, WZ: -100, WX: 2800, WZ0: -900, WZ1: 700, AX: -2100, AZ0: 920, AZ1: 1880, ADZ: 1100, ADW: 150, BW: 1500, BD: 2100, CX: 2000, CZ0: 920, CZ1: 1880, CDZ: 1100, CDW: 150 };   // C* = the Club, east of the lounge (mirror of the Arena)
 
-export function buildRoom(canvas, GAMES, PRIZES, handlers, SOON = [], opts = {}) {
+export function buildRoom(canvas, GAMES, PRIZES, handlers, MACHINES = [], opts = {}) {
   const gl = canvas.getContext('webgl', { antialias: true, alpha: !!opts.wallVideo, powerPreference: 'high-performance' });
   if (!gl) return null;
   const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s)); return s; };
@@ -221,7 +221,7 @@ export function buildRoom(canvas, GAMES, PRIZES, handlers, SOON = [], opts = {})
   // Cabinet slots: six on the back wall (filled from the centre out), then eight in the East Wing.
   // `style` in config.js swaps the upright cabinet for a custom shape from cabs.js.
   // A game with `room: 'east'` in config.js goes straight to the wing; `hallSlot` still pins one to the hallway.
-  const CUSTOM = customCabinets({ box, quad, tri, sphere, tex, mat, solid, neon, glow, light, add, text, fitText, BIG, PIX, handlers });
+  const CUSTOM = customCabinets({ white, box, quad, tri, sphere, tex, mat, solid, neon, glow, light, add, text, fitText, BIG, PIX, handlers });
   const BACK = [-680, -345, 365, 720, -1000, 1020].map(x => ({ x, z: 2 - HD, th: 0 }));
   const WING = [1500, 1830, 2170, 2500].flatMap(x => [{ x, z: WZ0 + 2, th: 0 }, { x, z: WZ1 - 2, th: Math.PI }]);
   const takeWing = g => { // the golf bay is two slots wide: it takes the middle pair on the wing's back wall
@@ -231,7 +231,7 @@ export function buildRoom(canvas, GAMES, PRIZES, handlers, SOON = [], opts = {})
   };
   const place = g => g.hallSlot != null ? hallPosition(g.hallSlot) : (g.room !== 'east' && BACK.shift()) || takeWing(g) || hallPosition(0);
   GAMES.forEach(g => cabinet(g, place(g)));
-  SOON.forEach((g, i) => cabinet(g, g.spot === 'island' ? ISLAND : g.room === 'east' ? place(g) : (g.floor && BACK.shift()) || hallPosition(g.hallSlot ?? i), true));
+  MACHINES.forEach((g, i) => cabinet(g, g.spot === 'island' ? ISLAND : g.room === 'east' ? place(g) : (g.floor && BACK.shift()) || hallPosition(g.hallSlot ?? i), !g.physics));
   // hallway banner + vault door
   { const B = { x: 0, z: -HD, th: 0 }, bn = neon('BLANKMAN  ←  NOW PLAYING', '#ffcf24', 1024, 128);
     quad(bn, B, [-DW, 545, 2], [DW, 545, 2], [DW, 470, 2], [-DW, 470, 2]); glow('#ff4fd8', B, 0, 508, 8, 420, 170);
@@ -445,9 +445,9 @@ export function buildRoom(canvas, GAMES, PRIZES, handlers, SOON = [], opts = {})
     const D3 = { x: HW, z: WZ, th: -Math.PI / 2 }; quad(neon('EAST WING  →', VI, 1024, 128), D3, [-WD, 520, 3], [WD, 520, 3], [WD, 442, 3], [-WD, 442, 3]); glow(VI, D3, 0, 480, 10, 560, 190);
     const E = { x: WX - 2, z: WZ, th: -Math.PI / 2 };
     quad(neon('EAST WING', VI, 1024, 128), E, [-330, 530, 4], [330, 530, 4], [330, 440, 4], [-330, 440, 4]); glow(VI, E, 0, 484, 10, 860, 230);
-    box(solid('#220709', 0, 0.5), E, -230, 230, 90, 410, 0, 16, { front: panel(460, 320, VI, (x, W) => { emoji(x, '🕹️', W / 2, 120, 120); text(x, 'NEW GAMES', W / 2, 262, `66px ${BIG}`, VI); text(x, 'LAND HERE', W / 2, 336, `66px ${BIG}`, '#ffc93a'); text(x, 'MORE CABINETS ON THE WAY', W / 2, 430, `14px ${PIX}`, '#fff'); }) });
+    box(solid('#220709', 0, 0.5), E, -230, 230, 90, 410, 0, 16, { front: panel(460, 320, VI, (x, W) => { emoji(x, '🕹️', W / 2, 120, 120); text(x, 'PRIZE CLAW', W / 2, 262, `66px ${BIG}`, VI); text(x, 'PLAY NOW', W / 2, 336, `66px ${BIG}`, '#ffc93a'); text(x, 'COLLECT ALL 8 PLUSH TOYS', W / 2, 430, `14px ${PIX}`, '#fff'); }) });
     light(E, [0, 300, 300], VI, 1); light(O, [(HW + WX) / 2, 500, WZ], '#ffffff', 0.6); light(O, [HW + 250, 420, WZ], VI, 0.5);
-    add('eastwing', 'EAST WING: NEW GAMES SOON', E, 660, 16, 530, handlers.eastwing);
+    add('eastwing', 'EAST WING • PRIZE CLAW', E, 660, 16, 530, handlers.eastwing);
     // a marked floor pad wherever a wing slot is still free
     const padE = solid(VI, 1, 0), padF = solid('#220a0a', 0, 0.6), openM = neon('OPEN SLOT', VI);
     for (const T of WING) {
@@ -574,7 +574,7 @@ export function buildRoom(canvas, GAMES, PRIZES, handlers, SOON = [], opts = {})
       // Leave the sight lines between rooms intact but skip distant prop batches.
       if (m.zone && (m.zone[0]-eyeXZ[0])**2 + (m.zone[1]-eyeXZ[1])**2 > 2500**2) continue;
       if (m.ext) { if ((m.at[0] - eyeXZ[0]) ** 2 + (m.at[1] - eyeXZ[1]) ** 2 > 2900 * 2900) continue; useBuf(m.ext); }   // a finished model: its own vertices; skipped when far away
-      gl.uniformMatrix4fv(U.uM, false, m.dyn ? mul(trans(0, 400 + Math.sin(time * 1.6) * 8, BZ), rotY(time * 0.7)) : I);
+      gl.uniformMatrix4fv(U.uM, false, m.motion && !reducedMotion.matches ? trans(...m.motion(time)) : m.dyn ? mul(trans(0, 400 + Math.sin(time * 1.6) * 8, BZ), rotY(time * 0.7)) : I);
       gl.bindTexture(gl.TEXTURE_2D, m.t); if (m.cabinet) gl.uniform3f(U.uTint, m.cabinet.screen, m.cabinet.screen, m.cabinet.screen);
       else gl.uniform3fv(U.uTint, m.tint);
       gl.uniform1f(U.uEmis, m.emis * (m.emis === 1 && !m.glow && !m.cabinet && !reducedMotion.matches ? 0.94 + 0.06 * Math.sin(time * 9 + m.start) : 1)); gl.uniform1f(U.uSpec, m.spec);
@@ -671,10 +671,11 @@ export function buildRoom(canvas, GAMES, PRIZES, handlers, SOON = [], opts = {})
   }
   function pickRay(o, d) {
     let best = null, bt = 1e9;
-    for (const s of Object.values(stations)) for (const hit of s.returnBox ? [s, s.returnBox] : [s]) {
+    for (const s of Object.values(stations)) for (const hit of s.parts || (s.returnBox ? [s, s.returnBox] : [s])) {
+      if (hit.tap && !hit.inside(o[0],o[2])) continue;
       let t0 = 0, t1 = 1e9;
       for (let i = 0; i < 3; i++) { const inv = 1 / (d[i] || 1e-9); let a = (hit.min[i] - o[i]) * inv, b = (hit.max[i] - o[i]) * inv; if (a > b) [a, b] = [b, a]; t0 = Math.max(t0, a); t1 = Math.min(t1, b); }
-      if (t0 <= t1 && t0 < bt) { bt = t0; best = s; }
+      if (t0 <= t1 && t0 < bt) { bt = t0; best = hit.tap ? hit : s; }
     }
     return best ? { s: best, t: bt } : null;
   }

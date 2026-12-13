@@ -97,6 +97,15 @@ export function buildExtra(k) {
     for (const z of [-520, -260, 0]) for (const [T, c] of [[W(r.x0 + 2, z), '#ffb400'], [E(r.x1 - 2, z === -260 ? -430 : z), '#ffb400']]) { box(solid('#2a1a10', 0, 0.4), T, -10, 10, 300, 360, 0, 14); glow(c, T, 0, 340, 16, 150, 190); }
     light(O, [-1850, 420, -420], '#fff1d0', 0.5); light(O, [-1850, 300, 60], '#ffb400', 0.5); light(O, [-1330, 380, -70], '#ffffff', 0.4);
     stat('theater', 'WATCH THE BIG SCREEN', -1850, -150, Math.PI, 300, [-1900, 0, -160], [-1800, 120, -80], () => handlers.sit('theater'), { seat: [-1850, 0, -150], room2: 'theater' });
+    // Mouse and headset rays can pick individual chairs without crowding
+    // the map or the nearest-station action prompt with forty entries.
+    const inside=(x,z)=>x>r.x0&&x<r.x1&&z>r.z0&&z<r.z1;
+    stations.theater.parts=[stations.theater];
+    for(const z of seatRows)for(const start of [-2250,-1780])for(let i=0;i<5;i++){
+      const x=start+33+i*66;
+      stations.theater.parts.push({min:[x-32,5,z+6],max:[x+32,132,z+70],
+        inside,tap:()=>handlers.takeSeat(x,z+32)});
+    }
     stat('popcorn', 'GRAB SOME POPCORN', popcornX, r.z1 - 80, Math.PI, 150, [popcornX-74, 0, r.z1 - 80], [popcornX+74, 290, r.z1], () => handlers.x2('popcorn'), { room2: 'theater', approach: { x: popcornX-25, z: -237, yaw: Math.PI-.07, pitch: -.38 } });
     // over the doorway on the main floor side
     const D = W(2 - DIMS.HW, -70); sign('←  THE THEATER', '#ffc93a', D, 150, 440); box(solid('#12121c', 0, 0.5), D, -150, 150, DH, DH + 40, -6, 2);
@@ -125,6 +134,10 @@ export function buildExtra(k) {
     light(O, [-1550, 480, 580], '#fff6e6', 0.58); light(O, [-1800, 300, 480], '#ffffff', 0.26);
     const C = E(r.x1 - 2, 690); box(solid('#0e1a2c', 0, 0.5), C, -100, 100, 0, 400, 0, 30, { front: k.panel(200, 400, '#3ea8ff', (x, Wd) => { emoji(x, '👕', Wd / 2, 190, 150); text(x, 'MY CLOSET', Wd / 2, 380, `58px ${BIG}`, '#3ea8ff'); text(x, 'CHANGE YOUR LOOK', Wd / 2, 450, `15px ${PIX}`, '#fff'); }) });
     glow('#3ea8ff', C, 0, 220, 50, 360, 480); add('closet', 'OPEN MY CLOSET', C, 200, 40, 400, handlers.closet); tagRoom('closet', ['closet']);
+    stations.closet.parts=[stations.closet,...[r.z0,r.z1-82].map(z=>({
+      min:[-1870,0,z],max:[-1250,349,z+82],tap:handlers.closet,
+      inside:(x,z)=>x>r.x0&&x<r.x1&&z>r.z0&&z<r.z1
+    }))];
     stations.closet.approach = {x:-1360, z:555, yaw:-1.35, pitch:-.21};
     const D = W(2 - DIMS.HW, 480); sign('←  CLOSET + MIRRORS', '#3ea8ff', D, 110, 430, 512); box(solid('#12121c', 0, 0.5), D, -110, 110, DH, DH + 36, -6, 2);
   }

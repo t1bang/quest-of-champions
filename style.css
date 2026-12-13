@@ -214,3 +214,66 @@ canvas.ic{width:64px;height:64px;display:inline-block;vertical-align:middle}.car
   #act{width:max-content;max-width:90vw;bottom:calc(172px + env(safe-area-inset-bottom));font-size:10px;padding:11px 14px}
 }
 body:has(#act:not([hidden])) #hint{visibility:hidden}
+
+/* Arcade Physics. Keep control targets reachable without scrolling the board. */
+.physics-links{margin:14px 0 18px;padding:12px;border:2px solid #89343b;border-radius:8px;background:#100509}
+.physics-links h3{color:var(--gold);margin:0 0 6px}
+.physics-links .btn{font:15px var(--big);border-color:#f54f50}
+.physics-links .btn:hover,.physics-links .btn:focus{border-color:var(--gold);color:var(--gold)}
+.box:has(#physics){background:linear-gradient(128deg,#370916,#160716 64%);padding:14px;user-select:none}
+.box:has(#physics) h2{margin:0 48px 10px 0;line-height:40px}
+#physics{display:grid;clear:both;grid-template-columns:minmax(0,1.22fr) minmax(245px,1fr);align-items:center;gap:18px}
+.phy-board{display:grid;place-items:center;min-width:0}
+.phy-board canvas{display:block;touch-action:none;cursor:crosshair;width:min(100%,calc(max(245px,100dvh - 120px)*var(--ratio)));height:auto;aspect-ratio:var(--ratio);border-radius:14px;box-shadow:0 0 0 2px #ffffff27,0 8px 20px #0a0005}
+.phy-deck{display:grid;min-width:0;gap:12px;align-content:center}
+.phy-score{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#0e0410;border:2px solid #76203b;border-radius:8px;padding:10px 12px}
+.phy-score small{display:block;font-size:9px;color:#f3b0a2}
+.phy-score b{display:block;color:var(--gold);font:26px/1 var(--big)}
+.phy-score strong{font:15px/1.15 var(--big);text-align:right;color:#86eefa}
+.phy-msg{font:600 15px/1.25 system-ui,sans-serif;color:#fff1dc;min-height:3.75em;text-wrap:pretty}
+.phy-controls label{display:grid;grid-template-columns:56px minmax(0,1fr) 52px;align-items:center;font-size:9px;gap:6px}
+.phy-controls output{color:var(--gold);text-align:right;font:15px var(--big)}
+.phy-controls input{margin:0;width:100%;min-width:0;accent-color:var(--gold);cursor:pointer;touch-action:none;height:36px}
+.phy-actions,.phy-legacy{display:flex;gap:8px}
+#physics .btn{font:14px/1.05 var(--big);padding:9px;margin:0}
+#physics .btn.go{font-size:21px;flex:1;min-height:48px;box-shadow:inset 0 -4px #e0981b}
+#physics .btn:disabled{opacity:.58;cursor:default}
+#physics .phy-legacy .btn{font-size:12px;border-color:#b55a60}
+.phy-help{font-size:9px;color:#ffe38e}
+.phy-help summary{cursor:pointer;padding:5px 0}
+.phy-help p{font:14px/1.35 system-ui,sans-serif}
+.phy-toys{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;padding:6px;background:#100517;border-radius:6px}
+.phy-toys strong{grid-column:1/-1;color:var(--gold);font-size:9px}
+.phy-toys canvas{width:100%;min-width:0}
+.phy-toys .missing{filter:grayscale(1);opacity:.38}
+@media(max-width:610px),(max-height:585px){
+  .box:has(#physics){padding:8px}
+  .box:has(#physics) h2{font-size:20px;line-height:38px;margin-bottom:4px}
+  .phy-msg{font-size:13px;min-height:2.5em}
+  .phy-deck{gap:6px}
+  .phy-score{padding:5px 9px}
+  .phy-score b{font-size:19px}.phy-score strong{font-size:13px}
+  .phy-score small{font-size:8px}
+  #physics{gap:8px}
+  #physics .btn.go{min-height:42px;font-size:17px}
+  .phy-controls input{height:30px}
+}
+@media(max-width:610px) and (orientation:portrait){
+  #physics{grid-template-columns:minmax(0,1fr)}
+  .phy-board canvas{width:min(100%,calc(max(210px,100dvh - 345px)*var(--ratio)))}
+  .phy-deck{grid-template-columns:minmax(0,1fr) auto}
+  .phy-deck>*{grid-column:1/-1}
+  .phy-help{grid-column:1}.phy-legacy{grid-column:2;gap:4px}
+  #physics .phy-legacy .btn{padding:5px;font-size:10px}
+  .phy-help[open]{grid-column:1/-1}
+}
+@media(max-height:470px) and (orientation:landscape){
+  .box:has(#physics){padding:5px 10px}
+  .box:has(#physics) h2{font-size:16px;line-height:30px}
+  .box:has(#physics) .x{height:30px;width:32px}
+  #physics{grid-template-columns:40% minmax(0,1fr)}
+  .phy-board canvas{width:min(100%,calc((100dvh - 84px)*var(--ratio)))}
+  .phy-controls input{height:24px}
+  .phy-msg{min-height:1.25em}.phy-deck{gap:4px}
+  .phy-help,.phy-legacy{font-size:8px}
+}

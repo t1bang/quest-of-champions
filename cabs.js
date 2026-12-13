@@ -6,7 +6,7 @@ export function customCabinets(kit) {
   const { box, quad, tri, sphere, tex, mat, solid, neon, glow, light, add, text, fitText, BIG, PIX, handlers } = kit;
   const soonLabel = g => 'COMING SOON: ' + g.title.toUpperCase();
   // a custom cabinet becomes playable as soon as its config.js entry has a `play` address
-  const station = (g, T, w, depth, h) => g.play ? add(g.id, 'PLAY ' + g.title.toUpperCase(), T, w, depth, h, () => handlers.game(g)) : add(g.id, soonLabel(g), T, w, depth, h, () => handlers.soon(g));
+  const station = (g, T, w, depth, h) => g.play || g.physics ? add(g.id, 'PLAY ' + g.title.toUpperCase(), T, w, depth, h, () => handlers.game(g)) : add(g.id, soonLabel(g), T, w, depth, h, () => handlers.soon(g));
   const RAINBOW = ['#ff2a3c', '#ff7a1a', '#ffd23e', '#35e06f', '#3ea8ff', '#b06cff'];
   const TAU = Math.PI * 2;
 
@@ -188,13 +188,17 @@ export function customCabinets(kit) {
 
   // ---------- claw machine ----------
   function claw(g, T) {
-    const hot = '#ff4fd8', metal = solid('#c8ccd6', 0.15, 1), post = solid('#ffd23e', 0.5, 0.9);
+    const hot = '#ff4fd8', metal = mat(kit.white,{tint:'#c8ccd6',emis:.25,spec:1}), post = solid('#ffd23e', 0.5, 0.9);
+    metal.motion=time=>{
+      const dx=47*Math.sin(time*.93)-20;
+      return [dx*Math.cos(T.th),0,-dx*Math.sin(T.th)];
+    };
     const front = mat(tex(256, 256, (x, w, h) => {
       x.fillStyle = '#7a1466'; x.fillRect(0, 0, w, h); x.fillStyle = '#0c0c14'; x.fillRect(20, 20, w - 40, 70);
       fitText(x, g.title.toUpperCase(), w / 2, 56, 42, w - 56, '#ffd23e', '#000');
       x.fillStyle = '#0c0c14'; x.fillRect(150, 130, 80, 96); x.fillStyle = '#23232e'; x.fillRect(158, 138, 64, 80); text(x, 'PRIZE', 190, 240, `10px ${PIX}`, '#fff');
       x.fillStyle = '#15121f'; x.beginPath(); x.arc(64, 170, 26, 0, TAU); x.fill(); x.fillStyle = '#ff2a3c'; x.beginPath(); x.arc(64, 164, 16, 0, TAU); x.fill();
-      x.fillStyle = '#35e06f'; x.beginPath(); x.arc(118, 172, 13, 0, TAU); x.fill(); text(x, 'COMING SOON', 76, 226, `9px ${PIX}`, '#fff');
+      x.fillStyle = '#35e06f'; x.beginPath(); x.arc(118, 172, 13, 0, TAU); x.fill(); text(x, 'PLAY NOW', 76, 226, `9px ${PIX}`, '#fff');
     }), { emis: 0.8, spec: 0.4 });
     const glass = mat(tex(8, 8, x => { x.clearRect(0, 0, 8, 8); x.fillStyle = 'rgba(170,225,255,.16)'; x.fillRect(0, 0, 8, 8); }), { emis: 0.7, spec: 1, blend: true });
     box(solid('#7a1466', 0.25, 0.5), T, -85, 85, 0, 132, 0, 170, { front });

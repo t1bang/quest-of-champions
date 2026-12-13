@@ -111,6 +111,17 @@ export function makeProps({ mat, white, tex, box, quad, fitText, glow, light }) 
       const x=rand()*108-54,z=12+rand()*49,y=132+rand()*9+9*Math.cos(x*.11);
       loft(kernels[i%4],T,x,z,[[y-5,1],[y,6],[y+4,3],[y+5,0]],5);
     }
+    for(const side of [-1,1]){
+      const pop=Object.assign(mat(white,{tint:'#ffedaa',emis:.8}),{zone});
+      pop.motion=t=>{
+        const u=(t*1.3+(side+1)*.25)%1;
+        return [0,Math.max(0,4*u*(1-u)*52-7),0];
+      };
+      for(let i=0;i<3;i++){
+        const y=134+5*i;
+        loft(pop,T,side*(31+7*i),44+5*i,[[y,1],[y+4,5],[y+8,0]],6);
+      }
+    }
     const glass=art(128,128,(c,w,h)=>{
       c.fillStyle='#f9d18919';c.fillRect(0,0,w,h);
       c.fillStyle='#fff8d82a';c.transform(1,0,-.45,1,0,0);c.fillRect(55,0,8,h);c.fillRect(68,0,2,h);
@@ -287,7 +298,10 @@ export function makeProps({ mat, white, tex, box, quad, fitText, glow, light }) 
       face(title,side,0,81,0,94,24);
       for(let j=0;j<5;j++)for(const a of [-1,1])box(frame,side,a*(65+7*j)-2,a*(65+7*j)+2,76,87,0,1);
     }
-    drum(frame,H,-45,103,-28,12,5);drum(gold,H,-45,108,-28,8,.5);
+    const glide=t=>[49*Math.sin(t*1.69),0,55*Math.sin(t*2.2)];
+    const puck=Object.assign(mat(white,{tint:'#17111d',emis:.26}),{zone,motion:glide});
+    const logo=Object.assign(mat(white,{tint:'#ffc153',emis:.8}),{zone,motion:glide});
+    drum(puck,H,0,103,0,12,5);drum(logo,H,0,108,0,8,.5);
     light(H,[0,158,140],'#3285ff',.38);
     // Polished maple deck, arrows, recessed gutters, illuminated pinsetter.
     const maple=art(256,1024,(c,w,h)=>{
