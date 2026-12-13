@@ -168,7 +168,7 @@ export function mountHockey(root,cues,done){
     @media(max-width:590px) and (orientation:portrait){
       .ice{flex-direction:column;gap:10px}.ice canvas{width:min(100%,36dvh)}
       .ice aside{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:6px}
-      .ice .pts,.ice .hint{grid-column:1/-1}.ice .pts strong{display:inline;font-size:19px}
+      .ice .pts,.ice .hint,.ice [data-vs]{grid-column:1/-1}.ice .pts strong{display:inline;font-size:19px}
       .ice .pts span{padding:0}.ice .btn{font-size:9px;margin:0}.ice .hint{font-size:13px;margin:0}
     }
     @media(max-height:520px) and (orientation:landscape){.ice{gap:12px}.ice aside{width:245px}.ice canvas{width:43dvh}.ice .hint{font-size:12px;margin:3px}.ice .btn{min-height:28px;margin:2px 0}.ice .pts span{padding:0}.ice .pts strong{display:inline;font-size:18px}}
@@ -190,7 +190,7 @@ export function mountHockey(root,cues,done){
     run.textContent=paused?'RESUME':m.phase==='over'?'REMATCH':m.phase==='ready'?'SERVE':'PAUSE';
   };
   function toggle(){
-    if(m.phase==='over'){m=newMatch();trail.length=0}
+    if(m.phase==='over'){m=newMatch();trail.length=0;acc=0}
     if(m.phase==='ready')serve(m);else paused=!paused;
     last=0;sync();
   }

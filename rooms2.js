@@ -97,7 +97,7 @@ export function buildExtra(k) {
     for (const z of [-520, -260, 0]) for (const [T, c] of [[W(r.x0 + 2, z), '#ffb400'], [E(r.x1 - 2, z === -260 ? -430 : z), '#ffb400']]) { box(solid('#2a1a10', 0, 0.4), T, -10, 10, 300, 360, 0, 14); glow(c, T, 0, 340, 16, 150, 190); }
     light(O, [-1850, 420, -420], '#fff1d0', 0.5); light(O, [-1850, 300, 60], '#ffb400', 0.5); light(O, [-1330, 380, -70], '#ffffff', 0.4);
     stat('theater', 'WATCH THE BIG SCREEN', -1850, -150, Math.PI, 300, [-1900, 0, -160], [-1800, 120, -80], () => handlers.sit('theater'), { seat: [-1850, 0, -150], room2: 'theater' });
-    stat('popcorn', 'GRAB SOME POPCORN', popcornX, r.z1 - 80, Math.PI, 150, [popcornX-74, 0, r.z1 - 80], [popcornX+74, 290, r.z1], () => handlers.x2('popcorn'), { room2: 'theater' });
+    stat('popcorn', 'GRAB SOME POPCORN', popcornX, r.z1 - 80, Math.PI, 150, [popcornX-74, 0, r.z1 - 80], [popcornX+74, 290, r.z1], () => handlers.x2('popcorn'), { room2: 'theater', approach: { x: popcornX-25, z: -237, yaw: Math.PI-.07, pitch: -.38 } });
     // over the doorway on the main floor side
     const D = W(2 - DIMS.HW, -70); sign('←  THE THEATER', '#ffc93a', D, 150, 440); box(solid('#12121c', 0, 0.5), D, -150, 150, DH, DH + 40, -6, 2);
     quad(neon('LIBRARY  ←', '#35e06f', 512, 128), E(r.x1 - 2, -430), [-110, 470, 4], [110, 470, 4], [110, 420, 4], [-110, 420, 4]);

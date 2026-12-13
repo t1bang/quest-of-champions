@@ -218,7 +218,7 @@ function goTo(id) {
     : tz === 'wing' ? { x: Math.max(WXA + 20, Math.min(WXB, to.x)), z: Math.max(WZA, Math.min(WZB, to.z)) }
     : { x: Math.max(-XMAX, Math.min(XMAX, to.x)), z: Math.max(ZMIN, Math.min(ZMAX, to.z)) };
   // Stop in the central aisle for hockey and in front of lane 01 for bowling.
-  if (id === 'roller') to = {x: -980, z: -655};
+  if (id === 'roller') to = {x: -915, z: -538};
   if (id === 'hockey') to = {x: 20, z: s.z};
   if (id === 'bowling') to = {x: 688, z: 1020};
   collide();
@@ -240,7 +240,7 @@ function goTo(id) {
   else if (tz === 'hall') { if (pz !== 'hall') path.push(...route(cur, doorH), inH); else if (P.z > HZA) path.push(inH); path.push(to); }
   else if (tz === 'wing') { if (pz !== 'wing') path.push(...route(cur, doorW), inW); path.push(to); }
   else { if (pz !== 'lounge') path.push(...route(cur, doorL)); if (dest) path.push({ x: 0, z: 1020 }, { x: to.x, z: 1020 }, to, ...(inside ? [SIDE[dest].in, inside] : [])); else path.push({ x: 0, z: to.z }, to); }
-  goal = { path, yaw: -s.T.th, pitch: s.pitch || 0, id, t: 0 };
+  goal = { path, yaw: id === 'roller' ? -.21 : -s.T.th, pitch: id === 'roller' ? -.32 : s.pitch || 0, id, t: 0 };
 }
 let last = performance.now();
 // Standard Xbox / PlayStation layout. Read the pad only in the room or map.
@@ -305,7 +305,7 @@ function frame(now, xf) {
     const want = lastLeg && d < 260 ? goal.yaw : Math.atan2(dx, -dz), da = angDiff(d > step || lastLeg ? want : P.yaw, P.yaw);
     P.yaw += Math.abs(da) < 0.02 ? da : da * Math.min(1, dt * 6); P.pitch += ((lastLeg ? goal.pitch : 0) - P.pitch) * Math.min(1, dt * 5);
     goal.t += dt;
-    if ((lastLeg && d <= step && Math.abs(angDiff(goal.yaw, P.yaw)) < 0.05) || goal.t > 16) { const id = goal.id; goal = null; stations[id].open(); }
+    if ((lastLeg && d <= step && Math.abs(angDiff(goal.yaw, P.yaw)) < 0.05) || goal.t > 16) { const id = goal.id; P.pitch = goal.pitch; goal = null; stations[id].open(); }
   } else if (f || st) {
     const sp = (xr ? 300 : 430) * dt / Math.max(1, Math.hypot(f, st)) * (1 - (drunk || 0) * 0.17), s = Math.sin(look), c = Math.cos(look);
     P.x += (s * f + c * st) * sp; P.z += (-c * f + s * st) * sp; collide();
