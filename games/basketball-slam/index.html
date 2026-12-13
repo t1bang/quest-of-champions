@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Basketball Slam · Big Bang Arcade</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b0918;color:white;font:700 15px system-ui;overflow:hidden;touch-action:none;user-select:none}
+canvas{display:block;width:100vw;height:100dvh;touch-action:none}
+button{font:bold 14px system-ui;letter-spacing:.06em;color:white;border:2px solid #fff6;background:#191529;border-radius:8px;min-height:42px;padding:8px 15px;cursor:pointer}
+button:focus-visible{outline:3px solid #4bfaff;outline-offset:3px}
+#controls{position:absolute;right:max(8px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top));display:flex;gap:5px}
+#controls button{font-size:11px;padding:5px 9px;min-height:36px}
+#menu{position:absolute;left:50%;bottom:8%;transform:translateX(-50%);text-align:center;width:min(94%,470px);padding:16px 12px 18px;border:2px solid #f7b456;border-radius:14px;background:linear-gradient(145deg,#281431f7,#0b091bfa);box-shadow:0 6px 0 #8e292a,0 14px 50px #080319aa}
+h1{margin:0;color:#ffd647;font:italic 1000 clamp(22px,7vw,36px)/1.1 Impact,system-ui;letter-spacing:-.04em;text-shadow:2px 3px #bc3024}
+p{font-size:14px;line-height:1.45;margin:9px auto 14px;max-width:380px;text-wrap:balance}
+#primary{background:#ffcf3e;border-color:#ffe69b;color:#211020}
+#secondary{margin-left:6px}
+[hidden]{display:none!important}
+@media(max-height:500px){#menu{bottom:4%;padding:8px;width:min(90%,530px)}h1{font-size:23px}p{margin:4px auto 7px;font-size:12px;max-width:470px}button{min-height:36px;padding:6px 10px}}
+@media(max-width:369px){#controls button{font-size:10px;letter-spacing:0;padding:5px 6px}#controls{gap:3px}}
+</style></head>
+<body>
+<canvas tabindex="0" id="court" aria-label="Basketball Slam. Tap or press Space when the ball lines up with the hoop."></canvas>
+<div id="controls"><button id="sound">SOUND ON</button><button id="pause" hidden>PAUSE</button></div>
+<section id="menu" aria-live="polite"><h1 id="title">BASKETBALL SLAM</h1>
+<p id="info">Loading court…</p><button id="primary" disabled>SOLO</button><button id="secondary" disabled>2 PLAYERS</button></section>
+<script type="module" src="./slam.js"></script>
+</body></html>

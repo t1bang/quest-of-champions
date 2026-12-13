@@ -1,3 +1,4 @@
+import { createLobbySounds } from './lobby-sounds.js';
 import { GAMES, SONGS, MUSIC_PAGES, DONATE, SOCIALS, CLAIM_HELP, BGM, SOON, VAULT, SOCIAL_AUTH, JUKEBOX_PLAYLIST, WALL_VIDEO, WALL_SONG } from './config.js';
 import { PRIZES, REWARDS, REAL_PRIZES_LIVE, BAR, TOKEN_PACK, WEAR, SLOTS, JEWELRY, DEFAULT_FIT, MOVES, UPGRADES } from './prizes.js';
 import { createMoves, SPRITE } from './moves.js';
@@ -60,8 +61,8 @@ async function sendPlay(leaving) {
   playBusy = false;
 }
 addEventListener('pagehide', () => sendPlay(true));
-async function api(a, body, q = '') {
-  const r = await fetch(`/api/arcade?a=${a}${q}`, body ? { method: 'POST', headers: { 'Content-Type': 'application/json', ...await authHeaders() }, body: JSON.stringify({ ...auth, ...body }) } : undefined);
+async function api(a, body, q = '', signal) {
+  const r = await fetch(`/api/arcade?a=${a}${q}`, body ? { signal, method: 'POST', headers: { 'Content-Type': 'application/json', ...await authHeaders() }, body: JSON.stringify({ ...auth, ...body }) } : undefined);
   const j = await r.json().catch(() => ({ error: 'The arcade database is not reachable right now' }));
   if (!r.ok) throw new Error(j.error || 'Something went wrong');
   if (j.welcome) setTimeout(() => toast(`SIGN-IN BONUS: +${j.welcome} TOKENS`), 1200);
@@ -109,7 +110,7 @@ const handlers = { game: g => openGame(g), bigbox: () => openBigBox(), jukebox: 
 const wallId = ((WALL_VIDEO || '').match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([\w-]{11})/) || [])[1] || '';
 const room = buildRoom(view, GAMES, PRIZES, handlers, SOON, { wallVideo: !!wallId });
 // The wall board in the lobby shows the real arcade standings and refreshes while the room is open.
-const refreshWall = () => { if (room && room.setScores && !document.hidden) board('all').then(r => room.setScores(r.rows)).catch(() => {}); };
+const refreshWall = () => { if ($('#gf').hidden && room && room.setScores && !document.hidden) board('all').then(r => room.setScores(r.rows)).catch(() => {}); };
 refreshWall(); setInterval(refreshWall, 60000);
 const stations = room ? room.stations : Object.fromEntries([...GAMES.map(g => [g.id, { id: g.id, label: 'PLAY ' + g.title.toUpperCase(), open: () => openGame(g) }]),
   ...SOON.map(g => [g.id, { id: g.id, label: 'COMING SOON: ' + g.title.toUpperCase(), open: () => openSoon(g) }]),
@@ -120,7 +121,15 @@ if (!room) { $('#hint').textContent = 'YOUR BROWSER CANNOT SHOW THE 3D ROOM. USE
 
 // ---------------- movement + controls ----------------
 const P = { x: 0, z: 780, yaw: 0, pitch: 0, eye: 300 }, keys = {}, joy = { x: 0, y: 0 };
-let goal = null, near = null, walkT = 0;
+let goal = null, near = null, walkT = 0, bob = 0, stride = 0;
+const motion = matchMedia('(prefers-reduced-motion: reduce)');
+const cabinets = new Map(GAMES.map(g => [g.id, g]));
+const cues = createLobbySounds();
+let effects = store.get('bba-lobby-effects') !== false;
+function useStation() {
+  const target = goal && cabinets.has(goal.id) ? stations[goal.id] : near;
+  if (target) { goal = null; target.open(); }
+}
 let x2 = null;   // the expansion rooms (x2.js): set once the room and the moves exist
 const { HW, HD, ZF, BZ, WD, WZ, WX, WZ0, WZ1, AX, AZ0, AZ1, ADZ, ADW, BW, BD, CX, CZ0, CZ1, CDZ, CDW } = DIMS; // floor plan from room.js
 const BR = 215, ZMIN = 320 - HD, ZMAX = ZF - 110, XMAX = HW - 110; // Big Box half-size + walkable main floor
@@ -189,6 +198,7 @@ function openDj() { try { if (moves && moves.myPose() !== 'dance') moves.doEmote
 function enterArena() { closePanel(); goal = null; sitting = false; P.x = AXB - 120; P.z = ADZ; P.yaw = -Math.PI / 2; P.pitch = 0; collide(); toast('THE ARENA: THE BIG BOSSES FIGHT HERE'); hub('arena'); }
 function goTo(id) {
   const s = stations[id]; if (!s) return;
+  if (cabinets.has(id) && !xr) cues.play('select');
   closePanel(); $('#hint').style.opacity = 0; sitting = false;
   if (!room) return s.open();
   if (x2 && x2.goTo(id)) return;      // something in one of the new rooms
@@ -219,37 +229,89 @@ function goTo(id) {
   goal = { path, yaw: -s.T.th, pitch: s.pitch || 0, id, t: 0 };
 }
 let last = performance.now();
+// Standard Xbox / PlayStation layout. Read the pad only in the room or map.
+let padButtons = [], padConnected = false;
+function roomPad(dt, blocked) {
+  if (!navigator.getGamepads || document.hidden || !$('#gate').hidden || document.permissionsPolicy?.allowsFeature('gamepad') === false) return;
+  let pad;
+  try { pad = Array.from(navigator.getGamepads()).find(p => p?.mapping === 'standard'); } catch { return; }
+  if (!pad) { padConnected = false; padButtons = []; return; }
+  const previous = padButtons;
+  padButtons = pad.buttons.map(b => b.pressed);
+  if (!padConnected) {
+    padConnected = true;
+    toast('LEFT STICK MOVE · RIGHT LOOK · A / ✕ USE · Y / △ MAP');
+    return;
+  }
+  const tap = i => padButtons[i] && !previous[i];
+  if (blocked) {
+    if (!panel.hidden && !pbody.querySelector('input:focus, textarea:focus')) {
+      if (tap(1)) { closePanel(); return; }
+      if (!pbody.querySelector('.mapGroup, #gplay')) return;
+      const items = Array.from(pbody.querySelectorAll('summary, button:not(:disabled)')).filter(b => b.getClientRects().length);
+      const index = items.indexOf(document.activeElement);
+      const step = tap(13) || tap(15) ? 1 : tap(12) || tap(14) ? -1 : 0;
+      if (items.length && (index < 0 || step)) items[index < 0 ? 0 : (index + step + items.length) % items.length].focus();
+      if (tap(0) && index >= 0) items[index].click();
+    }
+    return;
+  }
+  const axis = n => {
+    const v = pad.axes[n] || 0;
+    return Math.sign(v) * Math.max(0, Math.abs(v) - 0.18) / (1 - 0.18);
+  };
+  if (tap(3)) { goal = null; openMap(); return; }
+  if (tap(0) && (near || cabinets.has(goal?.id))) { useStation(); return; }
+  if (axis(2) || axis(3)) goal = null;
+  P.yaw += axis(2) * dt * 2.3;
+  P.pitch = Math.max(-0.45, Math.min(0.45, P.pitch - axis(3) * dt * 1.4));
+  return { x: axis(0), y: axis(1) };
+}
 function frame(now, xf) {
   if (xr && !xf) return;                    // a leftover page frame after VR started
   if (!xr && xf) return;                    // a leftover headset frame after VR ended
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
-  const inputBlocked = !$('#gf').hidden || !$('#panel').hidden || !$('#gate').hidden;
+  // The embedded game owns the screen. Keep presence and account timers alive.
+  if (!xr && !$('#gf').hidden) {
+    raf0 = requestAnimationFrame(frame);
+    return;
+  }
+  const inputBlocked = !$('#panel').hidden || !$('#gate').hidden;
   if (inputBlocked) { for (const k of Object.keys(keys)) delete keys[k]; joy.x = joy.y = 0; }
   if (xr) xrInput(dt);
-  const f = (keys.w || keys.arrowup ? 1 : 0) - (keys.s || keys.arrowdown ? 1 : 0) - joy.y, st = (keys.d ? 1 : 0) - (keys.a ? 1 : 0) + joy.x;
+  const padMove = !xr && roomPad(dt, inputBlocked);
+  const f = (keys.w || keys.arrowup ? 1 : 0) - (keys.s || keys.arrowdown ? 1 : 0) - joy.y - (padMove?.y || 0), st = (keys.d ? 1 : 0) - (keys.a ? 1 : 0) + joy.x + (padMove?.x || 0);
   const look = xr ? xr.yaw : P.yaw;        // in VR you walk and aim where your head points
   if (keys.arrowleft) P.yaw -= dt * 1.8; if (keys.arrowright) P.yaw += dt * 1.8;
   if (f || st) { goal = null; sitting = false; }
-  let moving = false;
+  const prevX = P.x, prevZ = P.z;
   if (goal) {
     const w = goal.path[0], dx = w.x - P.x, dz = w.z - P.z, d = Math.hypot(dx, dz), step = 560 * dt * (1 - (drunk || 0) * 0.17), lastLeg = goal.path.length === 1;
-    if (d > step) { P.x += dx / d * step; P.z += dz / d * step; moving = true; } else { P.x = w.x; P.z = w.z; if (!lastLeg) goal.path.shift(); }
+    if (d > step) { P.x += dx / d * step; P.z += dz / d * step; } else { P.x = w.x; P.z = w.z; if (!lastLeg) goal.path.shift(); }
     const want = lastLeg && d < 260 ? goal.yaw : Math.atan2(dx, -dz), da = angDiff(d > step || lastLeg ? want : P.yaw, P.yaw);
     P.yaw += Math.abs(da) < 0.02 ? da : da * Math.min(1, dt * 6); P.pitch += ((lastLeg ? goal.pitch : 0) - P.pitch) * Math.min(1, dt * 5);
     goal.t += dt;
     if ((lastLeg && d <= step && Math.abs(angDiff(goal.yaw, P.yaw)) < 0.05) || goal.t > 16) { const id = goal.id; goal = null; stations[id].open(); }
   } else if (f || st) {
-    const sp = (xr ? 300 : 430) * dt * (1 - (drunk || 0) * 0.17), s = Math.sin(look), c = Math.cos(look);
-    P.x += (s * f + c * st) * sp; P.z += (-c * f + s * st) * sp; collide(); moving = true;
+    const sp = (xr ? 300 : 430) * dt / Math.max(1, Math.hypot(f, st)) * (1 - (drunk || 0) * 0.17), s = Math.sin(look), c = Math.cos(look);
+    P.x += (s * f + c * st) * sp; P.z += (-c * f + s * st) * sp; collide();
   }
-  if (moving) walkT += dt * 11;
+  // Count actual travel, so a blocked stick cannot play footsteps against a wall.
+  const distance = Math.min(560 * dt, Math.hypot(P.x - prevX, P.z - prevZ));
+  const walking = !xr && !inputBlocked && distance > 0.1;
+  if (walking) {
+    walkT += distance * 0.025;
+    stride += distance;
+    if (stride >= 158) { stride %= 158; cues.play('step'); }
+  } else stride = 0;
+  bob += ((walking && !motion.matches ? 3.5 : 0) - bob) * (1 - Math.exp(-14 * dt));
   P.eyeBase = (P.eyeBase || 300) + ((sitting ? 190 : 300) - (P.eyeBase || 300)) * Math.min(1, dt * 6);
-  P.eye = P.eyeBase + Math.sin(walkT) * (moving ? 5 : 0);
+  P.eye = P.eyeBase + Math.sin(walkT) * bob;
   if (xr) xrDraw(xf, now / 1000, dt);
   else if (room && !window.__skip && !lobbyPaused) {
     const t = now / 1000, spr = peerSprites(dt), mv = moves ? moves.update(dt, spr) : null; if (live) live.update(dt, spr); const xo = x2 ? x2.update(dt, spr) : null;      // moves add blasts, sparks and the sparring bot, and lift or shake the view
     const V = mv && (mv.lift || mv.shakeX || mv.shakeY || mv.spin) ? { ...P, eye: P.eye + mv.lift + mv.shakeY, yaw: P.yaw + mv.shakeX + mv.spin } : P;
-    room.render(drunk ? { ...V, yaw: V.yaw + Math.sin(t * 1.3) * 0.03 * drunk, pitch: V.pitch + Math.sin(t * 0.9) * 0.018 * drunk } : V, t, spr, xo && xo.beams); placeWall();
+    room.render(drunk ? { ...V, yaw: V.yaw + Math.sin(t * 1.3) * 0.03 * drunk, pitch: V.pitch + Math.sin(t * 0.9) * 0.018 * drunk } : V, t, spr, xo && xo.beams, goal?.id ?? near?.id); placeWall();
   }
   let best = null, bd = 1e9;
   if (room) for (const s of Object.values(stations)) {
@@ -257,7 +319,19 @@ function frame(now, xf) {
     if (d < 620 && d < bd && Math.abs(angDiff(a, look)) < 0.6) { best = s; bd = d; }
   }
   const ov = x2 && !xr ? x2.override() : null; if (ov) best = ov;      // holding a ball, a ball at your feet, a laser round: the button does that instead
-  if (ov ? !near || near.label !== ov.label : best !== near) { near = best; const b = $('#act'); b.hidden = !near || !panel.hidden; if (near) b.textContent = (ov ? '' : '▶ ') + near.label; }
+  const shortcut = !xr && goal && cabinets.get(goal.id);
+  if (shortcut) best = stations[goal.id];
+  const action = $('#act');
+  if (best !== near || !!shortcut !== action.classList.contains('walking') || (ov && !shortcut)) {
+    near = best;
+    action.hidden = !near || !panel.hidden;
+    action.classList.toggle('walking', !!shortcut);
+    const game = cabinets.get(near?.id);
+    if (game) action.style.setProperty('--cabinet', game.color);
+    else action.style.removeProperty('--cabinet');
+    const label = shortcut ? '▶ OPEN NOW · ' + shortcut.title.toUpperCase() : near ? (ov ? '' : '▶ ') + near.label : '';
+    if (action.textContent !== label) action.textContent = label;
+  }
   if (xr) xr.session.requestAnimationFrame(frame); else raf0 = requestAnimationFrame(frame);
 }
 let raf0 = requestAnimationFrame(frame);
@@ -347,7 +421,7 @@ function xrSelect(e) {
 
 const MOVE_KEYS = { j: 'punch', k: 'kick', ' ': 'jump', l: 'combo', f: 'blast', q: 'special' };
 addEventListener('keydown', e => { if (e.target.tagName === 'INPUT' || !$('#gf').hidden) return; keys[e.key.toLowerCase()] = 1;
-  if (moves && !e.repeat && panel.hidden && $('#gate').hidden) { const m = MOVE_KEYS[e.key.toLowerCase()]; if (m) { e.preventDefault(); moves.doMove(m); } else if (e.key === '1') moves.doEmote('wave'); else if (e.key === '2') moves.doEmote('dance'); } if ((e.key === 'Enter' || e.key.toLowerCase() === 'e') && near && panel.hidden && $('#gate').hidden) near.open(); if (e.key === 'Escape') closePanel(); });
+  if (moves && !e.repeat && panel.hidden && $('#gate').hidden) { const m = MOVE_KEYS[e.key.toLowerCase()]; if (m) { e.preventDefault(); moves.doMove(m); } else if (e.key === '1') moves.doEmote('wave'); else if (e.key === '2') moves.doEmote('dance'); } if ((e.key === 'Enter' || e.key.toLowerCase() === 'e') && !e.repeat && panel.hidden && $('#gate').hidden && e.target.tagName !== 'BUTTON') useStation(); if (e.key === 'Escape') closePanel(); });
 addEventListener('keyup', e => { keys[e.key.toLowerCase()] = 0; });
 // ---- looking and walking with a mouse or fingers ----
 // Phones and tablets work the way Roblox does: the left thumb gets a walk stick that appears wherever it lands,
@@ -364,7 +438,7 @@ function stickPush(m, x, y) {
   joy.x = ux * v * 0.85; joy.y = uy * v; knob.style.transform = `translate(${ux * lim * R * 0.58}px,${uy * lim * R * 0.58}px)`;
   if (v) { goal = null; hintOff(); }
 }
-const tapAt = e => { if (room) { const ov = x2 && x2.override(); if (ov) return ov.open(); const s = room.pick(e.clientX, e.clientY, P); if (s) goTo(s.id); } };
+const tapAt = e => { if (room) { const ov = x2 && x2.override(); if (ov) return ov.open(); const s = room.pick(e.clientX, e.clientY, P); if (s && cabinets.has(s.id) && (s === near || s.id === goal?.id)) { goal = null; s.open(); } else if (s) goTo(s.id); } };
 view.addEventListener('pointerdown', e => {
   const touch = e.pointerType !== 'mouse';
   try { view.setPointerCapture(e.pointerId); } catch {}
@@ -398,12 +472,12 @@ addEventListener('blur', () => { lookPt = movePt = null; stickHome(); });
 for (const el of [view, stick, $('#moves')]) el.addEventListener('contextmenu', e => e.preventDefault());
 for (const type of ['gesturestart', 'gesturechange']) document.addEventListener(type, e => e.preventDefault());
 document.addEventListener('touchmove', e => { if (e.cancelable && e.touches.length > 1 && !e.target.closest('.box,#gf')) e.preventDefault(); }, { passive: false });
-$('#act').onclick = () => near && near.open();
+$('#act').onclick = useStation;
 
 // ---------------- panels ----------------
 let cleanup = null, panelVersion = 0;
 function closePanel() { panelVersion++; if (cleanup) { cleanup(); cleanup = null; } panel.hidden = true; pbody.innerHTML = ''; $('#act').hidden = !near; }
-function show(html, color) { closePanel(); pbody.innerHTML = html; paintIcons(pbody, findItem); panel.hidden = false; $('#act').hidden = true; panel.firstElementChild.style.borderColor = color || ''; panel.firstElementChild.scrollTop = 0; }
+function show(html, color) { goal = null; closePanel(); pbody.innerHTML = html; paintIcons(pbody, findItem); panel.hidden = false; $('#act').hidden = true; panel.firstElementChild.style.borderColor = color || ''; panel.firstElementChild.scrollTop = 0; }
 panel.querySelector('.x').onclick = closePanel;
 panel.addEventListener('pointerdown', e => { if (e.target === panel) closePanel(); });
 const link = (label, url, cls = '') => url ? `<a class="btn ${cls}" href="${url}" target="_blank" rel="noopener">${label}</a>` : `<button class="btn off ${cls}" data-soon="1">${label}</button>`;
@@ -424,21 +498,33 @@ async function board(game) {
 async function payToPlay(g) {
   if (!auth.pid) { openProfile(); toast('PICK A PLAYER NAME: GAMES COST 1 TOKEN'); return false; }
   if (me?.local) return true;
-  try { const r = await api('spend', { what: 'play', game: g.id }); setMe(r.player); toast('-1 TOKEN'); return true; }
+  const owner = auth.pid, controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 12000);
+  try { const r = await api('spend', { what: 'play', game: g.id }, '', controller.signal);
+    if (owner !== auth.pid) return false;
+    setMe(r.player); toast('-1 TOKEN'); return true; }
   catch (err) { if (/not enough/i.test(err.message)) { toast('YOU NEED 1 TOKEN TO PLAY'); return false; } return true; }
+  finally { clearTimeout(timeout); }
 }
 function openGame(g) {
+  goal = null;
+  cues.play('cabinet');
   if (drunk) { const others = GAMES.filter(x => x.play && x.id !== g.id); if (others.length) { g = others[Math.floor(Math.random() * others.length)]; setTimeout(() => toast('BEER GOGGLES... IS THIS THE ONE YOU PICKED?'), 300); } }
   siteActivity.event('cabinet_view',g.id); hub('view:' + g.id);
   show(`<span class="tag" style="--c:${g.color}">${g.genre.toUpperCase()}</span><h2>${g.title}</h2>
     <div class="stage" style="--c:${g.color}">${cover(g)}</div>
     <p>${g.blurb}</p>
+    ${g.id === 'quest' || g.id === 'cruizin' ? '<p class="rotateTip">↻ Turn your phone sideways for this game.</p>' : ''}
     <button class="btn go" id="gplay">▶ PLAY · 🪙 1</button><button class="btn" id="gtrail">↻ TRAILER</button>
     <div class="cols"><section><h3>HIGH SCORES</h3><ol class="rank" id="grank"><li class="dim">Loading…</li></ol></section>
     <section><h3>COMMENTS</h3><form class="cf" id="gform"><input maxlength="280" placeholder="Say something about ${g.title}"><button class="btn go">POST</button></form><ul class="cm" id="gcm"></ul></section></div>`, g.color);
   const stage = pbody.querySelector('.stage'); let stop = null, timer, paid = false;
   const trailer = () => {
     clearTimeout(timer); if (stop) stop();
+    if (g.id === 'bslam') {
+      stage.innerHTML = '<iframe title="Basketball Slam preview" tabindex="-1" style="pointer-events:none" src="games/basketball-slam/?demo"></iframe><em>DEMO</em>';
+      return;
+    }
     const yt = (g.trailer.match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([\w-]{11})/) || [])[1];
     if (yt) { stage.innerHTML = `<iframe src="https://www.youtube.com/embed/${yt}?autoplay=1&playsinline=1" allow="autoplay; fullscreen"></iframe>`; stop = null; earn('trailer', g.id); return; }
     stage.innerHTML = '<canvas width="480" height="270"></canvas><em>TRAILER</em>';
@@ -447,19 +533,11 @@ function openGame(g) {
   timer = setTimeout(trailer, 2600);
   cleanup = () => { clearTimeout(timer); if (stop) stop(); };
   $('#gtrail').onclick = () => { clearTimeout(timer); if (stop) stop(); stop = null; stage.innerHTML = cover(g); timer = setTimeout(trailer, 1200); };
-  $('#gplay').onclick = async () => {
+  $('#gplay').onclick = () => {
     if (!g.play) return toast('PLAYABLE BUILD COMING SOON');
-    if (!(await payToPlay(g))) return;
-    stopJuke(); closePanel();
-    siteActivity.event('game_launch',g.id);
-    activity.start(g.id, GAME_SERVICES[g.id]?.build || 'unknown');
-    if (me?.linked && saveFor(g.id)) prepareCloudSave(g.id).catch(() => {});
-    hub('open:' + g.id);
-    const gf = $('#gf'); gf.hidden = false; gf.dataset.game = g.id; gf.querySelector('b').textContent = g.title.toUpperCase();
-    gf.querySelector('a').href = g.play; const frame = gf.querySelector('iframe'); frame.title = g.title; // The passport: every game is told who is playing (nickname, arcade level, avatar look) so one player carries across all games.
-    passport = () => { try { frame.contentWindow.postMessage({ bba: 'passport', v: 1, game: g.id, player: me ? { name: me.name, level: levelOf(me.earned), avatar: myAv, badge: me.badge || '', tokens: me.tokens || 0, account: me.linked ? 'linked' : auth.pid ? 'guest' : 'local' } : null }, new URL(g.play, location.href).origin); } catch {} };
-    frame.onload = () => { frame.focus(); passport(); }; frame.src = g.play; pauseBgm(true);
-    clearInterval(playTimer); playTimer = setInterval(() => { if (!gf.hidden && !document.hidden) earn('minute', g.id); }, 60000);
+    if (!auth.pid) { openProfile(); toast('PICK A PLAYER NAME: GAMES COST 1 TOKEN'); return; }
+    if (!me?.local && me?.tokens === 0) return toast('YOU NEED 1 TOKEN TO PLAY');
+    launchGame(g);
   };
   board(g.id).then(r => { const o = $('#grank'); if (o) { o.innerHTML = rows(r.rows, ''); paintMinis(o); } }).catch(() => { const o = $('#grank'); if (o) o.innerHTML = '<li class="dim">Leaderboard is offline.</li>'; });
   const loadC = () => api('comments', null, '&game=' + g.id).then(r => {
@@ -475,12 +553,109 @@ function openGame(g) {
   };
 }
 let playTimer, passport = () => {};
-$('#gf button').onclick = () => { const gf = $('#gf'); clearInterval(playTimer); siteActivity.event('game_exit',gf.dataset.game); activity.stop(); gf.hidden = true; gf.querySelector('iframe').src = 'about:blank'; pauseBgm(false); if (drunk) { setDrunk(0); toast('YOU SOBERED UP'); } };
+const gameShell = $('#gf'), loading = $('#launchScreen');
+let launch = null, deferPromptUntil = 0;
+function setExpanded(on) {
+  gameShell.classList.toggle('expanded', on);
+  $('#restoreBar').hidden = !on;
+  if (!on && document.fullscreenElement === gameShell) document.exitFullscreen().catch(() => {});
+}
+$('#expandGame').onclick = () => {
+  setExpanded(true);
+  // CSS still fills the viewport on browsers without native fullscreen.
+  if (!matchMedia('(max-width: 640px), (max-height: 500px)').matches) {
+    gameShell.requestFullscreen?.().catch(() => {});
+  }
+  gameShell.querySelector('iframe').focus();
+};
+$('#restoreBar').onclick = () => setExpanded(false);
+document.addEventListener('fullscreenchange', () => {
+  if (!document.fullscreenElement) setExpanded(false);
+});
+function exitGame() {
+  const current = launch;
+  if (!current) return;
+  launch = null;
+  deferPromptUntil = Date.now() + 10000;
+  padConnected = false;
+  clearTimeout(current.timeout);
+  clearInterval(playTimer);
+  if (current.active) {
+    siteActivity.event('game_exit', gameShell.dataset.game);
+    activity.stop();
+  }
+  setExpanded(false);
+  gameShell.hidden = true;
+  current.frame.onload = current.frame.onerror = null;
+  current.frame.src = 'about:blank';
+  passport = () => {};
+  pauseBgm(false);
+  if (current.active) cues.play('return');
+  if (current.active && drunk) { setDrunk(0); toast('YOU SOBERED UP'); }
+}
+$('#exitGame').onclick = $('#cancelGame').onclick = exitGame;
+function launchGame(g) {
+  if (launch) return;
+  goal = null;
+  for (const k of Object.keys(keys)) delete keys[k];
+  movePt = lookPt = null;
+  stickHome();
+  stopJuke(); closePanel(); prox.pause(); proxId = null; pauseBgm(true);
+  const gf = gameShell, old = gf.querySelector('iframe');
+  // A fresh browsing context isolates delayed loads and messages from previous games.
+  const frame = old.cloneNode(false);
+  const current = launch = { frame, owner: auth.pid, active: false, pending: false };
+  gf.dataset.game = g.id;
+  gf.querySelector('b').textContent = g.title.toUpperCase();
+  gf.querySelector('a').href = g.play;
+  gf.hidden = loading.hidden = false;
+  gf.querySelector('.gfbar').inert = true;
+  loading.querySelector('span').textContent = 'LOADING ' + g.title.toUpperCase() + '…';
+  $('#cancelGame').disabled = false;
+  frame.inert = true;
+  frame.title = g.title;
+  const fail = () => {
+    if (launch !== current || current.pending || current.active) return;
+    exitGame();
+    toast('GAME DID NOT LOAD · NO TOKEN SPENT');
+  };
+  current.timeout = setTimeout(fail, 30000);
+  frame.onerror = fail;
+  frame.onload = async () => {
+    if (launch !== current || current.pending || current.active) return;
+    // Cross-origin frames expose load only. Check known local game elements as well.
+    const selector = { quest: 'canvas#c', tiny: 'canvas#c', blankman: '#controls-panel', bslam: 'canvas#court[data-ready="yes"]' }[g.id];
+    if (selector && !frame.contentDocument?.querySelector(selector)) return fail();
+    if (current.owner !== auth.pid) return exitGame();
+    current.pending = true;
+    clearTimeout(current.timeout);
+    loading.querySelector('span').textContent = 'STARTING GAME…';
+    $('#cancelGame').disabled = true;
+    const paid = await payToPlay(g);
+    if (launch !== current) return;
+    if (!paid || current.owner !== auth.pid) return exitGame();
+    current.active = true;
+    current.pending = false;
+    loading.hidden = true;
+    gf.querySelector('.gfbar').inert = false;
+    frame.inert = false;
+    siteActivity.event('game_launch',g.id);
+    activity.start(g.id, GAME_SERVICES[g.id]?.build || 'unknown');
+    if (me?.linked && saveFor(g.id)) prepareCloudSave(g.id).catch(() => {});
+    hub('open:' + g.id);
+    passport = () => { try { frame.contentWindow.postMessage({ bba: 'passport', v: 1, game: g.id, player: me ? { name: me.name, level: levelOf(me.earned), avatar: myAv, badge: me.badge || '', tokens: me.tokens || 0, account: me.linked ? 'linked' : auth.pid ? 'guest' : 'local' } : null }, new URL(g.play, location.href).origin); } catch {} };
+    frame.focus(); passport();
+    playTimer = setInterval(() => { if (!gf.hidden && !document.hidden) earn('minute', g.id); }, 60000);
+  };
+  frame.src = g.play;
+  old.replaceWith(frame);
+}
+// The launcher is the only interactive layer while the game is loading.
 // Games report scores with: parent.postMessage({ bba: 'score', score: 1234 }, '*')
 // and events with: parent.postMessage({ bba: 'level' }, '*')  or  { bba: 'fatality' }
 addEventListener('message', e => {
   const gf = $('#gf'), d = e.data, frame = gf.querySelector('iframe');
-  if (gf.hidden || !d || e.source !== frame.contentWindow || e.origin !== new URL(frame.src, location.href).origin || (d.game && d.game !== gf.dataset.game)) return;
+  if (!launch?.active || gf.hidden || !d || e.source !== frame.contentWindow || e.origin !== new URL(frame.src, location.href).origin || (d.game && d.game !== gf.dataset.game)) return;
   if (d.bba === 'hello') { passport(); return; }     // a game asking who is playing
   if (d.bba === 'score' && (!Number.isFinite(d.score) || d.score < 0 || d.score > 1e9)) return;
   if (d.bba === 'score') { earn('score', gf.dataset.game, d.score); activity.event({ kind:'score_reported', score:d.score }); }
@@ -507,6 +682,7 @@ function stopJuke() { if (!jukeOn) return; const d = jukeDock(); d.querySelector
 function openJukebox() {
   const pl = ((JUKEBOX_PLAYLIST || '').match(/[?&]list=([\w-]+)/) || [])[1], ids = SONGS.map(s => s.yt).filter(Boolean);
   show(`<h2>JUKEBOX</h2><p>Pick a record. It keeps playing while you walk around the arcade.</p>
+    <button id="roomEffects" class="btn" aria-pressed="${effects}">LOBBY EFFECTS · ${effects ? 'ON' : 'OFF'}</button>
     <p id="jnow" style="color:var(--gold)">${jukeOn ? 'NOW PLAYING: ' + jukeDock().querySelector('b').textContent : '&nbsp;'}</p>${jukeOn ? '<button class="btn" id="jstop">■ STOP THE MUSIC</button>' : ''}
     ${pl ? '<button class="btn go" data-list="1">▶ PLAY THE FULL PLAYLIST</button>' : ''}
     <ul class="list">${SONGS.map((s, i) => `<li><span>${i + 1}. ${s.title}</span><button class="btn go" data-song="${i}">▶ PLAY</button></li>`).join('')}</ul>
@@ -518,6 +694,14 @@ function openJukebox() {
     const s = SONGS[+b.dataset.song]; earn('song');
     if (s.yt) { const k = ids.indexOf(s.yt), rest = [...ids.slice(k + 1), ...ids.slice(0, k)]; playJuke(`https://www.youtube.com/embed/${s.yt}?autoplay=1&playsinline=1&playlist=${rest.join(',')}`, s.title.toUpperCase()); toast('NOW PLAYING: ' + s.title.toUpperCase()); openJukebox(); }
     else if (s.link) window.open(s.link, '_blank', 'noopener'); else toast('COMING SOON');
+  };
+  $('#roomEffects').onclick = e => {
+    effects = !effects;
+    store.set('bba-lobby-effects', effects);
+    cues.setEnabled(effects && !muted && !held);
+    e.currentTarget.textContent = 'LOBBY EFFECTS · ' + (effects ? 'ON' : 'OFF');
+    e.currentTarget.setAttribute('aria-pressed', String(effects));
+    if (effects) { cues.unlock(); cues.play('cabinet'); }
   };
   $('#jbgm').onclick = () => { toggleMute(); openJukebox(); };
   if ($('#jstop')) $('#jstop').onclick = () => { stopJuke(); openJukebox(); };
@@ -620,7 +804,23 @@ function openCredits() {
 }
 function openMap() {
   siteActivity.event('map_open');
-  show(`<h2>ARCADE MAP</h2><p>Tap a spot and you'll walk there.</p><div class="grid">${Object.values(stations).filter(s => !s.hidden).map(s => `<button class="btn" data-go="${s.id}" style="margin:0">${s.label.replace(/^(PLAY|OPEN|SEE|SHOP) (THE |MY )?/, '')}</button>`).join('')}</div>`);
+  const groups = { GAMES: [], ACTIVITIES: [], PLACES: [], 'COMING SOON': [] };
+  const activities = new Set([...Object.keys(MINI), 'lasertag', 'shootem', 'ballrack', 'arena', 'ballpit', 'dj']);
+  for (const s of Object.values(stations)) {
+    if (s.hidden) continue;
+    const group = GAMES.some(g => g.id === s.id) ? 'GAMES'
+      : SOON.some(g => g.id === s.id) ? 'COMING SOON'
+      : activities.has(s.id) ? 'ACTIVITIES' : 'PLACES';
+    groups[group].push(s);
+  }
+  const sections = Object.entries(groups).filter(([,items]) => items.length).map(([title,items]) => {
+    const buttons = items.map(s => {
+      const label = s.label.replace(/^(COMING SOON: |(PLAY|OPEN|SEE|SHOP) (THE |MY )?)/, '');
+      return `<button class="btn" data-go="${escapeHtml(s.id)}">${escapeHtml(label)}</button>`;
+    }).join('');
+    return `<details class="mapGroup" ${title === 'COMING SOON' ? '' : 'open'}><summary>${title} · ${items.length}</summary><div class="grid">${buttons}</div></details>`;
+  });
+  show(`<h2>ARCADE MAP</h2><p>Choose a spot to walk there.</p>${sections.join('')}`);
   pbody.onclick = e => { const b = e.target.closest('[data-go]'); if (b) goTo(b.dataset.go); };
   cleanup = () => { pbody.onclick = null; };
 }
@@ -752,9 +952,12 @@ function openMoves() {
   show(`<h2>YOUR MOVES</h2><p>Use the round buttons on screen or the keys. Other players see your avatar do every move. Hits are just for show.</p>
     <div class="cols"><div class="stage" style="--c:#31d7ff;aspect-ratio:1/1;max-width:240px"><canvas width="256" height="256" id="mvc"></canvas></div>
     <div><ul class="list movelist">${basics.map(([i, n, k]) => `<li><span>${i} ${n}<small>KEY ${k}</small></span></li>`).join('')}</ul></div></div>
+    <button class="btn" id="waveHi">👋 WAVE</button> <button class="btn" id="danceNow">♫ DANCE</button>
     <h3>YOUR LEVELS</h3><p>💪 POWER LV ${lv('power')} · ⏱️ SPEED LV ${lv('speed')} · 🔆 BLAST LV ${lv('blast')}</p>
     <h3>SPECIAL MOVE</h3>${have.length ? `<ul class="list">${have.map(m => `<li><span>${iconTag(m.id)} ${m.name}<small style="display:block;color:var(--dim);font-size:8px">${m.about}</small></span><button class="btn ${moves.special === m.id ? 'off' : 'go'}" data-eq="${m.id}" ${moves.special === m.id ? 'disabled' : ''}>${moves.special === m.id ? 'EQUIPPED' : 'EQUIP'}</button></li>`).join('')}</ul>` : '<p class="dim">You have no special move yet.</p>'}
     <button class="btn go" id="mvshop">GET MORE MOVES + UPGRADES</button> <button class="btn" id="mvbot">WALK TO OPP-BOT</button>`, '#31d7ff');
+  $('#waveHi').onclick = () => { closePanel(); moves.doEmote('wave'); };
+  $('#danceNow').onclick = () => { closePanel(); moves.doEmote('dance'); };
   const c = $('#mvc').getContext('2d'), seq = ['idle', 'walk1', 'walk2', 'punch', 'kick', 'jump', 'spin', 'blast', 'wave', 'dance1', 'dance2']; let n = 0;
   const paint = () => { moves.preview(c, 256, 256, seq[n++ % seq.length], moves.special); }; paint(); const timer = setInterval(paint, 420);
   pbody.onclick = e => { const b = e.target.closest('[data-eq]'); if (b) { moves.setSpecial(b.dataset.eq); clearInterval(timer); openMoves(); } };
@@ -925,7 +1128,7 @@ function accountNudge(force) {
   if (me?.linked || accountSession) return true;
   if (!force && Date.now() - (+store.get('bba-acct-nudge') || 0) < 3 * 864e5) return true;
   const boss = $('#bossbar');
-  if (!panel.hidden || !$('#gf').hidden || !$('#gate').hidden || xr || goal || movePt || lookPt || (boss && !boss.hidden) || (moves && moves.myPose())) return false;      // busy (walking, fighting, in a game): try again shortly
+  if (Date.now() < deferPromptUntil || !panel.hidden || !$('#gf').hidden || !$('#gate').hidden || xr || goal || movePt || lookPt || (boss && !boss.hidden) || (moves && moves.myPose())) return false;      // busy (walking, fighting, in a game): try again shortly
   store.set('bba-acct-nudge', Date.now()); hub('account_nudge');
   show(`<span class="tag">FREE · TAKES ABOUT A MINUTE</span><h2>KEEP WHAT YOU WIN</h2>
     <p>You are playing as a guest${me ? ', <b>' + escapeHtml(me.name) + '</b>' : ''}. Guest progress lives only in this browser. A free Big Bang Arcade account keeps it for good.</p>
@@ -957,7 +1160,7 @@ supabase.auth.onAuthStateChange((event) => {
     activity.enabled(false); siteActivity.enabled(false); cloudSlots.clear(); accountSession=null; accountOwner=false;
     // Also clear this tab when another tab signs out or its session is revoked.
     if (me?.linked) {
-      if (!$('#gf').hidden) $('#gf button').click();
+      if (!$('#gf').hidden) $('#exitGame').click();
       clearDeviceSaves();
       for (const key of ['bba-auth','bba-av','bba-guest-name']) localStorage.removeItem(key);
       auth={};myAv=cleanAv({});setMe(null);gname.hidden=false;gname.value='';closePanel();
@@ -971,7 +1174,7 @@ async function signOutPlayer() {
   clearDeviceSaves();
       for (const key of ['bba-auth','bba-av','bba-guest-name']) localStorage.removeItem(key);
   auth = {}; accountSession = null; accountOwner = false; me = null; myAv = cleanAv({});
-  const gf = $('#gf'); if (!gf.hidden) $('#gf button').click();
+  const gf = $('#gf'); if (!gf.hidden) $('#exitGame').click();
   gname.hidden = false; gname.value = ''; setMe(null); openProfile(); toast('SIGNED OUT ON THIS DEVICE');
 }
 function openProfile() {
@@ -1160,7 +1363,7 @@ addEventListener('message', e => { // the YouTube player reports whether it is r
 function startWall() {
   if (!wallId || wall || !room) return;
   wall = document.createElement('iframe'); wall.id = 'wallvid'; wall.allow = 'autoplay; encrypted-media'; wall.tabIndex = -1; wall.setAttribute('aria-hidden', 'true');
-  wall.src = wallSrc(false);
+  wall.src = wallSrc(muted);
   wall.addEventListener('load', () => { for (const t of [0, 800, 2000]) setTimeout(() => { try { wall.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }), '*'); } catch {} applyVol(); }, t); });
   document.body.insertBefore(wall, view);
   wsong.src = WALL_SONG || BGM; wsong.muted = true; wsong.play().catch(() => {});        // unlocked by this tap, silent for now
@@ -1178,6 +1381,7 @@ function placeWall() { // stretch the player onto the wall screen's four corners
   wall.style.transform = `matrix3d(${(x1 - x0 + g * x1) / W},${(y1 - y0 + g * y1) / W},0,${g / W},${(x3 - x0 + h * x3) / H},${(y3 - y0 + h * y3) / H},0,${h / H},0,0,1,0,${x0},${y0},0,1)`;
 }
 const applyVol = () => {
+  cues.setEnabled(effects && !muted && !held && !document.hidden);
   $('#snd').classList.toggle('off', muted); if (!started) return;
   if (wall) {
     const quiet = muted || held || document.hidden; bgm.pause();
@@ -1188,16 +1392,16 @@ const applyVol = () => {
   }
   if (muted || held || document.hidden) bgm.pause(); else bgm.play().catch(() => {});
 };
-function startBgm() { started = true; startWall(); applyVol(); }
-function pauseBgm(on) { held = on || jukeOn; if (!on) $('#song').pause(); applyVol(); }
-function toggleMute() { muted = !muted; store.set('bba-mute', muted); started = true; applyVol(); }
+function startBgm() { started = true; cues.unlock(); startWall(); applyVol(); }
+function pauseBgm(on) { held = on || jukeOn || !gameShell.hidden; if (!on) $('#song').pause(); applyVol(); }
+function toggleMute() { muted = !muted; store.set('bba-mute', muted); started = true; applyVol(); if (!muted) cues.unlock(); }
 $('#snd').onclick = toggleMute; applyVol();
 document.addEventListener('visibilitychange', applyVol);
 // coming-soon cabinets play their song when you walk up
 const prox = new Audio(); prox.loop = true; let proxId = null;
 setInterval(() => {
   // the cabinet you are standing in front of
-  const hit = started && !muted && $('#gf').hidden && near ? SOON.find(g => g.file && g.id === near.id) || null : null;
+  const hit = started && !muted && !document.hidden && !jukeOn && panel.hidden && !goal && $('#gf').hidden && near ? [...SOON, ...GAMES].find(g => g.file && g.id === near.id) || null : null;
   const id = hit ? hit.id : null; if (id === proxId) return; proxId = id;
   if (hit) { prox.src = hit.file; prox.play().catch(() => {}); pauseBgm(true); toast('NOW PLAYING: ' + hit.song.toUpperCase()); } else { prox.pause(); pauseBgm(false); }
 }, 500);

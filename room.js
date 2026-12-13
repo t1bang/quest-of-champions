@@ -83,7 +83,9 @@ export function buildRoom(canvas, GAMES, PRIZES, handlers, SOON = [], opts = {})
     quad(f.top || m, T, [x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]);
   }
   const glow = (c, T, cx, cy, z, w, h) => quad(glowM(c), T, [cx - w / 2, cy + h / 2, z], [cx + w / 2, cy + h / 2, z], [cx + w / 2, cy - h / 2, z], [cx - w / 2, cy - h / 2, z]);
-  const lights = []; const light = (T, p, c, k = 1) => { if (mirX != null) return; lights.push({ p: tf(T, p), c: rgb(c).map(v => v * k), d: 0 }); };
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const cabinetLights = new Map();
+  const lights = []; const light = (T, p, c, k = 1) => { if (mirX != null) return; lights.push({ cabinet: cabinetLights.get(T), p: tf(T, p), c: rgb(c).map(v => v * k), d: 0 }); };
 
   // ---------- room shell ----------
   const O = { x: 0, z: 0 }, { HW, HD, ZF, BZ, WD, WZ, WX, WZ0, WZ1 } = DIMS, CH = 560, LW = 800; // LW = lounge half-width
@@ -157,6 +159,7 @@ export function buildRoom(canvas, GAMES, PRIZES, handlers, SOON = [], opts = {})
     add(g.id, (soon ? 'COMING SOON: ' : 'PLAY ') + g.title.toUpperCase(), T, w, d, h, () => soon ? handlers.soon(g) : handlers.game(g));
   }
   function cabinet(g, T, soon) {
+    if (!soon) cabinetLights.set(T, { id: g.id, strength: 0, phase: cabinetLights.size * 1.7 });
     if (g.model) return modelCab(g, T, soon);
     if (g.style && CUSTOM[g.style]) return CUSTOM[g.style](g, T); // custom shapes live in cabs.js
     const c = g.cab, trimC = g.trim || g.color;
@@ -177,6 +180,13 @@ export function buildRoom(canvas, GAMES, PRIZES, handlers, SOON = [], opts = {})
       box(trim, T, -113, 113, 1, 7, 150, 156);
     } else { span(dark, OUT[0], OUT[1]); span(base, [151, 4], [151, 62]); span(coin, [151, 80], [151, 192], -58, 58); }
     span(dark, OUT[1], OUT[2]); span(trim, OUT[2], OUT[3]); span(panel, OUT[3], OUT[4]); span(dark, OUT[4], OUT[5]);
+    screen.cabinet = marq.cabinet = cabinetLights.get(T);
+    // Load the alternate artwork only after this cabinet is approached.
+    // Both passes reuse the same texture. Never upload a new frame per tick.
+    const alt = g.shots?.find(src => src !== (c ? c + '-screen.jpg' : g.art));
+    if (alt && screen.cabinet) {
+      Object.assign(screen.cabinet, { material:screen, original:screen.t, alt, began:null });
+    }
     span(screen, [124, 274], [99.5, 391], -97, 97);
     span(dark, OUT[5], OUT[6]); span(marq, OUT[6], OUT[7]); span(dark, OUT[7], OUT[8]); span(dark, OUT[8], OUT[9]);
     for (const jx of [-80, 33]) { box(solid('#16161c', 0, 1), T, jx - 3, jx + 3, 250, 280, 160, 166); sphere(solid(c ? trimC : '#ff2a3c', 0.35, 1), T, jx, 287, 163, 11); }
@@ -511,10 +521,34 @@ export function buildRoom(canvas, GAMES, PRIZES, handlers, SOON = [], opts = {})
   const modelsReady = Promise.all(MODELS.map(([name, places]) => putModel(name, places).then(() => name, () => null))).then(list => list.filter(Boolean));
   // the shader takes 18 lights; each frame it gets the 18 nearest the player
   const LP = new Float32Array(54), LC = new Float32Array(54);
-  function setLights(P) {
+  // Reuse the original point lights and materials in both reflection and main passes.
+  let lastLightTime = 0;
+  function setLights(P, time, selected) {
+    const calm = reducedMotion.matches;
+    const mix = calm ? 1 : 1 - Math.exp(-9 * Math.min(0.1, Math.max(0, time - lastLightTime)));
+    lastLightTime = time;
+    for (const cab of cabinetLights.values()) {
+      cab.strength += ((selected === cab.id ? 1 : 0) - cab.strength) * mix;
+      const wave = calm ? 0 : Math.sin(2 * time + cab.phase);
+      cab.intensity = 1 + 0.045 * wave + cab.strength * (0.62 + 0.07 * wave);
+      if (cab.material) {
+        const showing = !calm && selected === cab.id;
+        if (showing && !cab.image) cab.image = img(cab.alt);
+        if (!showing) cab.began = null;
+        else cab.began ??= time;
+        if (showing && cab.image.ok && !cab.preview) {
+          cab.preview = tex(512, 256, (x,w,h) => {
+            x.fillStyle = '#0c0c14'; x.fillRect(0,0,w,h);
+            drawFit(x,cab.image,0,0,w,h,false);
+          });
+        }
+        cab.material.t = showing && cab.preview && (time - cab.began) % 5 > 2.5 ? cab.preview : cab.original;
+      }
+      cab.screen = 0.96 + wave * 0.025 + cab.strength * 0.15;
+    }
     for (const l of lights) l.d = (l.p[0] - P.x) ** 2 + (l.p[2] - P.z) ** 2;
     lights.sort((a, b) => a.d - b.d); LP.fill(0); LC.fill(0);
-    for (let i = 0; i < 18 && i < lights.length; i++) { LP.set(lights[i].p, i * 3); LC.set(lights[i].c, i * 3); }
+    for (let i = 0; i < 18 && i < lights.length; i++) { LP.set(lights[i].p, i * 3); const power = lights[i].cabinet?.intensity ?? 1; for (let j = 0; j < 3; j++) LC[i * 3 + j] = lights[i].c[j] * power; }
     gl.uniform3fv(U.uLP, LP); gl.uniform3fv(U.uLC, LC);
   }
   gl.uniform1i(U.uT, 0); gl.enable(gl.DEPTH_TEST); gl.clearColor(0.06, 0.015, 0.02, 1);
@@ -530,8 +564,9 @@ export function buildRoom(canvas, GAMES, PRIZES, handlers, SOON = [], opts = {})
       if (!m.n || m.sprite || m.hide || !pred(m)) continue;
       if (m.ext) { if ((m.at[0] - eyeXZ[0]) ** 2 + (m.at[1] - eyeXZ[1]) ** 2 > 2900 * 2900) continue; useBuf(m.ext); }   // a finished model: its own vertices; skipped when far away
       gl.uniformMatrix4fv(U.uM, false, m.dyn ? mul(trans(0, 400 + Math.sin(time * 1.6) * 8, BZ), rotY(time * 0.7)) : I);
-      gl.bindTexture(gl.TEXTURE_2D, m.t); gl.uniform3fv(U.uTint, m.tint);
-      gl.uniform1f(U.uEmis, m.emis * (m.emis === 1 && !m.glow ? 0.94 + 0.06 * Math.sin(time * 9 + m.start) : 1)); gl.uniform1f(U.uSpec, m.spec);
+      gl.bindTexture(gl.TEXTURE_2D, m.t); if (m.cabinet) gl.uniform3f(U.uTint, m.cabinet.screen, m.cabinet.screen, m.cabinet.screen);
+      else gl.uniform3fv(U.uTint, m.tint);
+      gl.uniform1f(U.uEmis, m.emis * (m.emis === 1 && !m.glow && !m.cabinet && !reducedMotion.matches ? 0.94 + 0.06 * Math.sin(time * 9 + m.start) : 1)); gl.uniform1f(U.uSpec, m.spec);
       gl.drawArrays(gl.TRIANGLES, m.start, m.n); if (m.ext) useBuf(buf);
     }
   };
@@ -580,11 +615,11 @@ export function buildRoom(canvas, GAMES, PRIZES, handlers, SOON = [], opts = {})
       out.push([((m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12]) / w * 0.5 + 0.5) * innerWidth, (0.5 - (m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13]) / w * 0.5) * innerHeight]); }
     return out;
   }
-  function render(P, time, spr, rays) {
+  function render(P, time, spr, rays, selected) {
     sprites = spr || []; beams = rays || [];
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); resize();
     const view = mul(mul(rotX(-P.pitch), rotY(P.yaw)), trans(-P.x, -P.eye, -P.z)), proj = persp(fov, asp, 8, 8000);
-    setLights(P); gl.colorMask(true, true, true, true); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    setLights(P, time, selected); gl.colorMask(true, true, true, true); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     if (holeM) gl.colorMask(true, true, true, false); // nothing but the video window may change the canvas's transparency
     lastVP = mul(proj, view);
     drawScene(view, proj, [P.x, P.eye, P.z], P.yaw, time, true);
@@ -615,7 +650,7 @@ export function buildRoom(canvas, GAMES, PRIZES, handlers, SOON = [], opts = {})
     const sc = ident(); sc[0] = sc[5] = sc[10] = 1 / XRU;
     const rig = mul(sc, mul(rotY(P.yaw), trans(-P.x, -xrBase(P), -P.z)));
     const hp = xrPoint(pose.transform.position, P), hd = xrDir(pose.transform.matrix, P), head = { x: hp[0], y: hp[1], z: hp[2], yaw: Math.atan2(hd[0], -hd[2]), dir: hd };
-    setLights({ x: head.x, z: head.z });
+    setLights({ x: head.x, z: head.z }, time, null);
     for (const v of pose.views) {
       const vp = layer.getViewport(v); if (!vp || !vp.width) continue;
       gl.viewport(vp.x, vp.y, vp.width, vp.height);

@@ -42,12 +42,14 @@ export const GAMES = [
     play: 'games/tiny-prompters/', trailer: '',
     art: 'assets/tiny-prompters-cover.jpg',
     shots: ['assets/tiny-prompters-cover.jpg', 'assets/tiny-prompters-play.jpg'] },
+  { hallSlot: 1, model: 'hoops', fit: 'h', id: 'bslam', title: 'Basketball Slam', color: '#ffd23e', song: 'Slam', file: 'assets/audio/slam.mp3', art: 'assets/slam-cover.jpg',
+    genre: 'Sports', play: 'games/basketball-slam/', trailer: '', shots: ['assets/slam-cover.jpg'],
+    blurb: 'Shoot for 30 seconds. Tap or press Space in the green zone. Beat your best or pass the device for a two-player showdown.' },
 ];
 
 // Coming-soon games in the hallway. "file" = the song that plays when a player walks up
 // (an MP3 address); "art" = the song artwork used as the cover for now.
 export const SOON = [
-  { hallSlot: 1, model: 'hoops', fit: 'h', id: 'bslam', title: 'Basketball Slam', color: '#ffd23e', song: 'Slam', file: 'assets/audio/slam.mp3', art: 'assets/slam-cover.jpg' },
   // Machines that are 3D models (assets/models/<model>.glb). hallSlot 0-5 = back room side walls, 6-7 = either side of the vault;
   // floor: true = a free spot on the main floor's back wall. fit: 'h' sizes the model by height instead of width.
   { hallSlot: 4, model: 'punch', fit: 'h', id: 'punch', title: 'Knockout Punch', color: '#ff2a3c', song: '', file: '', art: '' },

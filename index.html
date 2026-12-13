@@ -54,7 +54,9 @@
 <div id="panel" hidden><div class="box"><button class="x" aria-label="Close">✕</button><div id="pbody"></div></div></div>
 
 <div id="gf" hidden>
-  <div class="gfbar"><b></b><a target="_blank" rel="noopener">OPEN IN NEW TAB</a><button>✕ EXIT GAME</button></div>
+  <div class="gfbar"><b></b><a target="_blank" rel="noopener">OPEN IN NEW TAB</a><button id="exitGame">✕ EXIT GAME</button><button id="expandGame" aria-label="Expand game">⛶</button></div>
+  <button id="restoreBar" hidden aria-label="Show game menu">☰</button>
+  <div id="launchScreen" hidden><span role="status"></span><button class="btn" id="cancelGame">CANCEL</button></div>
   <iframe title="Arcade game" allow="autoplay; fullscreen; gamepad"></iframe>
 </div>
 
