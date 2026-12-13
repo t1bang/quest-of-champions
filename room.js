@@ -3,7 +3,7 @@
 import { makeProps } from './lobby-props.js?v=arcade-physics-1';
 import { customCabinets } from './cabs.js?v=arcade-physics-1';
 import { drawBoard } from './darts-rules.js';
-import { buildExtra, PLAN, BOOKS } from './rooms2.js?v=arcade-physics-1';
+import { buildExtra, PLAN, BOOKS } from './rooms2.js?v=encore-1';
 
 const VS = `attribute vec3 aP;attribute vec3 aN;attribute vec2 aU;uniform mat4 uVP;uniform mat4 uM;varying vec3 vP;varying vec3 vN;varying vec2 vU;
 void main(){vec4 w=uM*vec4(aP,1.);vP=w.xyz;vN=mat3(uM)*aN;vU=aU;gl_Position=uVP*w;}`;
@@ -161,7 +161,7 @@ export function buildRoom(canvas, GAMES, PRIZES, handlers, MACHINES = [], opts =
   const PARTS = [[[0, 0], [150, 0], [150, 205], [0, 205]], [[0, 205], [150, 205], [205, 225], [205, 238], [125, 262], [0, 262]], [[0, 262], [125, 262], [95, 400], [0, 400]], [[0, 400], [95, 400], [150, 405], [150, 470], [20, 470], [0, 445]]];
   const coinT = imgTex('assets/cabs/versus-coin.jpg', 256, 256);
   // A machine that is a 3D model (config.js `model`): a plain stand-in box until assets/models/<model>.glb loads. [width, height, depth]
-  const MCAB = { slamcab: [212, 470, 251], hoops: [201, 420, 350], punch: [147, 400, 235], whack: [240, 307, 239], cockpit: [290, 290, 275], moto: [170, 326, 333], roller: [150, 240, 334] };
+  const MCAB = { hoops: [201, 420, 350], punch: [147, 400, 235], whack: [240, 307, 239], cockpit: [290, 290, 275], moto: [170, 326, 333], roller: [150, 240, 334] };
   function modelCab(g, T, soon) {
     const [w, h, d] = MCAB[g.model] || [220, 380, 220];
     box(fb(g.model, '#16161c', 0, 0.5), T, -w / 2, w / 2, 0, h, 0, d); box(fb(g.model, g.color, 1, 0), T, -w / 2 + 12, w / 2 - 12, h * 0.55, h * 0.9, d, d + 3);
@@ -234,7 +234,6 @@ export function buildRoom(canvas, GAMES, PRIZES, handlers, MACHINES = [], opts =
   }
   // Back room slots: 0-5 on the side walls (three a side, front to back), 6 and 7 on the end wall either side of the vault.
   const hallPosition = i => i > 5 ? { x: i % 2 ? 520 : -520, z: CZ + 2, th: 0 } : { x: i % 2 ? CW - 2 : 2 - CW, z: -HD - [350, 800, 1250][i >> 1], th: i % 2 ? -Math.PI / 2 : Math.PI / 2 };
-  const ISLAND = { x: -200, z: -2305, th: 0 };   // free-standing, beside the Shoot'em hoop in the middle of the game room
   // Cabinet slots: six on the back wall (filled from the centre out), then eight in the East Wing.
   // `style` in config.js swaps the upright cabinet for a custom shape from cabs.js.
   // A game with `room: 'east'` in config.js goes straight to the wing; `hallSlot` still pins one to the hallway.
@@ -248,7 +247,7 @@ export function buildRoom(canvas, GAMES, PRIZES, handlers, MACHINES = [], opts =
   };
   const place = g => g.hallSlot != null ? hallPosition(g.hallSlot) : (g.room !== 'east' && (g.backRight ? BACK.pop() : BACK.shift())) || takeWing(g) || hallPosition(0);
   GAMES.forEach(g => cabinet(g, place(g)));
-  MACHINES.forEach((g, i) => cabinet(g, g.spot === 'island' ? ISLAND : g.room === 'east' ? place(g) : (g.floor && BACK.shift()) || hallPosition(g.hallSlot ?? i), !g.physics));
+  MACHINES.forEach((g, i) => cabinet(g, g.room === 'east' ? place(g) : (g.floor && BACK.shift()) || hallPosition(g.hallSlot ?? i), !g.physics));
   // hallway banner + vault door
   { const B = { x: 0, z: -HD, th: 0 }, bn = neon('BLANKMAN  ←  NOW PLAYING', '#ffcf24', 1024, 128);
     quad(bn, B, [-DW, 545, 2], [DW, 545, 2], [DW, 470, 2], [-DW, 470, 2]); glow('#ff4fd8', B, 0, 508, 8, 420, 170);
@@ -458,13 +457,12 @@ export function buildRoom(canvas, GAMES, PRIZES, handlers, MACHINES = [], opts =
     const VI = '#b06cff';
     quad(floorM, O, [HW, 0, WZ0], [WX, 0, WZ0], [WX, 0, WZ1], [HW, 0, WZ1], [0, 0, (WX - HW) / 200, (WZ1 - WZ0) / 200]);
     quad(ceilM, O, [HW, CH, WZ1], [WX, CH, WZ1], [WX, CH, WZ0], [HW, CH, WZ0], [0, 0, (WX - HW) / 400, (WZ1 - WZ0) / 400]);
-    wall(HW, WZ0, WX, WZ0); wall(WX, WZ0, WX, WZ1); wall(WX, WZ1, HW, WZ1);
+    wall(HW, WZ0, WX, WZ0); wallG(wallM, WX, WZ0, WX, WZ1, [[WZ,155]]); wall(WX, WZ1, HW, WZ1);
     const D3 = { x: HW, z: WZ, th: -Math.PI / 2 }; quad(neon('EAST WING  →', VI, 1024, 128), D3, [-WD, 520, 3], [WD, 520, 3], [WD, 442, 3], [-WD, 442, 3]); glow(VI, D3, 0, 480, 10, 560, 190);
     const E = { x: WX - 2, z: WZ, th: -Math.PI / 2 };
-    quad(neon('EAST WING', VI, 1024, 128), E, [-330, 530, 4], [330, 530, 4], [330, 440, 4], [-330, 440, 4]); glow(VI, E, 0, 484, 10, 860, 230);
-    box(solid('#220709', 0, 0.5), E, -230, 230, 90, 410, 0, 16, { front: panel(460, 320, VI, (x, W) => { emoji(x, '🕹️', W / 2, 120, 120); text(x, 'PRIZE CLAW', W / 2, 262, `66px ${BIG}`, VI); text(x, 'PLAY NOW', W / 2, 336, `66px ${BIG}`, '#ffc93a'); text(x, 'COLLECT ALL 8 PLUSH TOYS', W / 2, 430, `14px ${PIX}`, '#fff'); }) });
+    quad(neon('BANG STUDIOS', VI, 1024, 128), E, [-330, 530, 4], [330, 530, 4], [330, 440, 4], [-330, 440, 4]); glow(VI, E, 0, 484, 10, 860, 230);
+    for(const x of [-155,155])box(solid(VI,.95,0),E,x-4,x+4,0,DH,0,5);
     light(E, [0, 300, 300], VI, 1); light(O, [(HW + WX) / 2, 500, WZ], '#ffffff', 0.6); light(O, [HW + 250, 420, WZ], VI, 0.5);
-    add('eastwing', 'EAST WING • PRIZE CLAW', E, 660, 16, 530, handlers.eastwing);
     // a marked floor pad wherever a wing slot is still free
     const padE = solid(VI, 1, 0), padF = solid('#220a0a', 0, 0.6), openM = neon('OPEN SLOT', VI);
     for (const T of WING) {
@@ -689,6 +687,9 @@ export function buildRoom(canvas, GAMES, PRIZES, handlers, MACHINES = [], opts =
   function pickRay(o, d) {
     let best = null, bt = 1e9;
     for (const s of Object.values(stations)) for (const hit of s.parts || (s.returnBox ? [s, s.returnBox] : [s])) {
+      if (['studio','steps','encore','laser'].includes(s.room2)) {
+        const r=PLAN.rooms[s.room2];if(o[0]<r.x0||o[0]>r.x1||o[2]<r.z0||o[2]>r.z1)continue;
+      }
       if (hit.tap && !hit.inside(o[0],o[2])) continue;
       let t0 = 0, t1 = 1e9;
       for (let i = 0; i < 3; i++) { const inv = 1 / (d[i] || 1e-9); let a = (hit.min[i] - o[i]) * inv, b = (hit.max[i] - o[i]) * inv; if (a > b) [a, b] = [b, a]; t0 = Math.max(t0, a); t1 = Math.min(t1, b); }

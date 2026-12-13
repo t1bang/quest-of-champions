@@ -17,6 +17,22 @@ export const WEAR = [
   { id: 'shorts-grey', name: 'Grey Shorts', slot: 'pants', cost: 0, icon: '🩳', c: '#8a8f9c' },
   { id: 'kicks', name: 'White Sneakers', slot: 'shoes', cost: 0, icon: '👟', c: '#ffffff' },
   { id: 'kicks-black', name: 'Black Sneakers', slot: 'shoes', cost: 0, icon: '👟', c: '#16161c' },
+  // Studio collection. The first eight basics above retain their legacy avatar indices.
+  ...[
+    ['mix','Monitor Pros','hat',0,'#272641','#3cf9ff'],
+    ['rose','Cherry Cans','hat',35,'#b51c46','#ffe3a1'],
+    ['vinyl','Wax Works Tee','shirt',0,'#147e78','#ffdc7b'],
+    ['varsity','Home Team 01','shirt',45,'#a11237','#fff1d1'],
+    ['tempo','Equalizer Tee','shirt',25,'#281867','#43ffbf'],
+    ['pit','Pit Crew Jacket','shirt',50,'#1551ab','#ffcc34'],
+    ['nova','Nova Tour Tee','shirt',30,'#311750','#ff71c1'],
+    ['speed','Volt Track Pants','pants',20,'#171738','#34fac1'],
+    ['indigo','Indigo Ripstop','pants',25,'#413178','#ff8d69'],
+    ['mint','Fresh Air Highs','shoes',35,'#136677','#69ffca'],
+    ['peach','Sunset Highs','shoes',35,'#bc2946','#ffcc68'],
+    ['ice','Ice Frames','eyes',25,'#252869','#4be7ff'],
+    ['plum','Plum Frames','eyes',25,'#580e56','#ff8ace'],
+  ].map(([design,name,slot,cost,c,accent]) => ({id:'studio-'+design,design,name,slot,cost,c,accent,icon:'🎧'})),
   // hats
   { id: 'beanie', name: 'Black Beanie', slot: 'hat', cost: 25, icon: '🧢' },
   { id: 'cap', name: 'Red Snapback', slot: 'hat', cost: 30, icon: '🧢' },
@@ -49,6 +65,8 @@ export const WEAR = [
 // MOVES: what an avatar can do in the lobby. Punch, kick, jump, combo and blast are free for everyone.
 // Special moves are bought once and then equipped (one at a time); upgrades make every move stronger or faster.
 export const MOVES = [
+  { id: 'move-pulse', name: 'Bass Drop', slot: 'move', cost: 40, icon: '♫', about: 'Send out two rings of light with a full-body clap. Cosmetic.' },
+  { id: 'move-starlight', name: 'Star Hop', slot: 'move', cost: 45, icon: '★', about: 'Jump through a rising spiral of stars. Cosmetic.' },
   { id: 'move-uppercut', name: 'Rising Uppercut', slot: 'move', cost: 60, icon: '⤴️', about: 'Launch up with a heavy fist' },
   { id: 'move-tornado', name: 'Tornado Kick', slot: 'move', cost: 80, icon: '🌪️', about: 'Spin and hit everything around you' },
   { id: 'move-dash', name: 'Flash Dash', slot: 'move', cost: 90, icon: '⚡', about: 'Blink forward and strike' },

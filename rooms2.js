@@ -2,6 +2,7 @@
 // laser tag, kid zone, daycare, and the parking lot outside. Also the free-standing machines in the big game room.
 // PLAN is plain data shared with app.js (walking, doors); buildExtra() draws the rooms with room.js's own tools.
 
+import { buildEncore } from './encore-rooms.js?v=encore-1';
 const room = (x0, x1, z0, z1, entry, anchor, label) => ({ x0, x1, z0, z1, entry, anchor, label });
 const popcornX = -1330;
 const seatRows = [-445, -335, -20, 83];
@@ -12,33 +13,41 @@ export const PLAN = {
     closet: room(-1900, -1200, 330, 830, { x: -1340, z: 480, yaw: -Math.PI / 2 }, { x: -1000, z: 480 }, 'THE CLOSET'),
     library: room(-3500, -2400, -700, 180, { x: -2540, z: -260, yaw: -Math.PI / 2 }, { x: -1000, z: -70 }, 'THE LIBRARY'),
     chamber: room(-3500, -2600, 420, 1300, { x: -2950, z: 560, yaw: Math.PI }, { x: -1000, z: -70 }, ''),
-    laser: room(-3300, -1500, -3150, -1350, { x: -1640, z: -2700, yaw: -Math.PI / 2 }, { x: -1150, z: -2700 }, 'LASER TAG'),
+    studio: room(2800,4500,-900,700,{x:3000,z:-100,yaw:Math.PI/2},{x:2500,z:-100},'BANG STUDIOS'),
+    encore: room(2800,4500,700,2010,{x:3620,z:900,yaw:Math.PI},{x:2500,z:-100},'ENCORE LOUNGE'),
+    steps: room(2800,4500,-2220,-900,{x:3620,z:-1100,yaw:0},{x:2500,z:-100},'NEON STEPS'),
+    laser: room(-4100, -1500, -3150, -1350, { x: -1640, z: -2700, yaw: -Math.PI / 2 }, { x: -1150, z: -2700 }, 'LASER TAG'),
     kids: room(1500, 2700, -3150, -2250, { x: 1640, z: -2700, yaw: Math.PI / 2 }, { x: 1150, z: -2700 }, 'KID ZONE'),
     daycare: room(1500, 2700, -2130, -1230, { x: 2300, z: -1990, yaw: Math.PI }, { x: 1150, z: -2700 }, 'DAYCARE'),
     outside: room(-200, 2600, -4700, -3200, { x: 1000, z: -3340, yaw: 0 }, { x: 1000, z: -2750 }, 'OUTSIDE'),
   },
   // doorways you walk through: [x0, z0, x1, z1, lock]
-  lanes: [[-1320, -170, -1080, 30], [-1320, 420, -1080, 540], [-2520, -330, -2280, -190], [-3010, 60, -2890, 540, 'secret'],
+  lanes: [[2660,-215,2940,15],[3500,-1030,3740,-770],[3500,570,3740,830],[-1320, -170, -1080, 30], [-1320, 420, -1080, 540], [-2520, -330, -2280, -190], [-3010, 60, -2890, 540, 'secret'],
     [-1620, -2780, -1220, -2620], [1220, -2780, 1620, -2620], [2230, -2370, 2370, -2010], [900, -3320, 1100, -2790]],
   // things you walk round: [x0, z0, x1, z1]
   solids: [
+    [2930,-900,3320,-695],[4000,-900,4370,-710],[4310,-315,4500,115],
+    [2910,532,3350,700],[3990,494,4360,700],
+    [2800,1130,3000,1630],[4300,1130,4500,1630],[3390,1810,3850,2010],
+    [3320,-2220,3920,-2020],
     ...seatRows.flatMap(z => [[-2250, z, -1920, z + 70], [-1780, z, -1450, z + 70]]),                 // theater seats
     [-3170, -455, -2740, -375], [-3170, -120, -2740, -40], [-2640, 20, -2480, 110], [-2640, -605, -2480, -515], // shelves and reading tables
     [-1620, 540, -1480, 620], [popcornX-74, 98, popcornX+74, 179], // ottoman and concession case
     [-3090, 815, -3010, 905],                                                                                      // the altar
     [-2000, -1900, -1940, -1500], [-2500, -2300, -2100, -2240], [-2900, -1900, -2840, -1560], [-2600, -2900, -2540, -2560], [-2300, -2760, -1960, -2700],
     [-3080, -2560, -2760, -2500], [-2460, -1700, -2400, -1560], [-2100, -2500, -2040, -2380], [-2760, -2260, -2700, -2040], [-1900, -3020, -1840, -2900], // laser course
+    [-3640,-2890,-3570,-2550],[-3910,-2130,-3630,-2070],[-3300,-1910,-3240,-1540],[-3380,-2390,-3180,-2320],
     [2180, -3080, 2620, -2700], [1620, -3090, 1900, -2960], [1750, -2500, 1950, -2360],                              // ball pit, slide, little table
     [1600, -1420, 1960, -1300], [2200, -1500, 2420, -1340], [2460, -2060, 2620, -1840],                              // cribs, toy shelf, desk
     ...[200, 520, 1500, 1820, 2140].map(x => [x - 105, -4560, x + 105, -4120]), [380, -3560, 620, -3460],           // parked cars, a bench
   ],
   secret: { x: -2950, z: 180 },
   seals: [[-3280, 620], [-2820, 620], [-3050, 1130]], altar: [-3050, 860],
-  hallSolids: [[-330, -2310, 300, -1810], [330, -2120, 470, -1980]],                                                  // the two free-standing machines, the ball rack
+  hallSolids: [[30, -2310, 300, -1810], [330, -2120, 470, -1980]],                                                  // the hoop, the ball rack
   rack: { x: 400, z: -2050 }, hoop: { x: 150, y: 269, z: -2198, r: 46 }, hall: { x0: -1480, x1: 1480, z0: -3180, z1: -1120 },
   mirrorX: -1900,
   keys: [0, 1, 2, 3, 4, 5, 6, 7].map(k => ({ x: 1740 + k * 62, z: -2700 })),                                           // floor piano
-  targets: [[-1960, 230, -1700], [-2300, 150, -2244], [-2836, 250, -1730], [-2536, 200, -2730], [-2130, 120, -2704], [-2920, 230, -2504], [-3290, 300, -2250], [-2400, 320, -3140], [-2704, 170, -2150], [-1836, 210, -2960]],
+  targets: [[-1960, 230, -1700], [-2300, 150, -2244], [-2836, 250, -1730], [-2536, 200, -2730], [-2130, 120, -2704], [-2920, 230, -2504], [-4080,245,-1650],[-3570,305,-2660],[-3330,295,-2385],[-3900,210,-3130],[-3470,150,-1360],[-4080,185,-2250], [-2400, 320, -3140], [-2704, 170, -2150], [-1836, 210, -2960]],
 };
 
 // The library's books. `mark` is the sign on the cover; pages are plain text. The last one has no title.
@@ -79,6 +88,7 @@ export function buildExtra(k) {
   const stat = (id, label, x, z, th, w, lo, hi, open, extra) => { stations[id] = Object.assign({ id, label, x, z, w, depth: 0, T: { x, z, th }, open, min: lo, max: hi, x2: !!(extra && extra.room2) }, extra || {}); };
   const tagRoom = (name, ids) => ids.forEach(id => { if (stations[id]) { stations[id].x2 = true; stations[id].room2 = name; } });
 
+  buildEncore({...k,R,flat,stat,sign,shell,N,S,W,E,O});
   // ================= THE THEATER (through the wall where the big screen used to hang) =================
   {
     const r = R.theater, carpet = flat(256, 256, (x, w) => { x.fillStyle = '#2a0710'; x.fillRect(0, 0, w, w); for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { x.fillStyle = (i + j) % 2 ? '#3a0a16' : '#310812'; x.beginPath(); x.arc(i * 32 + 16, j * 32 + 16, 9, 0, 7); x.fill(); } x.fillStyle = '#ffc93a'; for (let i = 0; i < 4; i++) x.fillRect(i * 64 + 30, i * 64 + 30, 4, 4); }, { repeat: true, spec: 0.05 });
@@ -224,6 +234,15 @@ export function buildExtra(k) {
     // the course: walls of cover with lit edges (the same boxes app.js keeps you from walking through)
     const cover = PLAN.solids.filter(s => s[0] >= r.x0 && s[2] <= r.x1 && s[1] >= r.z0 && s[3] <= r.z1);
     cover.forEach(([x0, z0, x1, z1], i) => { const h = 150 + (i * 53 % 4) * 45, c = i % 2 ? CY : MG; box(solid('#0c1020', 0.05, 0.6), O, x0, x1, 0, h, z0, z1); box(solid(c, 1, 0), O, x0 - 2, x1 + 2, h, h + 6, z0 - 2, z1 + 2); box(solid(c, 1, 0), O, x0 - 2, x1 + 2, 0, 5, z0 - 2, z1 + 2); });
+    // Fluorescent ceiling lanes and wall pylons in the relay end.
+    sign('SECTOR 03', MG, W(-4096,-2520),220,432);
+    sign('RUSH', CY, S(-3440,-1354),148,434,512);
+    for(const z of [-2990,-2580,-2260,-1940,-1530]) {
+      const m=solid(z%3?CY:MG,.84,0);
+      box(m,O,-4098,-4088,1,475,z-6,z+6);
+      box(m,O,-4098,-1520,476,484,z-6,z+6);
+    }
+    light(O,[-3700,385,-2360],MG,.8);
     // two bases
     for (const [bx, bz, c] of [[-1760, -1560, MG], [-3040, -2920, CY]]) { box(solid(c, 1, 0), O, bx - 110, bx + 110, 0, 4, bz - 110, bz + 110); box(solid('#0c1020', 0, 0.6), O, bx - 100, bx + 100, 4, 6, bz - 100, bz + 100); light(O, [bx, 260, bz], c, 0.9); }
     // targets: a dull disc always, a bright one for the target that is live
@@ -234,8 +253,8 @@ export function buildExtra(k) {
     light(O, [-2400, 480, -2250], '#3a4cff', 0.45); light(O, [-2900, 300, -1700], MG, 0.6); light(O, [-1900, 300, -2800], CY, 0.6);
     // the desk by the door, signs on both sides of the doorway
     const DK = S(-1700, -2520); box(solid('#0c1020', 0.1, 0.7), DK, -110, 110, 0, 110, 0, 60); box(solid(CY, 1, 0), DK, -112, 112, 110, 116, -2, 62);
-    quad(flat(512, 256, (x, w, h) => { x.fillStyle = '#05060c'; x.fillRect(0, 0, w, h); fitText(x, 'LASER TAG', w / 2, 70, 80, w - 30, CY, MG); fitText(x, 'HIT THE LIT TARGETS', w / 2, 150, 34, w - 40, '#fff'); fitText(x, 'TAG PLAYERS FOR BONUS', w / 2, 205, 28, w - 40, '#ffc93a'); }, { emis: 0.9, spec: 0 }), DK, [-100, 250, 30], [100, 250, 30], [100, 150, 30], [-100, 150, 30]);
-    stat('lasertag', 'START LASER TAG', -1700, -2600, Math.PI, 220, [-1810, 0, -2580], [-1590, 260, -2520], () => handlers.x2('laser'), { room2: 'laser' });
+    quad(flat(512, 256, (x, w, h) => { x.fillStyle = '#05060c'; x.fillRect(0, 0, w, h); fitText(x, 'LASER TAG', w / 2, 70, 80, w - 30, CY, MG); fitText(x, 'HIT THE LIT TARGETS', w / 2, 150, 34, w - 40, '#fff'); fitText(x, '3 WAVES  /  CHAIN HITS', w / 2, 205, 28, w - 40, '#ffc93a'); }, { emis: 0.9, spec: 0 }), DK, [-100, 250, 30], [100, 250, 30], [100, 150, 30], [-100, 150, 30]);
+    stat('lasertag', 'START LASER TAG', -1700, -2600, Math.PI, 220, [-1810, 0, -2580], [-1590, 260, -2520], () => handlers.x2('laser'), { room2: 'laser',approach:{x:-1700,z:-2820,yaw:Math.PI,pitch:-.05} });
     sign('←  LASER TAG', CY, W(2 - DIMS.BW, -2700), 130, 440, 512); box(solid('#12121c', 0, 0.5), W(2 - DIMS.BW, -2700), -130, 130, DH, DH + 40, -6, 2);
   }
 
