@@ -3,6 +3,8 @@
 // PLAN is plain data shared with app.js (walking, doors); buildExtra() draws the rooms with room.js's own tools.
 
 const room = (x0, x1, z0, z1, entry, anchor, label) => ({ x0, x1, z0, z1, entry, anchor, label });
+const popcornX = -1330;
+const seatRows = [-445, -335, -20, 83];
 export const PLAN = {
   // entry = where you stand just inside (yaw: 0 faces north / -z), anchor = a spot in the older rooms to leave from
   rooms: {
@@ -20,8 +22,9 @@ export const PLAN = {
     [-1620, -2780, -1220, -2620], [1220, -2780, 1620, -2620], [2230, -2370, 2370, -2010], [900, -3320, 1100, -2790]],
   // things you walk round: [x0, z0, x1, z1]
   solids: [
-    ...[-380, -230, -80, 70].flatMap(z => [[-2250, z, -1920, z + 70], [-1780, z, -1450, z + 70]]),                 // theater seats
-    [-3210, -430, -2700, -350], [-3210, -130, -2700, -50], [-2640, 20, -2480, 110],                                // library shelves and a table
+    ...seatRows.flatMap(z => [[-2250, z, -1920, z + 70], [-1780, z, -1450, z + 70]]),                 // theater seats
+    [-3170, -455, -2740, -375], [-3170, -120, -2740, -40], [-2640, 20, -2480, 110], [-2640, -605, -2480, -515], // shelves and reading tables
+    [-1620, 540, -1480, 620], [popcornX-74, 98, popcornX+74, 179], // ottoman and concession case
     [-3090, 815, -3010, 905],                                                                                      // the altar
     [-2000, -1900, -1940, -1500], [-2500, -2300, -2100, -2240], [-2900, -1900, -2840, -1560], [-2600, -2900, -2540, -2560], [-2300, -2760, -1960, -2700],
     [-3080, -2560, -2760, -2500], [-2460, -1700, -2400, -1560], [-2100, -2500, -2040, -2380], [-2760, -2260, -2700, -2040], [-1900, -3020, -1840, -2900], // laser course
@@ -90,17 +93,20 @@ export function buildExtra(k) {
     else quad(flat(1024, 512, (x, w, h) => { x.fillStyle = '#05050a'; x.fillRect(0, 0, w, h); fitText(x, 'NOW SHOWING', w / 2, 170, 90, w - 80, '#ffc93a'); fitText(x, 'BIG BANG ARCADE', w / 2, 310, 120, w - 80, '#ffffff', '#ff2a3c'); }, { emis: 0.9, spec: 0 }), V, [-hw, y1, 10], [hw, y1, 10], [hw, y0, 10], [-hw, y0, 10]);
     for (const sx of [-hw - 60, hw + 60]) box(solid('#5a0d18', 0.15, 0.1), V, sx - 34, sx + 34, 0, CH - 20, 0, 26);              // curtains either side
     // rows of seats facing the screen, an aisle down the middle, aisle lights
-    const seatA = fb('seat', '#8a1420', 0.15, 0.3), seatB = fb('seat', '#5a0c14', 0.1, 0.3);
-    [-380, -230, -80, 70].forEach((z, row) => { for (const x0 of [-2250, -1780]) for (let s = 0; s < 5; s++) { const sx = x0 + 6 + s * 66, T = { x: sx + 27, z, th: Math.PI };
-      box(seatA, T, -27, 27, 0, 46 + row * 4, -60, -10); box(seatB, T, -27, 27, 46 + row * 4, 112 + row * 6, -70, -56); box(seatB, T, -31, -27, 0, 70, -60, -10); box(seatB, T, 27, 31, 0, 70, -60, -10); }
-      for (const ax of [-1905, -1795]) box(solid('#ffc93a', 1, 0), O, ax - 3, ax + 3, 0, 4, z + 20, z + 50); });
+    k.props.cinema(O, S(popcornX, r.z1 - 2), seatRows);
     for (const z of [-520, -260, 0]) for (const [T, c] of [[W(r.x0 + 2, z), '#ffb400'], [E(r.x1 - 2, z === -260 ? -430 : z), '#ffb400']]) { box(solid('#2a1a10', 0, 0.4), T, -10, 10, 300, 360, 0, 14); glow(c, T, 0, 340, 16, 150, 190); }
     light(O, [-1850, 420, -420], '#fff1d0', 0.5); light(O, [-1850, 300, 60], '#ffb400', 0.5); light(O, [-1330, 380, -70], '#ffffff', 0.4);
-    // popcorn stand by the door
-    const PC = S(-1420, r.z1 - 2); box(solid('#b0202c', 0.2, 0.5), PC, -70, 70, 0, 120, 0, 70); box(solid('#fff3d6', 0.6, 0.6), PC, -60, 60, 120, 230, 6, 64);
-    quad(flat(256, 128, (x, w, h) => { x.fillStyle = '#b0202c'; x.fillRect(0, 0, w, h); fitText(x, 'POPCORN', w / 2, h / 2, 60, w - 20, '#ffc93a'); }, { emis: 0.8 }), PC, [-70, 280, 34], [70, 280, 34], [70, 232, 34], [-70, 232, 34]);
     stat('theater', 'WATCH THE BIG SCREEN', -1850, -150, Math.PI, 300, [-1900, 0, -160], [-1800, 120, -80], () => handlers.sit('theater'), { seat: [-1850, 0, -150], room2: 'theater' });
-    stat('popcorn', 'GRAB SOME POPCORN', -1420, r.z1 - 80, Math.PI, 160, [-1490, 0, r.z1 - 80], [-1350, 290, r.z1], () => handlers.x2('popcorn'), { room2: 'theater' });
+    // Mouse and headset rays can pick individual chairs without crowding
+    // the map or the nearest-station action prompt with forty entries.
+    const inside=(x,z)=>x>r.x0&&x<r.x1&&z>r.z0&&z<r.z1;
+    stations.theater.parts=[stations.theater];
+    for(const z of seatRows)for(const start of [-2250,-1780])for(let i=0;i<5;i++){
+      const x=start+33+i*66;
+      stations.theater.parts.push({id:'chair-'+x+'-'+z,label:'TAKE A SEAT',x,z,min:[x-32,5,z+6],max:[x+32,132,z+70],
+        inside,tap:()=>handlers.takeSeat(x,z+32)});
+    }
+    stat('popcorn', 'GRAB SOME POPCORN', popcornX, r.z1 - 80, Math.PI, 150, [popcornX-74, 0, r.z1 - 80], [popcornX+74, 290, r.z1], () => handlers.x2('popcorn'), { room2: 'theater', approach: { x: popcornX-25, z: -237, yaw: Math.PI-.07, pitch: -.38 } });
     // over the doorway on the main floor side
     const D = W(2 - DIMS.HW, -70); sign('←  THE THEATER', '#ffc93a', D, 150, 440); box(solid('#12121c', 0, 0.5), D, -150, 150, DH, DH + 40, -6, 2);
     quad(neon('LIBRARY  ←', '#35e06f', 512, 128), E(r.x1 - 2, -430), [-110, 470, 4], [110, 470, 4], [110, 420, 4], [-110, 420, 4]);
@@ -111,29 +117,28 @@ export function buildExtra(k) {
   {
     const r = R.closet, MX = PLAN.mirrorX, woodT = tex(256, 256, (x, w) => { x.fillStyle = '#4a3020'; x.fillRect(0, 0, w, w); for (let i = 0; i < 8; i++) { x.fillStyle = i % 2 ? '#553726' : '#42291a'; x.fillRect(i * 32, 0, 30, w); } }, true);
     const fm = mat(woodT, { spec: 0.3 }), wm = flat(256, 256, (x, w) => { x.fillStyle = '#ead9c8'; x.fillRect(0, 0, w, w); x.fillStyle = '#d9c4ae'; for (let i = 0; i < 8; i++) x.fillRect(i * 32, 0, 2, w); x.fillStyle = '#b08a5a'; x.fillRect(0, w - 30, w, 30); }, { repeat: true, spec: 0.1 });
-    const cm = solid('#f4ece2', 0.5, 0), gapsW = [[390, 90], [580, 90], [770, 50]];   // three mirrors along the west wall (the last is narrow)
+    const cm = solid('#f4ece2', 0.5, 0), gapsW = [[414, 74], [573, 74], [738, 74]];   // three mirrors along the west wall
     const glass = mat(tex(4, 4, x => { x.fillStyle = 'rgba(200,225,255,.13)'; x.fillRect(0, 0, 4, 4); }), { blend: true, emis: 0.7, spec: 1 });
+    const dress = k.props.wardrobe();
     const inside = () => {
       floor(fm, r); ceil(cm, r); wallG(wm, r.x0, r.z0, r.x1, r.z0); wallG(wm, r.x1, r.z1, r.x0, r.z1);
-      // hanging rails with clothes along the north and south walls, shoe shelves under them
-      const cols = ['#ff2a3c', '#3ea8ff', '#ffc93a', '#35e06f', '#b06cff', '#ff7a1a', '#ffffff', '#16161c', '#ff4fd8', '#31d7ff'];
-      for (const [T, n] of [[N(-1560, r.z0 + 2), 11], [S(-1560, r.z1 - 2), 9]]) {
-        box(solid('#c8ccd8', 0.2, 1), T, -310, 310, 300, 306, 44, 50);
-        for (let i = 0; i < n; i++) { const hx = -280 + i * (560 / (n - 1)), c = cols[(i * 3 + n) % cols.length]; box(solid(c, 0.25, 0.2), T, hx - 22, hx + 22, 150 + (i % 3) * 22, 296, 36, 58); box(solid('#3a2416', 0, 0.3), T, hx - 2, hx + 2, 296, 304, 44, 50); }
-        box(solid('#6a4a30', 0, 0.3), T, -310, 310, 0, 14, 0, 70); box(solid('#6a4a30', 0, 0.3), T, -310, 310, 60, 70, 0, 70);
-        for (let i = 0; i < 9; i++) box(solid(cols[(i * 7) % cols.length], 0.3, 0.5), T, -290 + i * 66, -250 + i * 66, 14, 34, 20, 60);
-      }
-      // an ottoman in the middle
-      box(solid('#7a1f2b', 0.15, 0.3), O, -1620, -1480, 0, 52, 540, 620);
+      dress(r, N, S, O);
     };
     inside(); wallG(wm, r.x0, r.z1, r.x0, r.z0, gapsW, CH);
     // the west wall: mirrors are openings on to a second copy of the room built the other way round
     for (const [c, hw] of gapsW) { const T = W(MX + 1, c); for (const [a, b, y0, y1] of [[-hw - 8, -hw, 0, DH + 8], [hw, hw + 8, 0, DH + 8], [-hw - 8, hw + 8, DH, DH + 8], [-hw - 8, hw + 8, 0, 10]]) box(solid('#ffc93a', 0.5, 1), T, a, b, y0, y1, -3, 5);
       quad(glass, T, [-hw, DH, 1], [hw, DH, 1], [hw, 10, 1], [-hw, 10, 1]); }
-    setMirror(MX); inside(); wallG(wm, r.x1, r.z0, r.x1, r.z1, [[480, 110]]); setMirror(null);     // the copy also needs the east wall you came through
-    light(O, [-1550, 480, 580], '#fff6e6', 0.9); light(O, [-1800, 300, 480], '#ffffff', 0.5);
+    setMirror(MX); inside(); wallG(wm, r.x1 - 9, r.z0, r.x1 - 9, r.z1, [[480, 110]]);
+    // A recessed door in the reflected room keeps the neighboring hidden chamber out of the mirror.
+    box(solid('#44131c',.32,.1),E(r.x1-4,480),-110,110,0,DH,0,4); setMirror(null);     // the copy also needs the east wall you came through
+    light(O, [-1550, 480, 580], '#fff6e6', 0.58); light(O, [-1800, 300, 480], '#ffffff', 0.26);
     const C = E(r.x1 - 2, 690); box(solid('#0e1a2c', 0, 0.5), C, -100, 100, 0, 400, 0, 30, { front: k.panel(200, 400, '#3ea8ff', (x, Wd) => { emoji(x, '👕', Wd / 2, 190, 150); text(x, 'MY CLOSET', Wd / 2, 380, `58px ${BIG}`, '#3ea8ff'); text(x, 'CHANGE YOUR LOOK', Wd / 2, 450, `15px ${PIX}`, '#fff'); }) });
     glow('#3ea8ff', C, 0, 220, 50, 360, 480); add('closet', 'OPEN MY CLOSET', C, 200, 40, 400, handlers.closet); tagRoom('closet', ['closet']);
+    stations.closet.parts=[stations.closet,...[r.z0,r.z1-82].map(z=>({
+      id:'rack-'+z,label:'OPEN MY CLOSET',x:-1560,z,min:[-1870,0,z],max:[-1250,349,z+82],tap:handlers.closet,
+      inside:(x,z)=>x>r.x0&&x<r.x1&&z>r.z0&&z<r.z1
+    }))];
+    stations.closet.approach = {x:-1360, z:555, yaw:-1.35, pitch:-.21};
     const D = W(2 - DIMS.HW, 480); sign('←  CLOSET + MIRRORS', '#3ea8ff', D, 110, 430, 512); box(solid('#12121c', 0, 0.5), D, -110, 110, DH, DH + 36, -6, 2);
   }
 
@@ -144,24 +149,49 @@ export function buildExtra(k) {
     const floorW = flat(256, 256, (x, w) => { x.fillStyle = '#3b2617'; x.fillRect(0, 0, w, w); for (let i = 0; i < 8; i++) for (let j = 0; j < 4; j++) { x.fillStyle = (i + j) % 2 ? '#4a301c' : '#402918'; x.fillRect(i * 32 + 1, j * 64 + (i % 2) * 32 - 32, 30, 62); x.fillRect(i * 32 + 1, j * 64 + (i % 2) * 32 + 224, 30, 62); } }, { repeat: true, spec: 0.35, floor: true });
     const panelW = flat(256, 256, (x, w) => { x.fillStyle = '#20301f'; x.fillRect(0, 0, w, w); x.fillStyle = '#2b1a0f'; x.fillRect(0, w * .55, w, w * .45); x.fillStyle = '#3d2716'; for (let i = 0; i < 4; i++) x.fillRect(i * 64 + 6, w * .6, 52, w * .34); x.fillStyle = '#ffc93a'; x.fillRect(0, w * .55 - 4, w, 4); }, { repeat: true, spec: 0.1 });
     shell(r, panelW, floorW, solid('#191310', 0.25, 0), { n: true, w: true, s: [[PLAN.secret.x, 62]] });
-    const spines = seed => flat(512, 256, (x, w, h) => { x.fillStyle = '#1c120a'; x.fillRect(0, 0, w, h); const cs = ['#7a1f2b', '#1b3fa8', '#12703a', '#8a5a1e', '#4a2a6a', '#b0202c', '#205a66', '#c9a24a', '#2e2e3a']; for (let row = 0; row < 4; row++) { let bx = 6, n = seed + row * 7; while (bx < w - 10) { const bw = 10 + (n * 13 % 14), bh = 44 + (n * 7 % 14); x.fillStyle = cs[n % cs.length]; x.fillRect(bx, row * 64 + 60 - bh, bw, bh); x.fillStyle = 'rgba(255,220,150,.5)'; x.fillRect(bx + 2, row * 64 + 60 - bh + 8, bw - 4, 3); bx += bw + 2; n++; } x.fillStyle = '#5a3a20'; x.fillRect(0, row * 64 + 60, w, 4); } }, { spec: 0.15, emis: 0.12 });
-    const shelf = (T, hw, h = 420, d = 50, seed = 1, name) => { const wood = name ? fb(name, '#2b1a0f', 0, 0.3) : solid('#2b1a0f', 0, 0.3), sp = spines(seed); if (name) sp.fb = name; box(wood, T, -hw, hw, 0, h, 0, d, { front: sp }); box(wood, T, -hw - 6, hw + 6, h, h + 12, 0, d + 6); };
+    const shelf = k.props.library();
     // shelves round the walls and two free-standing rows; a rolling ladder, reading tables with green lamps
     shelf(N(-3180, r.z0 + 2), 300, 420, 50, 1); shelf(N(-2680, r.z0 + 2), 180, 420, 50, 5);
     shelf(W(r.x0 + 2, -480), 200, 420, 50, 9); shelf(W(r.x0 + 2, -50), 200, 420, 50, 13);
     shelf(S(-3310, r.z1 - 2), 170, 420, 50, 17); shelf(S(-2620, r.z1 - 2), 190, 420, 50, 21);
     shelf(S(PLAN.secret.x, r.z1 - 2), 66, 420, 50, 25, 'secretshelf');                                               // this one is not like the others
-    for (const z of [-430, -130]) { shelf(S(-2955, z + 80), 255, 300, 40, z + 600); shelf(N(-2955, z), 255, 300, 40, z + 700); }
+    for (const z of [-455,-120]) {
+      // Both shelves start at the central divider and face out towards readers.
+      shelf(N(-2955,z+40),215,162,40,z+600);
+      shelf(S(-2955,z+40),215,162,40,z+701);
+    }
+    for(let y=22;y<425;y+=39) box(solid('#a06a36',.23,.3),N(-3320,r.z0+60),-20,20,y,y+5,0,6);
+    const runner=flat(256,512,(c,w,h)=>{
+      c.fillStyle='#13453b';c.fillRect(0,0,w,h);
+      c.strokeStyle='#c69b55';c.lineWidth=3;
+      for(const gap of [5,14])c.strokeRect(gap,gap,w-2*gap,h-2*gap);
+      for(let y=48;y<h;y+=82)for(let x=43;x<w-20;x+=56){
+        c.save();c.translate(x,y);c.rotate(Math.PI/4);c.strokeRect(-9,-9,18,18);c.restore();
+      }
+    },{emis:.32});
+    quad(runner,O,[-3390,1,-350],[-3390,1,-140],[-2490,1,-140],[-2490,1,-350]);
+    for(const x of [-3200,-2700]) for(const z of [-415,-80]){
+      box(solid('#ad814a',.25,.6),O,x-2,x+2,418,560,z-2,z+2);
+      box(solid('#164533',.36,.3),O,x-63,x+63,399,422,z-27,z+27);
+      box(solid('#ffe7a3',.95,0),O,x-62,x+62,393,400,z-26,z+26);
+      glow('#ffc15b',N(x,z),0,400,0,192,113);
+    }
     for (const lx of [-3340, -3300]) box(solid('#6a4a30', 0, 0.4), N(lx, r.z0 + 60), -4, 4, 0, 430, 0, 6);
     const table = (cx, cz) => { box(solid('#4a2a14', 0.05, 0.5), O, cx - 80, cx + 80, 78, 88, cz - 45, cz + 45); for (const [a, b] of [[-70, -35], [70, -35], [-70, 35], [70, 35]]) box(solid('#2b1a0f', 0, 0.3), O, cx + a - 5, cx + a + 5, 0, 78, cz + b - 5, cz + b + 5); box(solid('#12703a', 0.9, 0.5), O, cx - 14, cx + 14, 118, 132, cz - 8, cz + 8); box(solid('#c9a24a', 0.2, 1), O, cx - 2, cx + 2, 88, 118, cz - 2, cz + 2); light(O, [cx, 150, cz], '#bfffd0', 0.45); };
     table(-2560, 65); table(-2560, -560);
     // the books you can read: each on a brass stand with a small lamp
-    const BOOKS = k.BOOKS, stand = (id, i, x, z, th) => { const T = { x, z, th }, b = BOOKS[i]; box(solid('#c9a24a', 0.2, 1), T, -4, 4, 0, 118, 0, 8); box(solid('#2b1a0f', 0, 0.3), T, -34, 34, 118, 124, -12, 26);
-      quad(flat(128, 128, (c, w) => { c.fillStyle = b.c; c.fillRect(0, 0, w, w); c.strokeStyle = '#ffc93a'; c.lineWidth = 6; c.strokeRect(8, 8, w - 16, w - 16); text(c, b.mark, w / 2, w / 2 + 4, `64px ${BIG}`, '#ffc93a'); }, { emis: 0.55, spec: 0.3 }), T, [-28, 150, -10], [28, 150, -10], [28, 126, 24], [-28, 126, 24]);
+    const BOOKS = k.BOOKS, stand = (id, i, x, z, th) => { const T = { x, z, th }, b = BOOKS[i];
+      box(solid('#361e14',.26,.15),T,-24,24,0,6,-19,22);
+      box(solid('#bc8d3c',.5,.6),T,-18,18,6,10,-15,18);
+      box(solid('#c9a24a', 0.2, 1), T, -4, 4, 0, 118, 0, 8); box(solid('#2b1a0f', 0, 0.3), T, -34, 34, 118, 124, -12, 26);
+      box(solid('#b67e30',.44,.35),T,-33,33,124,126,-11,25);
+      quad(solid('#f5d9a6',.6,.15),T,[-28,150,-10],[28,150,-10],[28,126,24],[-28,126,24]);
+      quad(solid('#f5d9a6',.6,.15),T,[-28,126,24],[28,126,24],[28,131,24],[-28,131,24]);
+      quad(flat(128, 128, (c, w) => { c.fillStyle = b.c; c.fillRect(0, 0, w, w); c.strokeStyle = '#ffc93a'; c.lineWidth = 6; c.strokeRect(8, 8, w - 16, w - 16); text(c, b.mark, w / 2, w / 2 + 4, `64px ${BIG}`, '#ffc93a'); }, { emis: 0.55, spec: 0.3 }), T, [-29, 155, -10], [29, 155, -10], [29, 131, 24], [-29, 131, 24]);
       glow(b.c, T, 0, 150, 30, 120, 120); add(id, b.odd ? 'A BOOK WITH NO TITLE' : 'READ: ' + b.title, T, 90, 40, 170, () => handlers.book(i)); tagRoom('library', [id]); stations[id].hidden = true; };
     stand('book0', 0, -3180, r.z0 + 70, 0); stand('book1', 1, r.x0 + 70, -260, Math.PI / 2); stand('book2', 2, -2600, r.z0 + 70, 0); stand('book3', 3, -2480, 95, Math.PI); stand('book4', 4, -3200, r.z1 - 70, Math.PI);
-    stand('book5', 5, -2955, -240, Math.PI);
-    stat('library', 'VISIT THE LIBRARY', -2560, -20, Math.PI, 160, [-2640, 0, 20], [-2480, 130, 110], () => handlers.x2('library'), { room2: 'library' });
+    stand('book5', 5, -2955, -240, Math.PI/2);
+    stat('library', 'VISIT THE LIBRARY', -2560, -20, Math.PI, 160, [-2640, 0, 20], [-2480, 130, 110], () => handlers.x2('library'), { room2: 'library', approach: {...r.entry, pitch:-.24} });
     sign('THE LIBRARY', GR, N(-2950, r.z0 + 2), 260, 500); quad(neon('QUIET, PLEASE', '#fff3d6', 512, 128), W(r.x0 + 2, -260), [-130, 500, 56], [130, 500, 56], [130, 450, 56], [-130, 450, 56]);
     light(O, [-2950, 470, -260], '#ffe2b0', 0.75); light(O, [-3300, 380, -560], '#ffe2b0', 0.5); light(O, [-2620, 380, 40], '#ffe2b0', 0.5); light(O, [PLAN.secret.x, 300, 100], '#b06cff', 0.35);
     // ---- behind the shelf ----
