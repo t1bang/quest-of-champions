@@ -60,8 +60,8 @@ async function sendPlay(leaving) {
   playBusy = false;
 }
 addEventListener('pagehide', () => sendPlay(true));
-async function api(a, body, q = '') {
-  const r = await fetch(`/api/arcade?a=${a}${q}`, body ? { method: 'POST', headers: { 'Content-Type': 'application/json', ...await authHeaders() }, body: JSON.stringify({ ...auth, ...body }) } : undefined);
+async function api(a, body, q = '', signal) {
+  const r = await fetch(`/api/arcade?a=${a}${q}`, body ? { signal, method: 'POST', headers: { 'Content-Type': 'application/json', ...await authHeaders() }, body: JSON.stringify({ ...auth, ...body }) } : undefined);
   const j = await r.json().catch(() => ({ error: 'The arcade database is not reachable right now' }));
   if (!r.ok) throw new Error(j.error || 'Something went wrong');
   if (j.welcome) setTimeout(() => toast(`SIGN-IN BONUS: +${j.welcome} TOKENS`), 1200);
@@ -109,7 +109,7 @@ const handlers = { game: g => openGame(g), bigbox: () => openBigBox(), jukebox: 
 const wallId = ((WALL_VIDEO || '').match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([\w-]{11})/) || [])[1] || '';
 const room = buildRoom(view, GAMES, PRIZES, handlers, SOON, { wallVideo: !!wallId });
 // The wall board in the lobby shows the real arcade standings and refreshes while the room is open.
-const refreshWall = () => { if (room && room.setScores && !document.hidden) board('all').then(r => room.setScores(r.rows)).catch(() => {}); };
+const refreshWall = () => { if ($('#gf').hidden && room && room.setScores && !document.hidden) board('all').then(r => room.setScores(r.rows)).catch(() => {}); };
 refreshWall(); setInterval(refreshWall, 60000);
 const stations = room ? room.stations : Object.fromEntries([...GAMES.map(g => [g.id, { id: g.id, label: 'PLAY ' + g.title.toUpperCase(), open: () => openGame(g) }]),
   ...SOON.map(g => [g.id, { id: g.id, label: 'COMING SOON: ' + g.title.toUpperCase(), open: () => openSoon(g) }]),
@@ -219,14 +219,58 @@ function goTo(id) {
   goal = { path, yaw: -s.T.th, pitch: s.pitch || 0, id, t: 0 };
 }
 let last = performance.now();
+// Standard Xbox / PlayStation layout. Read the pad only in the room or map.
+let padButtons = [], padConnected = false;
+function roomPad(dt, blocked) {
+  if (!navigator.getGamepads || document.hidden || !$('#gate').hidden || document.permissionsPolicy?.allowsFeature('gamepad') === false) return;
+  let pad;
+  try { pad = Array.from(navigator.getGamepads()).find(p => p?.mapping === 'standard'); } catch { return; }
+  if (!pad) { padConnected = false; padButtons = []; return; }
+  const previous = padButtons;
+  padButtons = pad.buttons.map(b => b.pressed);
+  if (!padConnected) {
+    padConnected = true;
+    toast('LEFT STICK MOVE · RIGHT LOOK · A / ✕ USE · Y / △ MAP');
+    return;
+  }
+  const tap = i => padButtons[i] && !previous[i];
+  if (blocked) {
+    if (!panel.hidden && !pbody.querySelector('input:focus, textarea:focus')) {
+      if (tap(1)) { closePanel(); return; }
+      if (!pbody.querySelector('.mapGroup, #gplay')) return;
+      const items = Array.from(pbody.querySelectorAll('summary, button:not(:disabled)')).filter(b => b.getClientRects().length);
+      const index = items.indexOf(document.activeElement);
+      const step = tap(13) || tap(15) ? 1 : tap(12) || tap(14) ? -1 : 0;
+      if (items.length && (index < 0 || step)) items[index < 0 ? 0 : (index + step + items.length) % items.length].focus();
+      if (tap(0) && index >= 0) items[index].click();
+    }
+    return;
+  }
+  const axis = n => {
+    const v = pad.axes[n] || 0;
+    return Math.sign(v) * Math.max(0, Math.abs(v) - 0.18) / (1 - 0.18);
+  };
+  if (tap(3)) { goal = null; openMap(); return; }
+  if (tap(0) && near) { goal = null; near.open(); return; }
+  if (axis(2) || axis(3)) goal = null;
+  P.yaw += axis(2) * dt * 2.3;
+  P.pitch = Math.max(-0.45, Math.min(0.45, P.pitch - axis(3) * dt * 1.4));
+  return { x: axis(0), y: axis(1) };
+}
 function frame(now, xf) {
   if (xr && !xf) return;                    // a leftover page frame after VR started
   if (!xr && xf) return;                    // a leftover headset frame after VR ended
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
-  const inputBlocked = !$('#gf').hidden || !$('#panel').hidden || !$('#gate').hidden;
+  // The embedded game owns the screen. Keep presence and account timers alive.
+  if (!xr && !$('#gf').hidden) {
+    raf0 = requestAnimationFrame(frame);
+    return;
+  }
+  const inputBlocked = !$('#panel').hidden || !$('#gate').hidden;
   if (inputBlocked) { for (const k of Object.keys(keys)) delete keys[k]; joy.x = joy.y = 0; }
   if (xr) xrInput(dt);
-  const f = (keys.w || keys.arrowup ? 1 : 0) - (keys.s || keys.arrowdown ? 1 : 0) - joy.y, st = (keys.d ? 1 : 0) - (keys.a ? 1 : 0) + joy.x;
+  const padMove = !xr && roomPad(dt, inputBlocked);
+  const f = (keys.w || keys.arrowup ? 1 : 0) - (keys.s || keys.arrowdown ? 1 : 0) - joy.y - (padMove?.y || 0), st = (keys.d ? 1 : 0) - (keys.a ? 1 : 0) + joy.x + (padMove?.x || 0);
   const look = xr ? xr.yaw : P.yaw;        // in VR you walk and aim where your head points
   if (keys.arrowleft) P.yaw -= dt * 1.8; if (keys.arrowright) P.yaw += dt * 1.8;
   if (f || st) { goal = null; sitting = false; }
@@ -424,8 +468,13 @@ async function board(game) {
 async function payToPlay(g) {
   if (!auth.pid) { openProfile(); toast('PICK A PLAYER NAME: GAMES COST 1 TOKEN'); return false; }
   if (me?.local) return true;
-  try { const r = await api('spend', { what: 'play', game: g.id }); setMe(r.player); toast('-1 TOKEN'); return true; }
+  const owner = auth.pid, controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 12000);
+  try { const r = await api('spend', { what: 'play', game: g.id }, '', controller.signal);
+    if (owner !== auth.pid) return false;
+    setMe(r.player); toast('-1 TOKEN'); return true; }
   catch (err) { if (/not enough/i.test(err.message)) { toast('YOU NEED 1 TOKEN TO PLAY'); return false; } return true; }
+  finally { clearTimeout(timeout); }
 }
 function openGame(g) {
   if (drunk) { const others = GAMES.filter(x => x.play && x.id !== g.id); if (others.length) { g = others[Math.floor(Math.random() * others.length)]; setTimeout(() => toast('BEER GOGGLES... IS THIS THE ONE YOU PICKED?'), 300); } }
@@ -433,6 +482,7 @@ function openGame(g) {
   show(`<span class="tag" style="--c:${g.color}">${g.genre.toUpperCase()}</span><h2>${g.title}</h2>
     <div class="stage" style="--c:${g.color}">${cover(g)}</div>
     <p>${g.blurb}</p>
+    ${g.id === 'quest' || g.id === 'cruizin' ? '<p class="rotateTip">↻ Turn your phone sideways for this game.</p>' : ''}
     <button class="btn go" id="gplay">▶ PLAY · 🪙 1</button><button class="btn" id="gtrail">↻ TRAILER</button>
     <div class="cols"><section><h3>HIGH SCORES</h3><ol class="rank" id="grank"><li class="dim">Loading…</li></ol></section>
     <section><h3>COMMENTS</h3><form class="cf" id="gform"><input maxlength="280" placeholder="Say something about ${g.title}"><button class="btn go">POST</button></form><ul class="cm" id="gcm"></ul></section></div>`, g.color);
@@ -447,19 +497,11 @@ function openGame(g) {
   timer = setTimeout(trailer, 2600);
   cleanup = () => { clearTimeout(timer); if (stop) stop(); };
   $('#gtrail').onclick = () => { clearTimeout(timer); if (stop) stop(); stop = null; stage.innerHTML = cover(g); timer = setTimeout(trailer, 1200); };
-  $('#gplay').onclick = async () => {
+  $('#gplay').onclick = () => {
     if (!g.play) return toast('PLAYABLE BUILD COMING SOON');
-    if (!(await payToPlay(g))) return;
-    stopJuke(); closePanel();
-    siteActivity.event('game_launch',g.id);
-    activity.start(g.id, GAME_SERVICES[g.id]?.build || 'unknown');
-    if (me?.linked && saveFor(g.id)) prepareCloudSave(g.id).catch(() => {});
-    hub('open:' + g.id);
-    const gf = $('#gf'); gf.hidden = false; gf.dataset.game = g.id; gf.querySelector('b').textContent = g.title.toUpperCase();
-    gf.querySelector('a').href = g.play; const frame = gf.querySelector('iframe'); frame.title = g.title; // The passport: every game is told who is playing (nickname, arcade level, avatar look) so one player carries across all games.
-    passport = () => { try { frame.contentWindow.postMessage({ bba: 'passport', v: 1, game: g.id, player: me ? { name: me.name, level: levelOf(me.earned), avatar: myAv, badge: me.badge || '', tokens: me.tokens || 0, account: me.linked ? 'linked' : auth.pid ? 'guest' : 'local' } : null }, new URL(g.play, location.href).origin); } catch {} };
-    frame.onload = () => { frame.focus(); passport(); }; frame.src = g.play; pauseBgm(true);
-    clearInterval(playTimer); playTimer = setInterval(() => { if (!gf.hidden && !document.hidden) earn('minute', g.id); }, 60000);
+    if (!auth.pid) { openProfile(); toast('PICK A PLAYER NAME: GAMES COST 1 TOKEN'); return; }
+    if (!me?.local && me?.tokens === 0) return toast('YOU NEED 1 TOKEN TO PLAY');
+    launchGame(g);
   };
   board(g.id).then(r => { const o = $('#grank'); if (o) { o.innerHTML = rows(r.rows, ''); paintMinis(o); } }).catch(() => { const o = $('#grank'); if (o) o.innerHTML = '<li class="dim">Leaderboard is offline.</li>'; });
   const loadC = () => api('comments', null, '&game=' + g.id).then(r => {
@@ -475,12 +517,108 @@ function openGame(g) {
   };
 }
 let playTimer, passport = () => {};
-$('#gf button').onclick = () => { const gf = $('#gf'); clearInterval(playTimer); siteActivity.event('game_exit',gf.dataset.game); activity.stop(); gf.hidden = true; gf.querySelector('iframe').src = 'about:blank'; pauseBgm(false); if (drunk) { setDrunk(0); toast('YOU SOBERED UP'); } };
+const gameShell = $('#gf'), loading = $('#launchScreen');
+let launch = null, deferPromptUntil = 0;
+function setExpanded(on) {
+  gameShell.classList.toggle('expanded', on);
+  $('#restoreBar').hidden = !on;
+  if (!on && document.fullscreenElement === gameShell) document.exitFullscreen().catch(() => {});
+}
+$('#expandGame').onclick = () => {
+  setExpanded(true);
+  // CSS still fills the viewport on browsers without native fullscreen.
+  if (!matchMedia('(max-width: 640px), (max-height: 500px)').matches) {
+    gameShell.requestFullscreen?.().catch(() => {});
+  }
+  gameShell.querySelector('iframe').focus();
+};
+$('#restoreBar').onclick = () => setExpanded(false);
+document.addEventListener('fullscreenchange', () => {
+  if (!document.fullscreenElement) setExpanded(false);
+});
+function exitGame() {
+  const current = launch;
+  if (!current) return;
+  launch = null;
+  deferPromptUntil = Date.now() + 10000;
+  padConnected = false;
+  clearTimeout(current.timeout);
+  clearInterval(playTimer);
+  if (current.active) {
+    siteActivity.event('game_exit', gameShell.dataset.game);
+    activity.stop();
+  }
+  setExpanded(false);
+  gameShell.hidden = true;
+  current.frame.onload = current.frame.onerror = null;
+  current.frame.src = 'about:blank';
+  passport = () => {};
+  pauseBgm(false);
+  if (current.active && drunk) { setDrunk(0); toast('YOU SOBERED UP'); }
+}
+$('#exitGame').onclick = $('#cancelGame').onclick = exitGame;
+function launchGame(g) {
+  if (launch) return;
+  goal = null;
+  for (const k of Object.keys(keys)) delete keys[k];
+  movePt = lookPt = null;
+  stickHome();
+  stopJuke(); closePanel(); pauseBgm(true);
+  const gf = gameShell, old = gf.querySelector('iframe');
+  // A fresh browsing context isolates delayed loads and messages from previous games.
+  const frame = old.cloneNode(false);
+  const current = launch = { frame, owner: auth.pid, active: false, pending: false };
+  gf.dataset.game = g.id;
+  gf.querySelector('b').textContent = g.title.toUpperCase();
+  gf.querySelector('a').href = g.play;
+  gf.hidden = loading.hidden = false;
+  gf.querySelector('.gfbar').inert = true;
+  loading.querySelector('span').textContent = 'LOADING ' + g.title.toUpperCase() + '…';
+  $('#cancelGame').disabled = false;
+  frame.inert = true;
+  frame.title = g.title;
+  const fail = () => {
+    if (launch !== current || current.pending || current.active) return;
+    exitGame();
+    toast('GAME DID NOT LOAD · NO TOKEN SPENT');
+  };
+  current.timeout = setTimeout(fail, 30000);
+  frame.onerror = fail;
+  frame.onload = async () => {
+    if (launch !== current || current.pending || current.active) return;
+    // Cross-origin frames expose load only. Check known local game elements as well.
+    const selector = { quest: 'canvas#c', tiny: 'canvas#c', blankman: '#controls-panel' }[g.id];
+    if (selector && !frame.contentDocument?.querySelector(selector)) return fail();
+    if (current.owner !== auth.pid) return exitGame();
+    current.pending = true;
+    clearTimeout(current.timeout);
+    loading.querySelector('span').textContent = 'STARTING GAME…';
+    $('#cancelGame').disabled = true;
+    const paid = await payToPlay(g);
+    if (launch !== current) return;
+    if (!paid || current.owner !== auth.pid) return exitGame();
+    current.active = true;
+    current.pending = false;
+    loading.hidden = true;
+    gf.querySelector('.gfbar').inert = false;
+    frame.inert = false;
+    siteActivity.event('game_launch',g.id);
+    activity.start(g.id, GAME_SERVICES[g.id]?.build || 'unknown');
+    if (me?.linked && saveFor(g.id)) prepareCloudSave(g.id).catch(() => {});
+    hub('open:' + g.id);
+    passport = () => { try { frame.contentWindow.postMessage({ bba: 'passport', v: 1, game: g.id, player: me ? { name: me.name, level: levelOf(me.earned), avatar: myAv, badge: me.badge || '', tokens: me.tokens || 0, account: me.linked ? 'linked' : auth.pid ? 'guest' : 'local' } : null }, new URL(g.play, location.href).origin); } catch {} };
+    frame.focus(); passport();
+    playTimer = setInterval(() => { if (!gf.hidden && !document.hidden) earn('minute', g.id); }, 60000);
+  };
+  frame.src = g.play;
+  old.replaceWith(frame);
+}
+// The launcher is the only interactive layer while the game is loading.
 // Games report scores with: parent.postMessage({ bba: 'score', score: 1234 }, '*')
 // and events with: parent.postMessage({ bba: 'level' }, '*')  or  { bba: 'fatality' }
 addEventListener('message', e => {
   const gf = $('#gf'), d = e.data, frame = gf.querySelector('iframe');
-  if (gf.hidden || !d || e.source !== frame.contentWindow || e.origin !== new URL(frame.src, location.href).origin || (d.game && d.game !== gf.dataset.game)) return;
+  if (!launch?.active || gf.hidden || !d || e.source !== frame.contentWindow || e.origin !== new URL(frame.src, location.href).origin || (d.game && d.game !== gf.dataset.game)) return;
   if (d.bba === 'hello') { passport(); return; }     // a game asking who is playing
   if (d.bba === 'score' && (!Number.isFinite(d.score) || d.score < 0 || d.score > 1e9)) return;
   if (d.bba === 'score') { earn('score', gf.dataset.game, d.score); activity.event({ kind:'score_reported', score:d.score }); }
@@ -620,7 +758,23 @@ function openCredits() {
 }
 function openMap() {
   siteActivity.event('map_open');
-  show(`<h2>ARCADE MAP</h2><p>Tap a spot and you'll walk there.</p><div class="grid">${Object.values(stations).filter(s => !s.hidden).map(s => `<button class="btn" data-go="${s.id}" style="margin:0">${s.label.replace(/^(PLAY|OPEN|SEE|SHOP) (THE |MY )?/, '')}</button>`).join('')}</div>`);
+  const groups = { GAMES: [], ACTIVITIES: [], PLACES: [], 'COMING SOON': [] };
+  const activities = new Set([...Object.keys(MINI), 'lasertag', 'shootem', 'ballrack', 'arena', 'ballpit', 'dj']);
+  for (const s of Object.values(stations)) {
+    if (s.hidden) continue;
+    const group = GAMES.some(g => g.id === s.id) ? 'GAMES'
+      : SOON.some(g => g.id === s.id) ? 'COMING SOON'
+      : activities.has(s.id) ? 'ACTIVITIES' : 'PLACES';
+    groups[group].push(s);
+  }
+  const sections = Object.entries(groups).filter(([,items]) => items.length).map(([title,items]) => {
+    const buttons = items.map(s => {
+      const label = s.label.replace(/^(COMING SOON: |(PLAY|OPEN|SEE|SHOP) (THE |MY )?)/, '');
+      return `<button class="btn" data-go="${escapeHtml(s.id)}">${escapeHtml(label)}</button>`;
+    }).join('');
+    return `<details class="mapGroup" ${title === 'COMING SOON' ? '' : 'open'}><summary>${title} · ${items.length}</summary><div class="grid">${buttons}</div></details>`;
+  });
+  show(`<h2>ARCADE MAP</h2><p>Choose a spot to walk there.</p>${sections.join('')}`);
   pbody.onclick = e => { const b = e.target.closest('[data-go]'); if (b) goTo(b.dataset.go); };
   cleanup = () => { pbody.onclick = null; };
 }
@@ -925,7 +1079,7 @@ function accountNudge(force) {
   if (me?.linked || accountSession) return true;
   if (!force && Date.now() - (+store.get('bba-acct-nudge') || 0) < 3 * 864e5) return true;
   const boss = $('#bossbar');
-  if (!panel.hidden || !$('#gf').hidden || !$('#gate').hidden || xr || goal || movePt || lookPt || (boss && !boss.hidden) || (moves && moves.myPose())) return false;      // busy (walking, fighting, in a game): try again shortly
+  if (Date.now() < deferPromptUntil || !panel.hidden || !$('#gf').hidden || !$('#gate').hidden || xr || goal || movePt || lookPt || (boss && !boss.hidden) || (moves && moves.myPose())) return false;      // busy (walking, fighting, in a game): try again shortly
   store.set('bba-acct-nudge', Date.now()); hub('account_nudge');
   show(`<span class="tag">FREE · TAKES ABOUT A MINUTE</span><h2>KEEP WHAT YOU WIN</h2>
     <p>You are playing as a guest${me ? ', <b>' + escapeHtml(me.name) + '</b>' : ''}. Guest progress lives only in this browser. A free Big Bang Arcade account keeps it for good.</p>
@@ -957,7 +1111,7 @@ supabase.auth.onAuthStateChange((event) => {
     activity.enabled(false); siteActivity.enabled(false); cloudSlots.clear(); accountSession=null; accountOwner=false;
     // Also clear this tab when another tab signs out or its session is revoked.
     if (me?.linked) {
-      if (!$('#gf').hidden) $('#gf button').click();
+      if (!$('#gf').hidden) $('#exitGame').click();
       clearDeviceSaves();
       for (const key of ['bba-auth','bba-av','bba-guest-name']) localStorage.removeItem(key);
       auth={};myAv=cleanAv({});setMe(null);gname.hidden=false;gname.value='';closePanel();
@@ -971,7 +1125,7 @@ async function signOutPlayer() {
   clearDeviceSaves();
       for (const key of ['bba-auth','bba-av','bba-guest-name']) localStorage.removeItem(key);
   auth = {}; accountSession = null; accountOwner = false; me = null; myAv = cleanAv({});
-  const gf = $('#gf'); if (!gf.hidden) $('#gf button').click();
+  const gf = $('#gf'); if (!gf.hidden) $('#exitGame').click();
   gname.hidden = false; gname.value = ''; setMe(null); openProfile(); toast('SIGNED OUT ON THIS DEVICE');
 }
 function openProfile() {

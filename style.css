@@ -179,3 +179,27 @@ canvas.ic{width:64px;height:64px;display:inline-block;vertical-align:middle}.car
 .dpop.on{opacity:1;transform:translateX(-50%) scale(1)}
 .dpop b{display:block;font-family:var(--big);font-size:clamp(20px,5vw,34px);line-height:1.1;text-shadow:0 0 14px currentColor,3px 3px 0 #000}.dpop span{display:block;font-size:11px;color:#fff;text-shadow:0 2px 0 #000;margin-top:4px}
 .dhint{position:absolute;left:0;right:0;bottom:8px;text-align:center;font-size:8px;color:#fff;text-shadow:0 2px 0 #000;pointer-events:none;transition:opacity .4s}
+
+/* Keep the cabinet style and save space for play on short screens. */
+.mapGroup{margin-top:12px}
+.mapGroup summary{padding:12px 0;color:var(--gold);cursor:pointer}
+.mapGroup .btn{margin:0;min-height:46px;overflow-wrap:anywhere}
+.rotateTip{display:none}
+@media(orientation:portrait){.box .rotateTip{display:block;color:var(--gold);font:600 15px/1.4 system-ui}}
+#gf iframe{min-height:0}
+#gf .gfbar{padding:calc(5px + env(safe-area-inset-top)) calc(8px + env(safe-area-inset-right)) 5px calc(8px + env(safe-area-inset-left))}
+.gfbar b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.gfbar button,.gfbar a{white-space:nowrap}
+#expandGame,#restoreBar{font:700 22px/1 system-ui;background:var(--gold);color:#170506;border:0;border-radius:6px;width:42px;height:42px;padding:0}
+#restoreBar{position:absolute;top:calc(5px + env(safe-area-inset-top));left:calc(6px + env(safe-area-inset-left));opacity:.7}
+#restoreBar:focus,#restoreBar:hover{opacity:1}
+#gf.expanded .gfbar{display:none}
+#launchScreen{position:absolute;inset:0;z-index:2;background:#120405;display:grid;align-content:center;justify-items:center;gap:18px;text-align:center;color:var(--gold);padding:20px}
+#cancelGame:disabled{visibility:hidden}
+@media(max-width:640px),(max-height:460px){
+  #gf .gfbar{font-size:9px;gap:6px;border-bottom-width:2px;padding-block:calc(2px + env(safe-area-inset-top)) 2px}
+  #expandGame,.gfbar button{height:36px;padding:4px 8px}
+}
+@media(max-width:500px){.gfbar b{display:none}.gfbar a{margin-right:auto}}
+@media(min-width:901px) and (pointer:fine){#hint{bottom:32px}}
+.mapGroup :focus,#pbody #gplay:focus,#pbody #gtrail:focus{outline:3px solid var(--gold);outline-offset:2px}
