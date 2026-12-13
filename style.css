@@ -203,3 +203,14 @@ canvas.ic{width:64px;height:64px;display:inline-block;vertical-align:middle}.car
 @media(max-width:500px){.gfbar b{display:none}.gfbar a{margin-right:auto}}
 @media(min-width:901px) and (pointer:fine){#hint{bottom:32px}}
 .mapGroup :focus,#pbody #gplay:focus,#pbody #gtrail:focus{outline:3px solid var(--gold);outline-offset:2px}
+
+/* Keep long cabinet titles clear of the movement controls. */
+#act{max-width:min(92vw,540px);white-space:normal;line-height:1.5;overflow-wrap:anywhere;box-shadow:0 0 22px var(--cabinet,var(--gold))}
+#act.walking{color:#fff;background:#1e0608;border-color:var(--cabinet,var(--gold))}
+#act:active{transform:translateX(-50%) scale(.97)}
+@media (orientation:landscape) and (max-height:500px){#act{max-width:46vw;font-size:9px;padding:9px}}
+@media (prefers-reduced-motion:no-preference){#act{transition:box-shadow .2s,transform .1s}}
+@media (orientation:portrait) and (max-width:699px){
+  #act{width:max-content;max-width:90vw;bottom:calc(172px + env(safe-area-inset-bottom));font-size:10px;padding:11px 14px}
+}
+body:has(#act:not([hidden])) #hint{visibility:hidden}
