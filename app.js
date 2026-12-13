@@ -1,5 +1,5 @@
-import { createLobbySounds } from './lobby-sounds.js';
-import { GAMES, SONGS, MUSIC_PAGES, DONATE, SOCIALS, CLAIM_HELP, BGM, SOON, VAULT, SOCIAL_AUTH, JUKEBOX_PLAYLIST, WALL_VIDEO, WALL_SONG } from './config.js';
+import { createLobbySounds } from './lobby-sounds.js?v=arcade-physics-1';
+import { GAMES, SONGS, MUSIC_PAGES, DONATE, SOCIALS, CLAIM_HELP, BGM, SOON, MACHINES, VAULT, SOCIAL_AUTH, JUKEBOX_PLAYLIST, WALL_VIDEO, WALL_SONG } from './config.js?v=arcade-physics-1';
 import { PRIZES, REWARDS, REAL_PRIZES_LIVE, BAR, TOKEN_PACK, WEAR, SLOTS, JEWELRY, DEFAULT_FIT, MOVES, UPGRADES } from './prizes.js';
 import { createMoves, SPRITE } from './moves.js';
 import { createLive } from './live.js';
@@ -9,8 +9,8 @@ import { createVoice } from './voice.js';
 import { createVersus } from './versus.js';
 import { drawAvatar as artAvatar, paintIcons, iconTag } from './avatar.js';
 import { COVERS, playTrailer } from './art.js';
-import { buildRoom, DIMS } from './room.js';
-import { createX2 } from './x2.js';
+import { buildRoom, DIMS } from './room.js?v=arcade-physics-1';
+import { createX2 } from './x2.js?v=arcade-physics-1';
 import { supabase, authHeaders, playerCall, enabledProviders, escapeHtml, createActivityTracker } from './player-services.js';
 import { GAME_SERVICES, saveFor, createSiteTracker } from './game-services.js';
 
@@ -106,16 +106,17 @@ const soonCard = g => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 
 SOON.forEach(g => { g.art = g.art || svgUrl(soonCard(g)); });
 const cover = g => `<img src="${g.art}" alt="${g.title} cover art">`;
 await Promise.race([Promise.all([document.fonts.load('40px Bungee'), document.fonts.load('16px "Press Start 2P"')]).catch(() => {}), new Promise(r => setTimeout(r, 1800))]);
-const handlers = { game: g => openGame(g), bigbox: () => openBigBox(), jukebox: () => openJukebox(), closet: () => openCloset(), prizes: () => openPrizes(), scores: () => openBoard('all'), donate: () => openDonate(), credits: () => openCredits(), soon: g => openSoon(g), vault: () => openVault(), bar: () => openBar(), sit: id => sitDown(id), mini: k => openMini(k), eastwing: () => toast('EAST WING: NEW GAMES LAND HERE SOON'), arena: () => enterArena(), club: () => enterClub(), dj: () => openDj(), book: i => x2 && x2.book(i), x2: what => x2 && x2.act(what) };
+const handlers = { game: g => g.physics ? openMini(g.id) : openGame(g), bigbox: () => openBigBox(), jukebox: () => openJukebox(), closet: () => openCloset(), prizes: () => openPrizes(), scores: () => openBoard('all'), donate: () => openDonate(), credits: () => openCredits(), soon: g => g.physics ? openMini(g.id) : openSoon(g), vault: () => openVault(), bar: () => openBar(), sit: id => sitDown(id), takeSeat, mini: k => openMini(k), eastwing: () => goTo('claw'), arena: () => enterArena(), club: () => enterClub(), dj: () => openDj(), book: i => x2 && x2.book(i), x2: what => x2 && x2.act(what) };
 const wallId = ((WALL_VIDEO || '').match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([\w-]{11})/) || [])[1] || '';
-const room = buildRoom(view, GAMES, PRIZES, handlers, SOON, { wallVideo: !!wallId });
+const room = buildRoom(view, GAMES, PRIZES, handlers, MACHINES, { wallVideo: !!wallId });
 // The wall board in the lobby shows the real arcade standings and refreshes while the room is open.
 const refreshWall = () => { if ($('#gf').hidden && room && room.setScores && !document.hidden) board('all').then(r => room.setScores(r.rows)).catch(() => {}); };
 refreshWall(); setInterval(refreshWall, 60000);
 const stations = room ? room.stations : Object.fromEntries([...GAMES.map(g => [g.id, { id: g.id, label: 'PLAY ' + g.title.toUpperCase(), open: () => openGame(g) }]),
+  ...MACHINES.filter(g=>g.physics).map(g => [g.id, {id:g.id,label:'PLAY '+g.title.toUpperCase(),open:()=>openMini(g.id)}]),
   ...SOON.map(g => [g.id, { id: g.id, label: 'COMING SOON: ' + g.title.toUpperCase(), open: () => openSoon(g) }]),
   ...[['darts', 'PLAY DARTS'], ['pool', 'PLAY POOL'], ['hockey', 'PLAY AIR HOCKEY'], ['bowling', 'GO BOWLING']].map(([id, label]) => [id, { id, label, open: () => openMini(id) }]),
-  ...[['bar', 'VISIT THE BAR'], ['arena', 'ENTER THE ARENA'], ['club', 'ENTER THE CLUB'], ['dj', 'STEP UP TO THE DJ BOOTH'], ['vault', 'OPEN THE BIG BANG VAULT'], ['eastwing', 'EAST WING: NEW GAMES SOON'], ['bigbox', 'OPEN THE BIG BANG BOX'], ['jukebox', 'OPEN THE JUKEBOX'], ['closet', 'OPEN MY CLOSET'], ['prizes', 'SHOP THE PRIZE WALL'], ['scores', 'SEE THE LEADERBOARD'], ['donate', 'DONATE'], ['credits', 'CREDITS + SOCIALS']].map(([id, label]) => [id, { id, label, open: handlers[id] }])]);
+  ...[['bar', 'VISIT THE BAR'], ['arena', 'ENTER THE ARENA'], ['club', 'ENTER THE CLUB'], ['dj', 'STEP UP TO THE DJ BOOTH'], ['vault', 'OPEN THE BIG BANG VAULT'], ['eastwing', 'EAST WING • PRIZE CLAW'], ['bigbox', 'OPEN THE BIG BANG BOX'], ['jukebox', 'OPEN THE JUKEBOX'], ['closet', 'OPEN MY CLOSET'], ['prizes', 'SHOP THE PRIZE WALL'], ['scores', 'SEE THE LEADERBOARD'], ['donate', 'DONATE'], ['credits', 'CREDITS + SOCIALS']].map(([id, label]) => [id, { id, label, open: handlers[id] }])]);
 hub('ready');
 if (!room) { $('#hint').textContent = 'YOUR BROWSER CANNOT SHOW THE 3D ROOM. USE THE MAP BUTTON.'; $('#stick').hidden = true; }
 
@@ -123,7 +124,12 @@ if (!room) { $('#hint').textContent = 'YOUR BROWSER CANNOT SHOW THE 3D ROOM. USE
 const P = { x: 0, z: 780, yaw: 0, pitch: 0, eye: 300 }, keys = {}, joy = { x: 0, y: 0 };
 let goal = null, near = null, walkT = 0, bob = 0, stride = 0;
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
+const physicsTitles = {hockey:'AIR HOCKEY',bowling:'BOWLING',pool:'POOL',roller:'BIG BANG ROLL',claw:'PRIZE CLAW'};
 const cabinets = new Map(GAMES.map(g => [g.id, g]));
+for (const [id,title] of Object.entries(physicsTitles)) cabinets.set(id,{id,title,color:'#ffc93a'});
+function physicsLinks(){
+  return `<section class="physics-links"><h3>ARCADE PHYSICS</h3>${Object.entries(physicsTitles).map(([id,title])=>`<button class="btn" data-physics="${id}">${title}</button>`).join('')}</section>`;
+}
 const cues = createLobbySounds();
 let effects = store.get('bba-lobby-effects') !== false;
 function useStation() {
@@ -136,13 +142,26 @@ const BR = 215, ZMIN = 320 - HD, ZMAX = ZF - 110, XMAX = HW - 110; // Big Box ha
 const angDiff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 const LANE = 120, HEND = -HD - BD + 400, HZA = -HD - 110, HXB = BW - 270, inHall = p => p.z < ZMIN; // the back room behind the cabinets: a doorway lane, then a room (HZA = just inside it)
 const LZ0 = 960, LZ1 = 1850, inLounge = p => p.z > ZMAX;      // the lounge past the front doorway
-const SOLID = [[-490, 1090, -290, 1390], [290, 1090, 490, 1390], [-350, 1680, 350, 1900], [600, 1240, 780, 1900], [-800, 1590, -695, 1890], [-740, 1795, -400, 1900]]; // lounge furniture
+const SOLID = [[-490, 1090, -290, 1390], [216, 1144, 414, 1456], [535, 1275, 591, 1482], [-350, 1680, 350, 1900], [596, 1250, 784, 1900], [-800, 1590, -695, 1890], [-740, 1795, -400, 1900]]; // lounge furniture
 const WLANE = WD - 50, WXA = HW + 110, WXB = WX - 110, WZA = WZ0 + 320, WZB = WZ1 - 320, inWing = p => p.x > XMAX && p.z <= ZMAX && p.z >= ZMIN; // the East Wing past the right-wall doorway
 // The Arena, west of the lounge: walkable box, and the doorway lane that joins it to the lounge
 const AXA = AX + 110, AXB = -800 - 110, AZA = AZ0 + 110, AZB = AZ1 - 110, ADLANE = ADW - 50, inArena = p => p.x < -730 && p.z > ZMAX;
 // The Club, east of the lounge (the Arena's mirror image). The stage with the DJ booth fills its far end.
 const CXA = 800 + 110, CXB = CX - 340, CZA = CZ0 + 110, CZB = CZ1 - 110, CDLANE = CDW - 50, inClub = p => p.x > 730 && p.z > ZMAX;
-let sitting = false;
+let sitting = false, inCinemaSeat = false;
+function standUp() {
+  if (inCinemaSeat) { P.x=-1850; P.z=-150; inCinemaSeat=false; }
+  sitting=false;
+}
+function takeSeat(x,z) {
+  goal=null;
+  P.x=x; P.z=z;
+  P.yaw=Math.atan2(-1850-x,z+690);
+  P.pitch=Math.atan2(112,Math.hypot(x+1850,z+690));
+  sitting=inCinemaSeat=true;
+  cues.play('select');
+  toast('MOVE TO RETURN TO THE AISLE');
+}
 function collide() { if (x2) x2.collide(); else collideOld(); }
 function collideOld() {
   if (inWing(P)) {
@@ -172,6 +191,9 @@ function collideOld() {
     if (inLounge(P)) return;
   }
   P.x = Math.max(-XMAX, Math.min(XMAX, P.x));
+  // Keep the camera clear of the two deep machines wrapping the back-left corner.
+  if (P.x < -895 && P.z < -732) P.z = -732;
+  if (P.z > -595 && P.z < -265 && P.x < -1006) P.x = -1006;
   const dx = P.x, dz = P.z - BZ;
   if (Math.abs(dx) < BR && Math.abs(dz) < BR) { if (Math.abs(dx) > Math.abs(dz)) P.x = Math.sign(dx || 1) * BR; else P.z = Math.sign(dz || 1) * BR + BZ; }
 }
@@ -192,14 +214,14 @@ function route(from, to) {
   for (let i = 0; i < 4; i++) for (const j of [(i + 1) % 4, (i + 3) % 4]) { const c = C[i], e = C[j]; if (!blocked(from, c) && !blocked(e, to) && len(from, c, e, to) < bl) { bl = len(from, c, e, to); best = [c, e, to]; } }
   return best || [to];
 }
-function enterClub() { closePanel(); goal = null; sitting = false; P.x = CXA + 120; P.z = CDZ; P.yaw = Math.PI / 2; P.pitch = 0; collide(); toast('THE CLUB: STEP UP TO THE DJ BOOTH'); hub('club'); }
+function enterClub() { closePanel(); goal = null; standUp(); P.x = CXA + 120; P.z = CDZ; P.yaw = Math.PI / 2; P.pitch = 0; collide(); toast('THE CLUB: STEP UP TO THE DJ BOOTH'); hub('club'); }
 // The DJ booth plays the same music as the jukebox; stepping up to it also gets you dancing.
 function openDj() { try { if (moves && moves.myPose() !== 'dance') moves.doEmote('dance'); } catch {} hub('dj_booth'); openJukebox(); toast('YOU ARE ON THE DECKS: PICK A TRACK'); }
-function enterArena() { closePanel(); goal = null; sitting = false; P.x = AXB - 120; P.z = ADZ; P.yaw = -Math.PI / 2; P.pitch = 0; collide(); toast('THE ARENA: THE BIG BOSSES FIGHT HERE'); hub('arena'); }
+function enterArena() { closePanel(); goal = null; standUp(); P.x = AXB - 120; P.z = ADZ; P.yaw = -Math.PI / 2; P.pitch = 0; collide(); toast('THE ARENA: THE BIG BOSSES FIGHT HERE'); hub('arena'); }
 function goTo(id) {
   const s = stations[id]; if (!s) return;
   if (cabinets.has(id) && !xr) cues.play('select');
-  closePanel(); $('#hint').style.opacity = 0; sitting = false;
+  closePanel(); $('#hint').style.opacity = 0; standUp();
   if (!room) return s.open();
   if (x2 && x2.goTo(id)) return;      // something in one of the new rooms
   const d = (s.depth || 0) + Math.max(190, Math.min(410, Math.max((s.w / 2) / Math.tan(room.hfov() / 2) * 1.15, (s.max[1] / 2) / Math.tan(room.vfov() / 2))));
@@ -214,19 +236,30 @@ function goTo(id) {
     : tz === 'lounge' ? { x: Math.max(-730, Math.min(730, to.x)), z: Math.max(LZ0 + 20, Math.min(LZ1, to.z)) }
     : tz === 'wing' ? { x: Math.max(WXA + 20, Math.min(WXB, to.x)), z: Math.max(WZA, Math.min(WZB, to.z)) }
     : { x: Math.max(-XMAX, Math.min(XMAX, to.x)), z: Math.max(ZMIN, Math.min(ZMAX, to.z)) };
+  // Stop in the central aisle for hockey and in front of lane 01 for bowling.
+  if (id === 'roller') to = {x: -915, z: -538};
+  if (id === 'hockey') to = {x: 20, z: s.z};
+  if (id === 'bowling') to = {x: 688, z: 1020};
   collide();
   const doorH = { x: 0, z: ZMIN + 10 }, inH = { x: 0, z: HZA - 20 }, doorL = { x: 0, z: ZMAX - 10 }, doorW = { x: XMAX - 10, z: WZ }, inW = { x: WXA + 10, z: WZ }, path = here ? [SIDE[here].in, SIDE[here].out, { x: SIDE[here].out.x, z: 1020 }, S] : []; let cur = S;
   if (dest) to = SIDE[dest].out;
   if (pz !== tz || pz === 'lounge') {
     if (pz === 'hall') { path.push(inH, doorH); cur = doorH; }
-    if (pz === 'lounge') { if (!here) path.push({ x: 0, z: P.z }); cur = { x: 0, z: S.z }; if (tz !== 'lounge') { path.push(doorL); cur = doorL; } }
+    if (pz === 'lounge') { if (!here) {
+      const viaZ = P.z > 1650 ? 1540
+        : P.x >= 186 && P.z < 1486 ? (P.z <= 1114 || P.x >= 505 ? 1020 : 1540)
+        : P.x <= -260 && P.z < 1420 ? (P.z <= 1060 ? 1020 : 1540) : P.z;
+      if (viaZ!==P.z) path.push({x:P.x,z:viaZ});
+      path.push({x:0,z:viaZ});
+    }
+    cur = path.at(-1); if (tz !== 'lounge') { path.push(doorL); cur = doorL; } }
     if (pz === 'wing') { path.push(inW, doorW); cur = doorW; }
   }
   if (tz === 'main') path.push(...(pz === 'main' || cur !== S ? route(cur, to) : [to]));
   else if (tz === 'hall') { if (pz !== 'hall') path.push(...route(cur, doorH), inH); else if (P.z > HZA) path.push(inH); path.push(to); }
   else if (tz === 'wing') { if (pz !== 'wing') path.push(...route(cur, doorW), inW); path.push(to); }
   else { if (pz !== 'lounge') path.push(...route(cur, doorL)); if (dest) path.push({ x: 0, z: 1020 }, { x: to.x, z: 1020 }, to, ...(inside ? [SIDE[dest].in, inside] : [])); else path.push({ x: 0, z: to.z }, to); }
-  goal = { path, yaw: -s.T.th, pitch: s.pitch || 0, id, t: 0 };
+  goal = { path, yaw: id === 'roller' ? -.21 : -s.T.th, pitch: id === 'roller' ? -.32 : s.pitch || 0, id, t: 0 };
 }
 let last = performance.now();
 // Standard Xbox / PlayStation layout. Read the pad only in the room or map.
@@ -283,7 +316,7 @@ function frame(now, xf) {
   const f = (keys.w || keys.arrowup ? 1 : 0) - (keys.s || keys.arrowdown ? 1 : 0) - joy.y - (padMove?.y || 0), st = (keys.d ? 1 : 0) - (keys.a ? 1 : 0) + joy.x + (padMove?.x || 0);
   const look = xr ? xr.yaw : P.yaw;        // in VR you walk and aim where your head points
   if (keys.arrowleft) P.yaw -= dt * 1.8; if (keys.arrowright) P.yaw += dt * 1.8;
-  if (f || st) { goal = null; sitting = false; }
+  if (f || st) { goal = null; standUp(); }
   const prevX = P.x, prevZ = P.z;
   if (goal) {
     const w = goal.path[0], dx = w.x - P.x, dz = w.z - P.z, d = Math.hypot(dx, dz), step = 560 * dt * (1 - (drunk || 0) * 0.17), lastLeg = goal.path.length === 1;
@@ -291,7 +324,7 @@ function frame(now, xf) {
     const want = lastLeg && d < 260 ? goal.yaw : Math.atan2(dx, -dz), da = angDiff(d > step || lastLeg ? want : P.yaw, P.yaw);
     P.yaw += Math.abs(da) < 0.02 ? da : da * Math.min(1, dt * 6); P.pitch += ((lastLeg ? goal.pitch : 0) - P.pitch) * Math.min(1, dt * 5);
     goal.t += dt;
-    if ((lastLeg && d <= step && Math.abs(angDiff(goal.yaw, P.yaw)) < 0.05) || goal.t > 16) { const id = goal.id; goal = null; stations[id].open(); }
+    if ((lastLeg && d <= step && Math.abs(angDiff(goal.yaw, P.yaw)) < 0.05) || goal.t > 16) { const id = goal.id; P.pitch = goal.pitch; goal = null; stations[id].open(); }
   } else if (f || st) {
     const sp = (xr ? 300 : 430) * dt / Math.max(1, Math.hypot(f, st)) * (1 - (drunk || 0) * 0.17), s = Math.sin(look), c = Math.cos(look);
     P.x += (s * f + c * st) * sp; P.z += (-c * f + s * st) * sp; collide();
@@ -316,7 +349,10 @@ function frame(now, xf) {
   let best = null, bd = 1e9;
   if (room) for (const s of Object.values(stations)) {
     const d = Math.hypot(s.x - P.x, s.z - P.z), a = Math.atan2(s.x - P.x, -(s.z - P.z));
-    if (d < 620 && d < bd && Math.abs(angDiff(a, look)) < 0.6) { best = s; bd = d; }
+    const angle = Math.abs(angDiff(a, look));
+    // Favor the station in the middle of the view when two prompts overlap.
+    const priority = d * (1 + 2 * angle * angle);
+    if (d < 620 && priority < bd && angle < 0.6) { best = s; bd = priority; }
   }
   const ov = x2 && !xr ? x2.override() : null; if (ov) best = ov;      // holding a ball, a ball at your feet, a laser round: the button does that instead
   const shortcut = !xr && goal && cabinets.get(goal.id);
@@ -355,7 +391,7 @@ async function enterVR() {
   try { session = await navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor'] }); } catch { return toast('VR DID NOT START ON THIS DEVICE'); }
   try {
     const ref = await room.xrBegin(session);
-    closePanel(); goal = null; sitting = false; P.pitch = 0;
+    closePanel(); goal = null; standUp(); P.pitch = 0;
     xr = { session, ref, yaw: P.yaw, head: null, rays: [], aim: null, armed: null, turned: false, label: null, labelKey: '', help: xrSign(['WELCOME TO BIG BANG ARCADE VR', 'LEFT STICK WALK · RIGHT STICK TURN', 'POINT + TRIGGER TO GO TO A MACHINE'], '#ffc93a'), helpT: 10, after: null };
     session.addEventListener('select', xrSelect);
     session.addEventListener('end', () => { const a = xr && xr.after; if (xr) { room.freeTex(xr.help); if (xr.label) room.freeTex(xr.label); } xr = null; last = performance.now(); raf0 = requestAnimationFrame(frame); if (vrBtn) vrBtn.textContent = 'VR'; if (a) a(); });
@@ -406,6 +442,7 @@ function xrSelect(e) {
   xr.helpT = 0;
   if (hit) {
     const s = hit.s;
+    if (s.tap) return leaveVR(s.tap);
     if (xr.armed === s.id) return leaveVR(() => s.open());
     goTo(s.id); if (!goal) return;              // reuse the walk-up spot, but jump there: gliding is uncomfortable in a headset
     const to = goal.path[goal.path.length - 1], faceYaw = goal.yaw; goal = null;
@@ -438,7 +475,7 @@ function stickPush(m, x, y) {
   joy.x = ux * v * 0.85; joy.y = uy * v; knob.style.transform = `translate(${ux * lim * R * 0.58}px,${uy * lim * R * 0.58}px)`;
   if (v) { goal = null; hintOff(); }
 }
-const tapAt = e => { if (room) { const ov = x2 && x2.override(); if (ov) return ov.open(); const s = room.pick(e.clientX, e.clientY, P); if (s && cabinets.has(s.id) && (s === near || s.id === goal?.id)) { goal = null; s.open(); } else if (s) goTo(s.id); } };
+const tapAt = e => { if (room) { const ov = x2 && x2.override(); if (ov) return ov.open(); const s = room.pick(e.clientX, e.clientY, P); if (s?.tap) { goal=null; return s.tap(); } if (s && cabinets.has(s.id) && (s === near || s.id === goal?.id)) { goal = null; s.open(); } else if (s) goTo(s.id); } };
 view.addEventListener('pointerdown', e => {
   const touch = e.pointerType !== 'mouse';
   try { view.setPointerCapture(e.pointerId); } catch {}
@@ -481,7 +518,9 @@ function show(html, color) { goal = null; closePanel(); pbody.innerHTML = html; 
 panel.querySelector('.x').onclick = closePanel;
 panel.addEventListener('pointerdown', e => { if (e.target === panel) closePanel(); });
 const link = (label, url, cls = '') => url ? `<a class="btn ${cls}" href="${url}" target="_blank" rel="noopener">${label}</a>` : `<button class="btn off ${cls}" data-soon="1">${label}</button>`;
-pbody.addEventListener('click', e => { if (e.target.closest('[data-soon]')) toast('COMING SOON'); });
+pbody.addEventListener('click', e => { const play=e.target.closest('[data-physics]');
+  if (play) return openMini(play.dataset.physics);
+  if (e.target.closest('[data-soon]')) toast('COMING SOON'); });
 const needMe = () => { if (auth.pid) return true; openProfile(); toast('CONNECT A PLAYER ACCOUNT TO SAVE ONLINE'); return false; };
 const badgeIcon = id => (PRIZES.find(x => x.id === id) || {}).icon || '';
 const rows = (list, unit) => list.length ? list.map((r, i) => `<li><span class="who">${i + 1}. <canvas class="mini" width="24" height="40" data-av="${escapeHtml(JSON.stringify(r.avatar || {}))}"></canvas>${escapeHtml(badgeIcon(r.badge))} ${escapeHtml(r.name)}${r.level ? ` <small class="lv">LV ${r.level}</small>` : ''}${r.linked ? ' <small class="lv ok" title="Signed-in player">✔</small>' : ''}</span><b>${Number(r.score).toLocaleString()}${unit}</b></li>`).join('') : '<li class="dim">No scores yet. Be the first.</li>';
@@ -684,7 +723,7 @@ addEventListener('message', e => {
 });
 
 function openBigBox() {
-  show(`<h2>BIG BANG BOX</h2><p>Pick a game. Walk up to its cabinet or jump straight in.</p>` +
+  show(`<h2>BIG BANG BOX</h2><p>Pick a game. Walk up to its cabinet or jump straight in.</p>${physicsLinks()}` +
     GAMES.map(g => `<h3 style="color:${g.color}">${g.genre.toUpperCase()}</h3><div class="card" style="flex-direction:row;text-align:left;border-color:${g.color}">
       <div class="thumb" style="width:110px;flex:none">${cover(g)}</div><div style="flex:1"><p style="color:#fff">${g.title.toUpperCase()}</p><p class="dim">${g.blurb}</p>
       <button class="btn go" data-open="${g.id}">▶ SELECT</button><button class="btn" data-walk="${g.id}">WALK UP</button></div></div>`).join(''), '#ffc93a');
@@ -820,25 +859,37 @@ function openCredits() {
     Object.entries(SOCIALS).map(([who, list]) => `<h3>${who.toUpperCase()}</h3>${list.map(([n, u]) => link(n, u)).join('')}`).join('') +
     `<h3>MUSIC</h3>${MUSIC_PAGES.map(([n, u]) => link(n, u)).join('')}`, '#ffffff');
 }
+function openCircuit() {
+  show(`<h2>DAILY CIRCUIT</h2><iframe title="Daily Circuit" src="games/circuit/" style="display:block;width:100%;height:min(76dvh,690px);border:0"></iframe>`, '#ffcf42');
+  const frame = pbody.querySelector('iframe');
+  lobbyPaused = true;
+  const leave = e => {
+    if (e.origin === location.origin && e.source === frame.contentWindow && e.data?.bba === 'close-circuit') closePanel();
+  };
+  window.addEventListener('message', leave);
+  cleanup = () => { window.removeEventListener('message', leave); lobbyPaused = false; };
+}
+
 function openMap() {
   siteActivity.event('map_open');
-  const groups = { GAMES: [], ACTIVITIES: [], PLACES: [], 'COMING SOON': [] };
+  const groups = { 'ARCADE PHYSICS': [], GAMES: [], ACTIVITIES: [], PLACES: [], 'COMING SOON': [] };
   const activities = new Set([...Object.keys(MINI), 'lasertag', 'shootem', 'ballrack', 'arena', 'ballpit', 'dj']);
   for (const s of Object.values(stations)) {
     if (s.hidden) continue;
-    const group = GAMES.some(g => g.id === s.id) ? 'GAMES'
+    const group = physicsTitles[s.id] ? 'ARCADE PHYSICS' : GAMES.some(g => g.id === s.id) ? 'GAMES'
       : SOON.some(g => g.id === s.id) ? 'COMING SOON'
       : activities.has(s.id) ? 'ACTIVITIES' : 'PLACES';
     groups[group].push(s);
   }
   const sections = Object.entries(groups).filter(([,items]) => items.length).map(([title,items]) => {
     const buttons = items.map(s => {
-      const label = s.label.replace(/^(COMING SOON: |(PLAY|OPEN|SEE|SHOP) (THE |MY )?)/, '');
+      const label = physicsTitles[s.id] || s.label.replace(/^(COMING SOON: |(PLAY|OPEN|SEE|SHOP) (THE |MY )?)/, '');
       return `<button class="btn" data-go="${escapeHtml(s.id)}">${escapeHtml(label)}</button>`;
     }).join('');
     return `<details class="mapGroup" ${title === 'COMING SOON' ? '' : 'open'}><summary>${title} · ${items.length}</summary><div class="grid">${buttons}</div></details>`;
   });
-  show(`<h2>ARCADE MAP</h2><p>Choose a spot to walk there.</p>${sections.join('')}`);
+  show(`<h2>ARCADE MAP</h2><button class="btn go" id="circuit">DAILY CIRCUIT · 3 EVENTS</button><p>Choose a spot to walk there.</p>${sections.join('')}`);
+  $('#circuit').onclick = openCircuit;
   pbody.onclick = e => { const b = e.target.closest('[data-go]'); if (b) goTo(b.dataset.go); };
   cleanup = () => { pbody.onclick = null; };
 }
@@ -909,10 +960,50 @@ async function openDarts() {
     window.__darts = view; hud(); view.hint('HOLD TO AIM · LET GO TO THROW');
   } catch (err) { lobbyPaused = false; if (!closed) openMini('darts', true); }           // no 3D on this device: the simple version still works
 }
+// Keep the legacy turn-based challenge and timing mode alongside solo physics.
+async function openAirHockey() {
+  show('<h2>AIR HOCKEY</h2><div id="icegame">SETTING UP THE TABLE…</div>', '#ffcf41');
+  const root = $('#icegame');
+  let closed = false, destroy;
+  lobbyPaused = true;
+  cleanup = () => { closed = true; lobbyPaused = false; destroy?.(); };
+  try {
+    const { mountHockey } = await import('./air-hockey.js');
+    if (closed) return;
+    destroy = mountHockey(root, cues, (you, cpu) => hub('hockey_done', you));
+    root.querySelector('[data-classic]').onclick = () => openMini('hockey', true);
+    root.querySelector('[data-vs]').onclick = () => { if (needMe()) versus.pick('hockey'); };
+  } catch (err) {
+    if (!closed) openMini('hockey', true);
+  }
+}
 // Simple timing games: stop the marker as close to the centre as you can.
+async function openPhysics(kind) {
+  show(`<h2>${physicsTitles[kind]}</h2><div id="physics">SETTING UP…</div>`, '#ffc93a');
+  const root = $('#physics');
+  let closed = false, destroy;
+  lobbyPaused = true;
+  cleanup = () => { closed = true; lobbyPaused = false; destroy?.(); };
+  try {
+    const { mount } = await import('./physics/play.js');
+    if (closed) return;
+    destroy = mount(root, kind, {
+      store, cues, finish: score => hub(kind + '_done', score),
+      classic: MINI[kind] ? () => openMini(kind, true) : null,
+      versus: () => { if (needMe()) versus.pick(kind); }
+    });
+  } catch (error) {
+    if (closed) return;
+    console.error('Arcade Physics', error);
+    if (MINI[kind]) return openMini(kind, true);
+    root.innerHTML='<p>Could not load this game. Check your connection and reload the arcade.</p>';
+  }
+}
 function openMini(kind, classic) {
   const g = MINI[kind]; hub('mini:' + kind);
+  if (!classic && kind !== 'hockey' && physicsTitles[kind]) return openPhysics(kind);
   if (g.three && !classic) return openDarts();
+  if (kind === 'hockey' && !classic) return openAirHockey();
   show(`<h2>${g.icon} ${g.title}</h2><p>Stop the marker in the gold zone. ${g.rounds} tries.</p><div class="stage" style="--c:#ffc93a;aspect-ratio:16/6"><canvas width="640" height="240" id="mcv"></canvas></div>
     <p id="mtxt" style="color:var(--gold)">&nbsp;</p><button class="btn go" id="mgo">${g.verb}</button><button class="btn" id="magain" hidden>PLAY AGAIN</button> <button class="btn" id="mvs">⚔ CHALLENGE A PLAYER</button>`, '#ffc93a');
   const cv = $('#mcv'), c = cv.getContext('2d'); let round = 0, total = 0, left = g.pool || 0, t0 = performance.now(), frozen = null, raf, done = false;
@@ -931,7 +1022,7 @@ function openMini(kind, classic) {
     $('#mtxt').textContent = pts ? `+${pts} ${g.unit}!` : 'MISSED!';
     setTimeout(() => { if (!$('#mcv')) return; if (round >= g.rounds || (g.pool && left <= 0)) { done = true; $('#mgo').hidden = true; $('#magain').hidden = false; $('#mtxt').textContent = `FINAL: ${total} ${g.unit}` + (g.pool && total >= 10 ? ' — STRIKE OUT!' : ''); } else { frozen = null; t0 = performance.now(); } }, 800);
   };
-  $('#mgo').onclick = act; cv.onpointerdown = act; $('#magain').onclick = () => openMini(kind); $('#mvs').onclick = () => { if (needMe()) versus.pick(kind); };
+  $('#mgo').onclick = act; cv.onpointerdown = act; $('#magain').onclick = () => openMini(kind, classic); $('#mvs').onclick = () => { if (needMe()) versus.pick(kind); };
   cleanup = () => cancelAnimationFrame(raf);
 }
 
@@ -988,7 +1079,7 @@ const peers = new Map(), sid = Math.random().toString(36).slice(2, 10);
 let live = null; // who's here, daily quests and the lobby bosses (live.js)
 // Moves and animation for avatars (moves.js). Actions are shared on the same live channel as positions.
 const moves = room ? createMoves({ room, P, peers, sid, closet: () => (me && me.closet) || [], skin: () => AV.skin[myAv.skin] || '#c68642', drawMine: (c, W, H, pose, tint) => drawAvatar(c, W, H, myAv, me ? me.name : '', myFit, null, pose, tint),
-  blocked: () => !$('#gf').hidden || !panel.hidden || !$('#gate').hidden || !!xr, stand: () => { sitting = false; }, collide, toast, hub, event: (type, n) => { if (live) live.event(type, n); }, send: payload => { try { window.__bbaAct && window.__bbaAct(payload); } catch {} }, name: () => (me ? me.name : 'Player') }) : null;
+  blocked: () => !$('#gf').hidden || !panel.hidden || !$('#gate').hidden || !!xr, stand: () => { standUp(); }, collide, toast, hub, event: (type, n) => { if (live) live.event(type, n); }, send: payload => { try { window.__bbaAct && window.__bbaAct(payload); } catch {} }, name: () => (me ? me.name : 'Player') }) : null;
 // The expansion rooms: doors, mirrors, books, basketballs, laser tag (x2.js)
 let mirrorTex = null, mirrorKey = '';
 if (room) x2 = createX2({ P, room, stations, peers, store, toast, show, closePanel, legacyCollide: collideOld, setGoal: g => { goal = g; }, sprite: SPRITE, hub, openGame: g => openGame(g),
@@ -1247,6 +1338,7 @@ async function openMyArcade() {
   if(version!==panelVersion)return;
   show(`<span class="tag">BIG BANG ARCADE · ONE ACCOUNT, EVERY GAME</span><h2>MY ARCADE</h2>
     <p>All your games, scores and supported cloud saves in one place.</p>
+    ${physicsLinks()}
     <div class="arcade-library">${GAMES.map(g=>{
       const row=stats.find(s=>s.game===g.id)||{}, service=GAME_SERVICES[g.id], local=saveFor(g.id)?.clean(store.get(saveFor(g.id)?.key));
       return `<article class="library-game" data-library-game="${g.id}" style="--game-color:${g.color}"><img src="${g.art}" alt="${escapeHtml(g.title)}" loading="lazy"><div>

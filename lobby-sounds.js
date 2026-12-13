@@ -1,6 +1,6 @@
 // Tiny, gesture-unlocked lobby sounds. No downloads or per-frame audio nodes.
 export function createLobbySounds() {
-  let audio, master, enabled = true, lastStep = -1;
+  let audio, master, enabled = true, lastStep = -1, lastHit = -1;
   function unlock() {
     if (!enabled) return;
     try {
@@ -32,7 +32,18 @@ export function createLobbySounds() {
   }
   function play(cue) {
     if (!enabled || audio?.state !== 'running' || document.hidden) return;
-    if (cue === 'step') {
+    if (['pins','rail','clack','tick'].includes(cue)) {
+      if (audio.currentTime-lastHit < .05) return;
+      lastHit=audio.currentTime;
+      if(cue==='pins') [480,720,530,810].forEach((f,i)=>tone(f,130,.11,.075,i*.042));
+      else tone(cue==='rail'?230:880,145,.08,.08);
+    } else if (cue==='release') {
+      tone(245,70,.18,.085);
+    } else if (cue==='miss') {
+      tone(320,110,.25,.08);
+    } else if (cue==='win'||cue==='sink') {
+      (cue==='win'?[523,659,784,1047]:[659,988]).forEach((f,i)=>tone(f,f,.18,.07,i*.07));
+    } else if (cue === 'step') {
       if (audio.currentTime - lastStep < 0.21) return;
       lastStep = audio.currentTime;
       tone(150, 57, 0.09, 0.055);
