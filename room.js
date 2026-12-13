@@ -170,11 +170,21 @@ export function buildRoom(canvas, GAMES, PRIZES, handlers, SOON = [], opts = {})
     const panel = mat(c ? imgTex(c + '-panel.jpg', 512, 128) : tex(512, 128, (x, w, h) => { const gr = x.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, '#2b070c'); gr.addColorStop(.5, g.color); gr.addColorStop(1, '#2b070c'); x.fillStyle = gr; x.fillRect(0, 0, w, h); x.fillStyle = 'rgba(0,0,0,.45)'; x.fillRect(0, 0, w, h); for (const ox of [150, 390]) for (let k = 0; k < 6; k++) { x.fillStyle = '#000'; x.beginPath(); x.arc(ox + (k % 3) * 34, 44 + (k / 3 | 0) * 34, 15, 0, 7); x.fill(); x.fillStyle = k < 3 ? '#ffc93a' : g.color; x.beginPath(); x.arc(ox + (k % 3) * 34, 42 + (k / 3 | 0) * 34, 12, 0, 7); x.fill(); } text(x, 'P1 START      P2 START', w / 2, 112, `10px ${PIX}`, '#fff'); }), { emis: 0.6, spec: 0.5 });
     const base = mat(c ? imgTex(c + '-base.jpg', 512, 128) : tex(512, 128, (x, w, h) => { x.fillStyle = '#0c0c14'; x.fillRect(0, 0, w, h); x.fillStyle = g.color; x.fillRect(0, 0, w, 6); for (let k = 0; k < 16; k++) { const bh = 20 + (k * 37 % 5) * 9; x.globalAlpha = .55; x.fillRect(k * 32 + 2, 62 - bh, 28, bh); } x.globalAlpha = 1; x.fillStyle = '#000'; x.fillRect(0, 62, w, 66); text(x, '——  BIG BANG ARCADE  ——', w / 2, 96, `17px ${PIX}`, '#ffc93a'); }), { emis: 0.6, spec: 0.3 });
     const coin = mat(c ? imgTex(c + '-coin.jpg', 256, 256) : coinT, { emis: 0.45, spec: 0.6 }), trim = solid(trimC, 0.5, 0.9);
-    const P3 = (x, p) => [x, p[1], p[0]], uvS = (p, flip) => [flip ? 1 - p[0] / 205 : p[0] / 205, 1 - p[1] / 470];
+    const P3 = (x, p) => [x, p[1], p[0]], uvS = ([z, y], flip) => {
+      // Fit the single-player wrap to the changing depth of the wood, including the recessed screen.
+      const depth = !g.singleStick || y === 225 || y === 238 ? 205 : y === 262 ? 125 : y === 400 ? 95 : 150;
+      return [flip ? 1 - z / depth : z / depth, 1 - y / 470];
+    };
     for (const [sx, flip] of [[-125, false], [125, true]]) for (const part of PARTS) for (let k = 1; k < part.length - 1; k++) tri(side, T, P3(sx, part[0]), P3(sx, part[k]), P3(sx, part[k + 1]), uvS(part[0], flip), uvS(part[k], flip), uvS(part[k + 1], flip));
     const span = (m, lo, hi, x0 = -113, x1 = 113) => quad(m, T, [x0, hi[1], hi[0]], [x1, hi[1], hi[0]], [x1, lo[1], lo[0]], [x0, lo[1], lo[0]]);
     for (let k = 0; k < OUT.length - 1; k++) { span(trim, OUT[k], OUT[k + 1], -125, -113); span(trim, OUT[k], OUT[k + 1], 113, 125); }
-    if (g.frontArt) {
+    if (g.singleStick) {
+      span(dark, OUT[0], OUT[1]);
+      span(base, [151, 154], [151, 201]);
+      span(coin, [151, 29], [151, 139], -47, 47);
+      box(trim, T, -113, 113, 3, 9, 150, 154);
+      box(solid(g.color, .95, .4), T, -113, 113, 227, 230, 205, 207);
+    } else if (g.frontArt) {
       span(mat(imgTex(g.frontArt, 512, 512), { emis: .55, spec: .5 }), OUT[0], OUT[1]);
       span(coin, [152, 10], [152, 68], -31, 31);
       box(trim, T, -113, 113, 1, 7, 150, 156);
@@ -189,7 +199,14 @@ export function buildRoom(canvas, GAMES, PRIZES, handlers, SOON = [], opts = {})
     }
     span(screen, [124, 274], [99.5, 391], -97, 97);
     span(dark, OUT[5], OUT[6]); span(marq, OUT[6], OUT[7]); span(dark, OUT[7], OUT[8]); span(dark, OUT[8], OUT[9]);
-    for (const jx of [-80, 33]) { box(solid('#16161c', 0, 1), T, jx - 3, jx + 3, 250, 280, 160, 166); sphere(solid(c ? trimC : '#ff2a3c', 0.35, 1), T, jx, 287, 163, 11); }
+    for (const jx of (g.singleStick ? [-59] : [-80, 33])) { box(solid('#16161c', 0, 1), T, jx - 3, jx + 3, 250, 280, 160, 166); sphere(solid(c && !g.singleStick ? trimC : '#ff2a3c', 0.35, 1), T, jx, 287, 163, 11); }
+    if (g.singleStick) {
+      for (const [x, color, radius] of [[6, '#ffb422', 10], [41, '#ff1b88', 10], [79, '#fff4de', 7]]) {
+        sphere(metal, T, x, 246, 165, radius + 2);
+        sphere(solid(color, .95, .85), T, x, 249, 165, radius);
+        glow(color, T, x, 254, 167, radius * 4, radius * 3);
+      }
+    }
     if (g.frontArt) for (const ox of [-57, 56]) for (let k = 0; k < 6; k++) {
       const bx = ox + k % 3 * 18, bz = 153 + Math.floor(k / 3) * 25, by = 262 - (bz - 125) * .3;
       sphere(solid(k < 3 ? '#ffcf24' : '#ef2638', .5, .9), T, bx, by + 4, bz, 7);
@@ -216,7 +233,7 @@ export function buildRoom(canvas, GAMES, PRIZES, handlers, SOON = [], opts = {})
     if (g.style === 'golf' && i >= 0 && j > i) { WING.splice(j, 1); WING.splice(i, 1); return { x: 2000, z: WZ0 + 2, th: 0 }; }
     return WING.shift();
   };
-  const place = g => g.hallSlot != null ? hallPosition(g.hallSlot) : (g.room !== 'east' && BACK.shift()) || takeWing(g) || hallPosition(0);
+  const place = g => g.hallSlot != null ? hallPosition(g.hallSlot) : (g.room !== 'east' && (g.backRight ? BACK.pop() : BACK.shift())) || takeWing(g) || hallPosition(0);
   GAMES.forEach(g => cabinet(g, place(g)));
   SOON.forEach((g, i) => cabinet(g, g.spot === 'island' ? ISLAND : g.room === 'east' ? place(g) : (g.floor && BACK.shift()) || hallPosition(g.hallSlot ?? i), true));
   // hallway banner + vault door

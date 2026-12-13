@@ -45,6 +45,11 @@ export const GAMES = [
   { hallSlot: 1, model: 'hoops', fit: 'h', id: 'bslam', title: 'Basketball Slam', color: '#ffd23e', song: 'Slam', file: 'assets/audio/slam.mp3', art: 'assets/slam-cover.jpg',
     genre: 'Sports', play: 'games/basketball-slam/', trailer: '', shots: ['assets/slam-cover.jpg'],
     blurb: 'Shoot for 30 seconds. Tap or press Space in the green zone. Beat your best or pass the device for a two-player showdown.' },
+  { id: 'midas', title: 'Midas Kong', genre: 'Platformer', color: '#ff4697', trim: '#ffb634', backRight: true, singleStick: true,
+    blurb: 'Climb six Iowa stages, dodge Ike’s kegs and reach the mic. Play the tour or chase a high score in Endless. Move with arrows or WASD, jump with Space and drop the mic with X. Touch and gamepad supported.',
+    play: 'games/midas-kong/', trailer: 'games/midas-kong/preview.mp4',
+    cab: 'assets/cabs/midas', art: 'assets/cabs/midas-cover.jpg', cabinetPhoto: 'assets/cabs/midas-cabinet.jpg',
+    shots: ['assets/cabs/midas-cover.jpg', 'assets/cabs/midas-screen.jpg'] },
 ];
 
 // Coming-soon games in the hallway. "file" = the song that plays when a player walks up
