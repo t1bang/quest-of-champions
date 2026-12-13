@@ -802,6 +802,17 @@ function openCredits() {
     Object.entries(SOCIALS).map(([who, list]) => `<h3>${who.toUpperCase()}</h3>${list.map(([n, u]) => link(n, u)).join('')}`).join('') +
     `<h3>MUSIC</h3>${MUSIC_PAGES.map(([n, u]) => link(n, u)).join('')}`, '#ffffff');
 }
+function openCircuit() {
+  show(`<h2>DAILY CIRCUIT</h2><iframe title="Daily Circuit" src="games/circuit/" style="display:block;width:100%;height:min(76dvh,690px);border:0"></iframe>`, '#ffcf42');
+  const frame = pbody.querySelector('iframe');
+  lobbyPaused = true;
+  const leave = e => {
+    if (e.origin === location.origin && e.source === frame.contentWindow && e.data?.bba === 'close-circuit') closePanel();
+  };
+  window.addEventListener('message', leave);
+  cleanup = () => { window.removeEventListener('message', leave); lobbyPaused = false; };
+}
+
 function openMap() {
   siteActivity.event('map_open');
   const groups = { GAMES: [], ACTIVITIES: [], PLACES: [], 'COMING SOON': [] };
@@ -820,7 +831,8 @@ function openMap() {
     }).join('');
     return `<details class="mapGroup" ${title === 'COMING SOON' ? '' : 'open'}><summary>${title} · ${items.length}</summary><div class="grid">${buttons}</div></details>`;
   });
-  show(`<h2>ARCADE MAP</h2><p>Choose a spot to walk there.</p>${sections.join('')}`);
+  show(`<h2>ARCADE MAP</h2><button class="btn go" id="circuit">DAILY CIRCUIT · 3 EVENTS</button><p>Choose a spot to walk there.</p>${sections.join('')}`);
+  $('#circuit').onclick = openCircuit;
   pbody.onclick = e => { const b = e.target.closest('[data-go]'); if (b) goTo(b.dataset.go); };
   cleanup = () => { pbody.onclick = null; };
 }
