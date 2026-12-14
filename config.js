@@ -53,6 +53,12 @@ export const GAMES = [
   { room: 'east', style: 'golf', id: 'golf', title: 'Big Bang Golf', color: '#35e06f', genre: 'Sports',
     play: 'games/golf/', trailer: '', art: 'games/golf/cover.jpg', shots: ['games/golf/cover.jpg'],
     blurb: 'Play the Cedar Rapids Tour in 3D, invite up to three friends or take on Daily Three. Swing with a tap, Space or an optional webcam.' },
+  { id: 'strays', title: 'Streetlight Strays', genre: 'Adventure', room: 'east', wingBackRight: true,
+    color: '#ffba54', trim: '#76f5bf', singleStick: true, stickColor: '#76f5bf',
+    blurb: 'Four hungry animals. Three districts. One night to bring breakfast home. Run with arrows or WASD, jump with Space and hold E to search. Touch controls on mobile.',
+    play: 'games/streetlight-strays/', trailer: 'games/streetlight-strays/preview.mp4',
+    cab: 'assets/cabs/strays', art: 'assets/cabs/strays-cover.jpg', cabinetPhoto: 'assets/cabs/strays-cabinet.jpg',
+    shots: ['assets/cabs/strays-cover.jpg', 'assets/cabs/strays-screen.jpg'] },
 ];
 
 // Coming-soon games in the hallway. "file" = the song that plays when a player walks up
