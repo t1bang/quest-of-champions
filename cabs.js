@@ -111,8 +111,8 @@ export function customCabinets(kit) {
       x.fillStyle = '#f1dfa6'; x.beginPath(); x.ellipse(w * 0.28, h * 0.66, 90, 26, 0, 0, TAU); x.fill();                                                               // bunker
       x.fillStyle = '#7fe08f'; x.beginPath(); x.ellipse(w / 2 + 10, h * 0.56, 110, 22, 0, 0, TAU); x.fill();                                                             // green
       x.fillStyle = '#fff'; x.fillRect(w / 2 + 8, h * 0.56 - 96, 5, 96); x.fillStyle = '#ff2a3c'; x.beginPath(); x.moveTo(w / 2 + 13, h * 0.56 - 96); x.lineTo(w / 2 + 62, h * 0.56 - 80); x.lineTo(w / 2 + 13, h * 0.56 - 62); x.fill();
-      x.fillStyle = 'rgba(8,10,20,.72)'; x.fillRect(30, 30, 330, 150); text(x, 'HOLE 1', 110, 66, `24px ${PIX}`, '#ffd23e'); text(x, 'PAR 4', 270, 66, `24px ${PIX}`, '#fff'); text(x, '412 YDS', 195, 116, `28px ${PIX}`, '#fff'); text(x, 'WIND 6 MPH →', 195, 154, `14px ${PIX}`, green);
-      x.fillStyle = 'rgba(8,10,20,.72)'; x.fillRect(0, h - 132, w, 132); fitText(x, g.title.toUpperCase(), w / 2, h - 86, 72, w - 80, '#ffd23e', '#000'); text(x, 'COMING SOON', w / 2, h - 30, `24px ${PIX}`, '#fff');
+      x.fillStyle = 'rgba(8,10,20,.72)'; x.fillRect(30, 30, 330, 150); text(x, 'HOLE 1', 110, 66, `24px ${PIX}`, '#ffd23e'); text(x, 'PAR 4', 270, 66, `24px ${PIX}`, '#fff'); text(x, '343 YDS', 195, 116, `28px ${PIX}`, '#fff'); text(x, 'CEDAR RAPIDS', 195, 154, `14px ${PIX}`, green);
+      x.fillStyle = 'rgba(8,10,20,.72)'; x.fillRect(0, h - 132, w, 132); fitText(x, g.title.toUpperCase(), w / 2, h - 86, 72, w - 80, '#ffd23e', '#000'); text(x, g.play ? 'TEE OFF' : 'COMING SOON', w / 2, h - 30, `24px ${PIX}`, '#fff');
     }), { emis: 0.95, spec: 0.2 });
     const turf = mat(tex(256, 256, (x, w) => { for (let k = 0; k < 8; k++) { x.fillStyle = k % 2 ? '#1f7a3c' : '#25904a'; x.fillRect(k * 32, 0, 32, w); } }), { emis: 0.25, spec: 0.05 });
     const matT = solid('#145a2a', 0.2, 0.05), metal = solid('#c8ccd6', 0.15, 1), white = solid('#ffffff', 0.6, 0.8);

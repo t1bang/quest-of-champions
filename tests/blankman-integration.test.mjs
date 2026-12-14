@@ -5,7 +5,10 @@ import { GAMES, SOON } from '../config.js';
 import { createReporter } from '../games/blankman/arcade-adapter.js';
 
 test('all cabinets occupy unique slots and Blankman assets resolve locally', () => {
-  assert.equal(GAMES.length, 7);
+  // Pin each released title without blocking additional cabinets.
+  for (const id of ['quest','vendetta','guerilla','gamerboy','blankman','cruizin','tiny','bslam','midas','golf']) {
+    assert.ok(GAMES.some(g => g.id === id && g.play), id);
+  }
   const ids = [...GAMES, ...SOON].map(g => g.id);
   assert.equal(new Set(ids).size, ids.length);
   const slots = [...GAMES.filter(g => g.hallSlot != null).map(g => g.hallSlot), ...SOON.filter(g => g.room !== 'east' && !g.floor && !g.spot).map((g, i) => g.hallSlot ?? i)]; // East Wing and main-floor machines take their own slots, not back-room ones

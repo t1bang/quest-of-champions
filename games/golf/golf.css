@@ -1,0 +1,1062 @@
+@font-face {
+  font-family: Bungee;
+  src: url(fonts/bungee.woff2) format('woff2');
+  font-display: swap;
+}
+@font-face {
+  font-family: Press;
+  src: url(fonts/press.woff2) format('woff2');
+  font-display: swap;
+}
+* {
+  box-sizing: border-box;
+}
+:root {
+  color-scheme: dark;
+  --ink: #062a29;
+  --paper: #fffee4;
+  --gold: #ffda40;
+  --mint: #94efb8;
+  --head: Bungee, Impact, sans-serif;
+  --mono: Press, monospace;
+}
+body {
+  margin: 0;
+  background: #062825;
+  color: var(--paper);
+  font:
+    600 15px system-ui,
+    sans-serif;
+  user-select: none;
+}
+[hidden] {
+  display: none !important;
+}
+button,
+select,
+input,
+a {
+  color: inherit;
+  font: inherit;
+  touch-action: manipulation;
+}
+button,
+select,
+input {
+  border: 2px solid #80cda890;
+  background: #114138;
+  border-radius: 6px;
+  padding: 10px 14px;
+  min-height: 42px;
+}
+button,
+select {
+  font: 14px var(--head);
+  cursor: pointer;
+  box-shadow: 0 3px #02191c;
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+button:enabled:hover,
+button:focus-visible,
+select:hover,
+a:hover {
+  color: var(--gold);
+  border-color: var(--gold);
+}
+button:active {
+  translate: 0 2px;
+  box-shadow: none;
+}
+:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+button.gold {
+  background: var(--gold);
+  border-color: #ffef82;
+  color: #112721;
+  box-shadow:
+    0 4px #a05018,
+    0 7px #061e22;
+}
+button.gold:hover:enabled {
+  color: var(--ink);
+  background: #fff290;
+}
+button[aria-pressed='true'] {
+  color: var(--gold);
+  border-color: var(--gold);
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+h2,
+h3,
+.brand {
+  font: clamp(17px, 2.4vw, 30px) / 1.12 var(--head);
+}
+.brand {
+  text-decoration: none;
+  letter-spacing: 0.5px;
+  font-size: 16px;
+  text-shadow: 0 2px 1px #03181e;
+}
+a {
+  color: var(--mint);
+}
+.screen {
+  position: relative;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  overflow: auto;
+  padding: max(14px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right))
+    max(25px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+  display: flex;
+  flex-direction: column;
+}
+header,
+footer,
+.row,
+.title,
+.search,
+.deck,
+.aim {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+header,
+footer,
+.title {
+  justify-content: space-between;
+}
+header {
+  flex: none;
+}
+#home {
+  isolation: isolate;
+  text-shadow: 0 2px #042924;
+}
+.scene {
+  position: fixed;
+  inset: 0;
+  background:
+    linear-gradient(90deg, #05221eee, #05221e91 33%, transparent 68%),
+    linear-gradient(0deg, #041d1de6, transparent 18%, transparent 86%, #02191388),
+    url('clubhouse.jpg') 65% center/cover;
+  z-index: -1;
+}
+#home header,
+#home footer {
+  margin: 0 1.5vw;
+}
+#home header button,
+footer button,
+footer a {
+  font: 12px var(--head);
+  padding: 8px 13px;
+  min-height: 36px;
+  background: #061e20de;
+  color: var(--paper);
+  border: 2px solid #ffffff52;
+  text-decoration: none;
+  border-radius: 6px;
+  box-shadow: none;
+}
+.menu {
+  width: clamp(315px, 35vw, 530px);
+  margin: auto 0 auto 5vw;
+  padding: clamp(12px, 2.5vh, 32px) 0;
+}
+h1 {
+  font: clamp(87px, min(11.9vw, 17vh), 180px) / 0.96 var(--head);
+  color: var(--gold);
+  transform: skew(-7deg) rotate(-3deg);
+  text-shadow:
+    0 0.04em #dc671a,
+    0.025em 0.075em #112526,
+    -0.02em 0.075em #112526,
+    0 0.13em 0.13em #012728;
+  letter-spacing: -0.05em;
+  margin-bottom: 0.2em;
+  -webkit-text-stroke: 0.018em #10272c;
+}
+h1 span {
+  display: block;
+  font-size: 0.49em;
+  color: var(--paper);
+  letter-spacing: -0.04em;
+  text-shadow:
+    0 0.065em #e33733,
+    0.04em 0.11em #15262b;
+}
+.stats,
+.mono,
+small,
+.deck label,
+#instructions,
+#record {
+  font: 10px/1.55 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: -0.4px;
+}
+.stats {
+  color: var(--paper);
+  font-size: clamp(9px, 0.8vw, 13px);
+  margin-bottom: clamp(14px, 4vh, 35px);
+}
+nav {
+  display: grid;
+  gap: 12px;
+  max-width: 460px;
+}
+nav button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: clamp(15px, min(1.6vw, 2.6vh), 23px);
+  min-height: clamp(46px, 7.3vh, 68px);
+  text-align: left;
+  background: #092c2bed;
+  border-color: #72cf9e;
+  box-shadow: 0 4px #031c1b;
+}
+nav button small {
+  font-size: clamp(8px, 0.7vw, 11px);
+  opacity: 0.95;
+  text-align: right;
+}
+#resume {
+  background: #295458;
+}
+#record {
+  color: var(--gold);
+  margin-top: 14px;
+  font-size: 9px;
+}
+#record:empty {
+  display: none;
+}
+.credit {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  color: #afc9b8;
+  background: #052521;
+  font: 10px/17px system-ui;
+  text-align: center;
+  z-index: 2;
+}
+.credit a {
+  color: inherit;
+  text-decoration: none;
+}
+#library {
+  background: radial-gradient(ellipse at top right, #145043, #052622 68%);
+}
+#library header {
+  padding-bottom: 12px;
+}
+#pick {
+  width: min(1170px, 100%);
+  margin: auto;
+  display: grid;
+  grid-template-columns: 1fr 1.1fr;
+  gap: clamp(16px, 3vw, 56px);
+  min-height: 0;
+  height: min(100%, 740px);
+}
+.catalog,
+#details {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  min-width: 0;
+}
+.search input {
+  width: 50%;
+  flex: 1;
+  min-width: 0;
+  background: #061f21;
+  font-size: 16px;
+}
+.search select {
+  max-width: 40%;
+  font-size: 12px;
+}
+#matches,
+#facts,
+.deck label {
+  color: var(--mint);
+}
+#courses {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-color: #558877 #092923;
+  padding: 3px 7px 4px 3px;
+}
+#courses button {
+  display: block;
+  text-align: left;
+  width: 100%;
+  font: 750 16px/1.25 system-ui;
+  padding: 12px;
+  border-radius: 0;
+  border: 0;
+  border-bottom: 1px solid #308166;
+  background: none;
+  box-shadow: none;
+}
+#courses button.active {
+  background: var(--gold);
+  color: var(--ink);
+  border-radius: 5px;
+}
+#courses span {
+  display: block;
+  font: 500 13px/1.45 system-ui;
+  opacity: 0.85;
+}
+#details {
+  overflow: auto;
+  padding: 3px 5px 10px 3px;
+  gap: 10px;
+}
+#preview {
+  position: relative;
+  min-height: 100px;
+  flex: 1;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #155448;
+}
+#preview canvas {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  inset: 0;
+}
+#courseName {
+  font-size: clamp(18px, 2vw, 30px);
+}
+#star {
+  font-size: 26px;
+  line-height: 1;
+  padding: 5px 10px;
+}
+#where,
+#notes,
+#extras {
+  font: 550 14px/1.38 system-ui;
+  color: #d2ead7;
+}
+#extras {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+}
+.row {
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.row > * {
+  flex: auto;
+  min-width: 0;
+}
+.row select {
+  font-size: 13px;
+  padding: 7px 5px;
+}
+#game {
+  padding: 0 0 max(17px, env(safe-area-inset-bottom));
+  overflow: hidden;
+}
+#game header {
+  padding: 8px max(12px, env(safe-area-inset-right)) 8px max(12px, env(safe-area-inset-left));
+  border-bottom: 3px solid #ffc941;
+}
+#hole {
+  flex: 1;
+  min-width: 0;
+  font: 15px/1.28 var(--head);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#hole small {
+  display: block;
+  font-size: 9px;
+  color: var(--mint);
+}
+#pause,
+#map,
+#score {
+  padding: 6px 13px;
+}
+#game header button {
+  font-size: 13px;
+}
+#game #pause {
+  font: 25px/1 system-ui;
+}
+.field {
+  flex: 1;
+  position: relative;
+  min-height: 0;
+}
+#links {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+.pinData,
+#wind,
+#feedback {
+  position: absolute;
+  background: #07242bec;
+  box-shadow: 0 3px #0005;
+  padding: 9px 12px;
+  border-radius: 6px;
+  pointer-events: none;
+  font: 16px/1.2 var(--head);
+  top: 12px;
+}
+.pinData {
+  left: 14px;
+}
+.pinData span {
+  display: block;
+  font: 10px/1.55 var(--mono);
+  text-transform: uppercase;
+  color: var(--gold);
+}
+#wind {
+  right: 14px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+#wind b {
+  display: inline-block;
+  font: 24px/1 system-ui;
+  color: var(--gold);
+}
+#feedback {
+  left: 50%;
+  top: 16%;
+  transform: translateX(-50%);
+  color: var(--gold);
+  text-align: center;
+  font-size: 15px;
+}
+#feedback:empty {
+  display: none;
+}
+.deck {
+  justify-content: center;
+  padding: 12px max(12px, env(safe-area-inset-right)) 12px max(12px, env(safe-area-inset-left));
+  background: #052925;
+  border-top: 3px solid #539352;
+  gap: clamp(10px, 2vw, 38px);
+  flex: none;
+}
+.club {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#club {
+  font-size: 14px;
+  width: 184px;
+}
+.aim {
+  gap: 4px;
+}
+.aim button {
+  font-size: 15px;
+  padding: 7px 10px;
+}
+#reset {
+  font-size: 12px;
+  min-width: 58px;
+}
+#swing {
+  flex: auto;
+  max-width: 420px;
+}
+#instructions {
+  min-height: 19px;
+  font-size: clamp(8px, 0.78vw, 11px);
+}
+#meter {
+  height: 24px;
+  border-radius: 3px;
+  border: 2px solid #a0d7b7;
+  position: relative;
+  background: repeating-linear-gradient(90deg, #163c39 0 calc(10% - 1px), #43695b calc(10% - 1px) 10%);
+  margin: 3px 4px;
+}
+#fill {
+  background: #64c280;
+  height: 100%;
+}
+#target,
+#cursor {
+  position: absolute;
+  display: block;
+  top: -4px;
+  bottom: -4px;
+  transform: translateX(-50%);
+}
+#cursor {
+  width: 5px;
+  background: white;
+  box-shadow: 0 0 2px 1px #14281a;
+}
+#target {
+  background: #ffdc40bb;
+  width: 7%;
+  border: 1px solid #fff463;
+}
+#hit {
+  width: clamp(112px, 14vw, 220px);
+  height: 54px;
+  font-size: clamp(15px, 2vw, 23px);
+}
+dialog {
+  color: var(--paper);
+  background: #092f30;
+  width: min(480px, 94vw);
+  max-height: 90dvh;
+  border: 3px solid var(--mint);
+  border-radius: 10px;
+  box-shadow: 0 9px 0 #021c1e;
+  overflow: auto;
+  padding: 22px;
+}
+dialog::backdrop {
+  background: #031d22a8;
+}
+#inside {
+  display: grid;
+  gap: 14px;
+}
+#inside p {
+  line-height: 1.48;
+}
+#inside h2 {
+  color: var(--gold);
+}
+#inside .row button {
+  font-size: 13px;
+}
+#inside table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 14px;
+}
+td,
+th {
+  text-align: left;
+  padding: 6px 3px;
+  border-bottom: 1px solid #436c60;
+}
+#notice {
+  position: fixed;
+  bottom: 12%;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #fff2b6;
+  color: #142626;
+  padding: 12px 20px;
+  z-index: 4;
+  border-radius: 6px;
+  box-shadow: 0 4px #071c1e;
+  max-width: 90vw;
+}
+@media (max-width: 860px) {
+  .club label {
+    display: none;
+  }
+  .menu {
+    margin-left: 1.5vw;
+  }
+  #pick {
+    gap: 14px;
+  }
+  .search {
+    flex-wrap: wrap;
+  }
+  .search select {
+    max-width: 100%;
+  }
+  .search input {
+    width: 100%;
+    flex: auto;
+  }
+  .deck {
+    gap: 10px;
+  }
+  #club {
+    width: 149px;
+    font-size: 12px;
+  }
+  #hit {
+    width: 120px;
+  }
+}
+@media (max-width: 680px) {
+  .screen {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+  .scene {
+    background:
+      linear-gradient(180deg, #03212175, transparent 30%, #03221ee0 84%, #03221e 99%),
+      url(clubhouse.jpg) 80% center/cover;
+  }
+  .menu {
+    width: min(100%, 400px);
+    margin: auto auto 3vh;
+  }
+  #home header,
+  #home footer {
+    margin: 0;
+  }
+  .brand {
+    font-size: 13px;
+  }
+  h1 {
+    font-size: min(25vw, 14vh);
+  }
+  #pick {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    flex: 1;
+  }
+  .catalog {
+    height: 44%;
+    flex-shrink: 0;
+    gap: 6px;
+  }
+  .catalog:has(#courses button:only-child) {
+    height: auto;
+  }
+  .catalog:has(#courses button:only-child) #courses {
+    flex: auto;
+  }
+  #library header {
+    padding-bottom: 7px;
+  }
+  #details {
+    flex: 1;
+    gap: 5px;
+  }
+  #preview {
+    min-height: 65px;
+  }
+  .search input {
+    width: 58%;
+    flex: 1;
+    padding: 7px;
+  }
+  .search select {
+    max-width: 39%;
+    padding: 6px;
+  }
+  #courses button {
+    font-size: 15px;
+    padding: 7px;
+  }
+  #where,
+  #extras,
+  #notes {
+    font-size: 12px;
+  }
+  #game header {
+    gap: 6px;
+    padding: 6px;
+  }
+  #game header button {
+    padding: 6px 9px;
+    font-size: 11px;
+  }
+  #hole {
+    font-size: 13px;
+  }
+  #hole small,
+  #facts {
+    font-size: 8px;
+  }
+  #score {
+    max-width: 80px;
+  }
+  .pinData,
+  #wind {
+    top: 8px;
+    font-size: 13px;
+    padding: 7px;
+  }
+  #feedback {
+    font-size: 12px;
+    width: max-content;
+    max-width: 92%;
+  }
+  .deck {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 7px 14px;
+    padding: 8px 12px 10px;
+  }
+  .club,
+  .aim {
+    justify-content: space-between;
+  }
+  .aim button {
+    flex: 1;
+  }
+  .club select#club {
+    width: 100%;
+  }
+  #hit {
+    width: 100%;
+    height: 48px;
+  }
+}
+@media (max-height: 560px) and (orientation: landscape) {
+  #home {
+    padding: 6px 12px 20px;
+  }
+  .menu {
+    width: 340px;
+    margin: auto 1vw;
+    padding: 4px 0;
+  }
+  h1 {
+    font-size: 56px;
+    margin: 0.05em 0 0.15em;
+  }
+  .stats {
+    margin: 5px 0 8px;
+    font-size: 8px;
+  }
+  nav {
+    gap: 7px;
+  }
+  nav button {
+    font-size: 14px;
+    min-height: 34px;
+    padding: 5px 10px;
+  }
+  #home header button,
+  footer button,
+  footer a {
+    min-height: 28px;
+    padding: 4px 9px;
+    font-size: 10px;
+  }
+  #home footer {
+    position: fixed;
+    right: 12px;
+    bottom: 21px;
+  }
+  #library {
+    padding: 6px 10px 19px;
+  }
+  #pick {
+    display: grid;
+    height: 100%;
+  }
+  .catalog {
+    height: 100%;
+  }
+  #preview {
+    display: none;
+  }
+  #library header {
+    padding-bottom: 6px;
+  }
+  .search {
+    flex-wrap: nowrap;
+  }
+  .catalog,
+  #details {
+    gap: 6px;
+  }
+  .search input {
+    width: 52%;
+    flex: auto;
+    padding: 6px;
+  }
+  .search select {
+    max-width: 44%;
+    padding: 5px;
+  }
+  .field .pinData,
+  .field #wind {
+    font-size: 12px;
+    top: 6px;
+    padding: 5px 9px;
+  }
+  #game header {
+    padding: 3px 8px;
+  }
+  #game header button,
+  .aim button,
+  #club {
+    min-height: 33px;
+  }
+  #hole {
+    font-size: 12px;
+  }
+  #hole small,
+  .pinData span {
+    font-size: 8px;
+  }
+  .deck {
+    display: flex;
+    padding: 5px 7px;
+    gap: 8px;
+  }
+  #hit {
+    width: 105px;
+    height: 40px;
+    font-size: 13px;
+  }
+  #club {
+    width: 140px;
+  }
+  .aim button {
+    padding: 5px 6px;
+  }
+  #menu {
+    padding: 6px;
+  }
+  #meter {
+    height: 17px;
+  }
+  .deck label {
+    display: none;
+  }
+  .deck #instructions {
+    font-size: 8px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  nav button {
+    transition: transform 0.14s;
+  }
+  nav button:hover {
+    transform: translateX(4px);
+  }
+}
+
+.demo header,
+.demo footer,
+.demo nav,
+.demo .credit {
+  display: none;
+}
+.demo .menu {
+  margin: auto 0 auto 4vw;
+  width: 59%;
+}
+.demo .stats {
+  font-size: 1.7vw;
+  margin: 0;
+}
+.demo h1 {
+  font-size: 15vw;
+}
+.demo .scene {
+  background:
+    linear-gradient(90deg, #002721c9, transparent 70%),
+    url(clubhouse.jpg) center/cover;
+}
+
+#designer {
+  background: radial-gradient(circle at 23% 50%, #194936, #052723);
+}
+#draftYards {
+  color: var(--mint);
+  text-align: right;
+  max-width: 35%;
+}
+.workbench {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 4vw;
+  flex: 1;
+  min-height: 0;
+  padding: 14px 0 6px;
+}
+.drawing {
+  height: 100%;
+  max-width: 50%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 0;
+}
+#draftMap {
+  display: block;
+  width: auto;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  border: 2px solid #88c192;
+  touch-action: none;
+  cursor: crosshair;
+  border-radius: 9px;
+  box-shadow: 0 6px #021e1e;
+}
+.tools {
+  display: grid;
+  gap: 14px;
+  max-width: 375px;
+  max-height: 100%;
+  overflow: auto;
+  padding: 5px;
+}
+.tools input {
+  font-size: 16px;
+  width: 100%;
+  min-width: 0;
+}
+.tools button {
+  padding: 9px 10px;
+}
+.tools [aria-pressed='true'] {
+  background: var(--gold);
+  color: var(--ink);
+}
+#draftHelp {
+  min-height: 3em;
+  color: var(--gold);
+  font: 600 15px/1.4 system-ui;
+}
+.fine {
+  font: 500 13px/1.38 system-ui;
+  color: #bcd7c3;
+}
+@media (max-width: 680px) and (orientation: portrait) {
+  #designer {
+    padding: 6px 10px 24px;
+  }
+  #designer header {
+    gap: 6px;
+  }
+  #designer header button {
+    font-size: 11px;
+    padding: 5px;
+  }
+  #designer h2 {
+    font-size: 15px;
+  }
+  #draftYards {
+    font-size: 8px;
+  }
+  .workbench {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 6px 0;
+    gap: 4px;
+    min-height: 520px;
+  }
+  .drawing {
+    flex: 1;
+    height: auto;
+    max-width: 100%;
+    display: flex;
+    justify-content: center;
+  }
+  .tools {
+    max-height: none;
+    max-width: 420px;
+    width: 100%;
+    margin: 0 auto;
+    gap: 7px;
+    flex: none;
+  }
+  .tools button,
+  .tools select,
+  .tools input {
+    padding: 5px 7px;
+    min-height: 38px;
+  }
+  .tools button,
+  .tools select {
+    font-size: 12px;
+  }
+  #draftHelp {
+    min-height: 2.5em;
+    font-size: 13px;
+    line-height: 1.2;
+  }
+  .fine {
+    font-size: 11px;
+  }
+}
+@media (max-height: 560px) and (orientation: landscape) {
+  .tools {
+    gap: 6px;
+  }
+  .tools button,
+  .tools input {
+    min-height: 33px;
+    padding: 5px;
+  }
+  #draftHelp {
+    min-height: 2em;
+    font-size: 12px;
+  }
+}
+
+#designer .drawing {
+  container-type: size;
+  width: 50%;
+  flex-shrink: 0;
+}
+#designer #draftMap {
+  height: min(100cqh, 166.667cqw);
+  width: min(100cqw, 60cqh);
+}
+@media (max-width: 680px) and (orientation: portrait) {
+  #designer .drawing {
+    width: 100%;
+    flex: 1;
+  }
+}
+.demo #game {
+  padding: 0;
+}
+.demo #game header,
+.demo .deck,
+.demo #wind,
+.demo .pinData {
+  display: none;
+}
+.demo #demoTitle {
+  position: absolute;
+  left: 3%;
+  top: 4%;
+  font: clamp(10px, 2vw, 21px) var(--head);
+  background: #042622e8;
+  color: var(--gold);
+  padding: 7px 10px;
+  border-radius: 3px;
+}

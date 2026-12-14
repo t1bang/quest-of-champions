@@ -26,7 +26,7 @@ async function supabaseAction(action, body, game, authorization) {
   return data;
 }
 
-const GAMES = ['quest', 'vendetta', 'guerilla', 'gamerboy', 'blankman', 'cruizin', 'tiny', 'bslam', 'midas'];
+const GAMES = ['quest', 'vendetta', 'guerilla', 'gamerboy', 'blankman', 'cruizin', 'tiny', 'bslam', 'midas', 'golf'];
 const R_URL = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
 const R_TOK = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
 
@@ -225,6 +225,8 @@ export default async function handler(req, res) {
     if (!['GET', 'POST'].includes(req.method)) throw fail(405, 'Method not allowed');
     if (req.method !== 'POST' && !['board', 'comments'].includes(q.a)) throw fail(405, 'Use POST for this action');
     if (JSON.stringify(b).length > 32768) throw fail(413, 'Request too large');
+    if (q.a === 'earn' && b.game === 'golf' && b.why === 'score' &&
+        (!Number.isInteger(b.score) || b.score < 500 || b.score > 1600)) throw fail(400, 'Invalid golf score');
     const fn = actions[q.a];
     if (!fn) throw fail(404, 'Unknown action');
     res.setHeader('Cache-Control', 'no-store');
