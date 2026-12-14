@@ -91,6 +91,8 @@ export function mount(root,id,ctx){
     click('#monitor',()=>{sound=!sound;audio.sound(sound);find('#monitor').textContent=sound?'♫ ON':'♫ OFF'});
   }
   const reset=()=>{cancel();find('#results').hidden=true};
+  let played=false;
+  const markPlayed=()=>{if(!played){played=true;ctx.onStart?.()}};
   on(root,'pointerdown',()=>audio.unlock());
   on(root,'click',()=>audio.unlock());
   on(window,'keydown',e=>{
@@ -144,11 +146,11 @@ export function mount(root,id,ctx){
     function toggle(){
       if(run)return stop();
       if(!audio.unlock())return status('Audio unavailable');
-      step=0;next=audio.now()+.02;run=true;update();status('Looping · 4/4');find('#play').textContent='Ⅱ STOP';
+      markPlayed();step=0;next=audio.now()+.02;run=true;update();status('Looping · 4/4');find('#play').textContent='Ⅱ STOP';
     }
     on(find('#matrix'),'click',e=>{
       const b=e.target.closest('button');if(!b)return;
-      const {row,step:s,lane}=b.dataset;audio.unlock();
+      const {row,step:s,lane}=b.dataset;markPlayed();audio.unlock();
       if(lane!=null)return audio.pad(+lane);
       beat.rows[row]^=1<<s;if(!run&&(beat.rows[row]&(1<<s)))audio.pad(+row);paint();
     });
@@ -246,6 +248,7 @@ export function mount(root,id,ctx){
     }
     function select(i){chosen=i;paint();if(!active)status(chords[i].name+' · '+chords[i].frets)}
     function play(){
+      markPlayed();
       audio.unlock();
       if(guitar)pitches(chords[chosen]).forEach((n,i)=>audio.note(n,audio.now()+.025*i,true));
       else if(!find('#sensor').textContent.startsWith('DISABLE'))audio.pad(1);
@@ -282,7 +285,7 @@ export function mount(root,id,ctx){
     click('#strum',play);
     click('#lesson',()=>{
       if(active)return hide();
-      reset();active=true;cue.hidden=false;lastHit=-1;clock=performance.now()+1600;score=index=chain=0;
+      markPlayed();reset();active=true;cue.hidden=false;lastHit=-1;clock=performance.now()+1600;score=index=chain=0;
       if(guitar){lessonSeed=level+1;find('#nextlesson').disabled=true;select(chord())}
       find('#lesson').textContent='STOP';status('Watch the gold line');
     });
@@ -327,6 +330,7 @@ export function mount(root,id,ctx){
       after(()=>{phase='reply';display();status('Your turn · '+score+' pts')},420+length*pace);
     }
     function press(i){
+      markPlayed();
       if(phase==='demo')return;
       audio.unlock();sound(i);
       if(phase==='free'){status(pads[i]);return}
@@ -344,7 +348,7 @@ export function mount(root,id,ctx){
     });
     click('#round',()=>{
       if(phase!=='free')return free();
-      audio.unlock();reset();length=3;score=0;hints=0;demo();
+      markPlayed();audio.unlock();reset();length=3;score=0;hints=0;demo();
     });
     click('#repeat',()=>{if(phase==='reply'){score-=cursor*10;hints++;demo()}});
     input=k=>{
@@ -367,7 +371,7 @@ export function mount(root,id,ctx){
     }
     function update(){status(pairs+' / 6 pairs · '+tries+' turns')}
     tiles.forEach((b,i)=>on(b,'click',()=>{
-      if(wait||b.disabled)return;audio.unlock();
+      if(wait||b.disabled)return;markPlayed();audio.unlock();
       const n=deck[i];b.disabled=true;b.classList.add('flip');b.style.setProperty('--pad',colors[n]);
       b.querySelector('small').textContent=cuts[n];b.setAttribute('aria-label',cuts[n]);
       [0,3+n%2,7].forEach((d,j)=>audio.note(47+n*3+d,audio.now()+j*.08));

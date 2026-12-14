@@ -1,3 +1,4 @@
+import { GAMES } from '../config.js';
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -29,7 +30,7 @@ async function context({signed=false,mobile=false,owner=false,enabled=false}={})
       const next={game:body.game,data:body.data,revision:(save?.revision||0)+1};saves.set(body.game,next);json={save:next};
     } else if(action==='run_start')json={id:body.id};
     else if(action.startsWith('lobby_'))json={code:'ABCDEF123456',game:'blankman',members:[{name:'QA Player',host:true}]};
-    else if(action==='library')json={games:['quest','vendetta','guerilla','gamerboy','blankman'].map(game=>({game,best_score:null,launches:0,save_revision:saves.get(game)?.revision||null}))};
+    else if(action==='library')json={games:GAMES.map(({id:game})=>({game,best_score:null,launches:0,save_revision:saves.get(game)?.revision||null}))};
     else if(action==='site_events')json={accepted:body.events.length};
     else if(action==='site_dashboard')json={players:19,linked:1,opted_in:1,saves:1,site:{visits:4,players:1,actions:[{kind:'library_view',total:3}]},games:[{game:'blankman',launches:3,players:1,active_seconds:120}],events:[{game:'blankman',kind:'level_complete',stage:0,total:2}]};
     else if(action==='export')json={profile:player,saves:[...saves.values()]};
@@ -55,7 +56,7 @@ try {
     assert.match(await p.locator('#pbody').innerText(),/Guest play stays on this device/);
     assert.equal(await p.locator('[data-social]').count(),0);assert.equal(calls.length,0);
     assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
-    await p.click('#my-arcade');await p.locator('[data-library-game]').first().waitFor();assert.equal(await p.locator('[data-library-game]').count(),5);assert.equal(calls.length,0);await p.screenshot({path:`${out}/guest-${mobile?'mobile':'desktop'}.png`});ok(`${mobile?'Mobile':'Desktop'} entrance stays simple; guest name stays local; disabled providers hidden`);
+    await p.click('#my-arcade');await p.locator('[data-library-game]').first().waitFor();assert.equal(await p.locator('[data-library-game]').count(),GAMES.length);assert.equal(calls.length,0);await p.screenshot({path:`${out}/guest-${mobile?'mobile':'desktop'}.png`});ok(`${mobile?'Mobile':'Desktop'} entrance stays simple; guest name stays local; disabled providers hidden`);
     await c.close();
   }
   const {c,p,calls,conflict}=await context({signed:true,owner:true,enabled:true});
@@ -65,7 +66,7 @@ try {
   await p.click('#owner-stats');await p.locator('.passport-metrics').waitFor();
   assert.match(await p.locator('#pbody').innerText(),/3 launches/);await p.screenshot({path:`${out}/owner-dashboard.png`});
   ok('Linked player restores, analytics defaults off, opt-in saves, and owner dashboard renders');
-  await p.click('#passport-back');await p.click('#my-arcade');await p.locator('[data-library-game=blankman]').waitFor();assert.equal(await p.locator('[data-library-game]').count(),5);ok('My Arcade includes all five games under one account');await p.click('[data-library-save=blankman]');await p.locator('#cloud-upload').waitFor();
+  await p.click('#passport-back');await p.click('#my-arcade');await p.locator('[data-library-game=blankman]').waitFor();assert.equal(await p.locator('[data-library-game]').count(),GAMES.length);ok('My Arcade includes all cabinets under one account');await p.click('[data-library-save=blankman]');await p.locator('#cloud-upload').waitFor();
   await p.click('#cloud-upload');await p.locator('[data-library-game=blankman]').waitFor();
   assert.ok(calls.some(x=>x.action==='save_put' && x.body.data.stage===1));ok('Blankman local progress uploads with a revision and enables cloud saving');
   await p.click('[data-library-save=blankman]');await p.locator('#cloud-upload').waitFor();conflict();
@@ -116,7 +117,7 @@ try {
   const m=await context({signed:true,mobile:true});await m.p.waitForFunction(()=>document.querySelector('#who').textContent==='QA Player');
   await m.p.click('#genter');await m.p.click('#who');assert.equal(await m.p.locator('#owner-stats').count(),0);
   assert.equal(await m.p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
-  await m.p.click('#my-arcade');await m.p.locator('[data-library-game]').first().waitFor();assert.equal(await m.p.locator('[data-library-game]').count(),5);assert.equal(await m.p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);await m.p.screenshot({path:`${out}/passport-mobile.png`});ok('Mobile player passport fits and hides owner controls from regular players');await m.c.close();
+  await m.p.click('#my-arcade');await m.p.locator('[data-library-game]').first().waitFor();assert.equal(await m.p.locator('[data-library-game]').count(),GAMES.length);assert.equal(await m.p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);await m.p.screenshot({path:`${out}/passport-mobile.png`});ok('Mobile player passport fits and hides owner controls from regular players');await m.c.close();
   assert.deepEqual(errors,[]);ok('No browser runtime errors');
   writeFileSync(`${out}/results.json`,JSON.stringify({base,checks,errors,auth:'Mocked browser accounts; real database isolation tested separately with rolled-back fixtures.'},null,2));
 } finally { await browser.close(); }

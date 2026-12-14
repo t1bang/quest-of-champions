@@ -1,5 +1,5 @@
 import { createLobbySounds } from './lobby-sounds.js?v=arcade-physics-1';
-import { GAMES, SONGS, MUSIC_PAGES, DONATE, SOCIALS, CLAIM_HELP, BGM, SOON, MACHINES, VAULT, SOCIAL_AUTH, JUKEBOX_PLAYLIST, WALL_VIDEO, WALL_SONG } from './config.js?v=golf-1';
+import { GAMES, SONGS, MUSIC_PAGES, DONATE, SOCIALS, CLAIM_HELP, BGM, SOON, MACHINES, VAULT, SOCIAL_AUTH, JUKEBOX_PLAYLIST, WALL_VIDEO, WALL_SONG } from './config.js?v=picks-1';
 import { PRIZES, REWARDS, REAL_PRIZES_LIVE, BAR, TOKEN_PACK, WEAR, SLOTS, JEWELRY, DEFAULT_FIT, MOVES, UPGRADES } from './prizes.js?v=encore-1';
 import { TITLES,reactions,beatCopy,challenge } from './encore.js?v=encore-1';
 import { createMoves, SPRITE } from './moves.js?v=encore-1';
@@ -13,7 +13,10 @@ import { COVERS, playTrailer } from './art.js';
 import { buildRoom, DIMS } from './room.js?v=golf-1';
 import { createX2 } from './x2.js?v=encore-1';
 import { supabase, authHeaders, playerCall, enabledProviders, escapeHtml, createActivityTracker } from './player-services.js';
-import { GAME_SERVICES, saveFor, createSiteTracker } from './game-services.js?v=golf-1';
+import { GAME_SERVICES, saveFor, createSiteTracker } from './game-services.js?v=picks-1';
+
+import { matches, selections, searchBox, bindSearch } from './discovery.js?v=picks-1';
+import { gameShelf } from './game-shelf.js?v=picks-1';
 
 const $ = s => document.querySelector(s);
 // anonymous activity counts for the admin hub (hub.js loads after this file, so early calls wait for it)
@@ -130,6 +133,12 @@ const physicsTitles = {hockey:'AIR HOCKEY',bowling:'BOWLING',pool:'POOL',roller:
 const cabinets = new Map(GAMES.map(g => [g.id, g]));
 for (const [id,title] of Object.entries(physicsTitles)) cabinets.set(id,{id,title,color:'#ffc93a'});
 for (const [id,title] of Object.entries(TITLES)) if(stations[id]) cabinets.set(id,{id,title,color:'#45f6de'});
+const catalog = [
+  ...GAMES.map(game=>({...game, group:'Cabinets'})),
+  ...Object.entries(physicsTitles).map(([id,title])=>({id,title,group:'Arcade Physics',genre:id==='claw'?'Prizes':'Sports'})),
+  ...Object.entries(TITLES).filter(([id])=>stations[id]).map(([id,title])=>({id,title,group:'Studio + Encore',genre:'Music'}))
+];
+const myPicks = () => selections(store, auth.pid, catalog);
 function physicsLinks(){
   return `<section class="physics-links"><h3>ARCADE PHYSICS</h3>${Object.entries(physicsTitles).map(([id,title])=>`<button class="btn" data-physics="${id}">${title}</button>`).join('')}</section>`;
 }
@@ -283,7 +292,7 @@ function roomPad(dt, blocked) {
   if (blocked) {
     if (!panel.hidden && !pbody.querySelector('input:focus, textarea:focus')) {
       if (tap(1)) { closePanel(); return; }
-      if (!pbody.querySelector('.mapGroup, #gplay')) return;
+      if (!pbody.querySelector('.mapGroup, #gplay, #shelf')) return;
       const items = Array.from(pbody.querySelectorAll('summary, button:not(:disabled)')).filter(b => b.getClientRects().length);
       const index = items.indexOf(document.activeElement);
       const step = tap(13) || tap(15) ? 1 : tap(12) || tap(14) ? -1 : 0;
@@ -706,6 +715,7 @@ function launchGame(g) {
     if (launch !== current) return;
     if (!paid || current.owner !== auth.pid) return exitGame();
     current.active = true;
+    myPicks().played(g.id);
     current.pending = false;
     loading.hidden = true;
     gf.querySelector('.gfbar').inert = false;
@@ -830,8 +840,8 @@ function openEncore(id,invite=null){
   stopJuke();prox.pause();proxId=null;pauseBgm(true);lobbyPaused=true;playingStation=id;
   let closed=false,destroy;
   cleanup=()=>{closed=true;destroy?.();playingStation='';lobbyPaused=false;pauseBgm(false)};
-  import('./studio.js?v=encore-1').then(({mount})=>{
-    if(!closed) destroy=mount($('#console'),id,{invite,store,toast,share:broadcastEncore,muted:()=>muted});
+  import('./studio.js?v=picks-1').then(({mount})=>{
+    if(!closed) destroy=mount($('#console'),id,{invite,store,toast,onStart:()=>myPicks().played(id),share:broadcastEncore,muted:()=>muted});
   }).catch(err=>{console.error(err);if(!closed)$('#console').textContent='Could not load this station. Close and try again.'});
 }
 const quietMotion=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -981,17 +991,29 @@ function openMap() {
       : activities.has(s.id) ? 'ACTIVITIES' : 'PLACES';
     groups[group].push(s);
   }
-  const sections = Object.entries(groups).filter(([,items]) => items.length).map(([title,items]) => {
-    const buttons = items.map(s => {
-      const label = physicsTitles[s.id] || s.label.replace(/^(COMING SOON: |(PLAY|OPEN|SEE|SHOP) (THE |MY )?)/, '');
-      return `<button class="btn" data-go="${escapeHtml(s.id)}">${escapeHtml(label)}</button>`;
-    }).join('');
-    return `<details class="mapGroup" ${title === 'COMING SOON' ? '' : 'open'}><summary>${title} · ${items.length}</summary><div class="grid">${buttons}</div></details>`;
-  });
-  show(`<h2>ARCADE MAP</h2><button class="btn go" id="circuit">DAILY CIRCUIT · 3 EVENTS</button><p>Choose a spot to walk there.</p>${sections.join('')}`);
+
+  const destinations = Object.entries(groups).map(([group,items])=>[group,items.map(s=>({
+    id:s.id, group, genre:cabinets.get(s.id)?.genre,
+    title:physicsTitles[s.id] || s.label.replace(/^(COMING SOON: |(PLAY|OPEN|SEE|SHOP) (THE |MY )?)/, '')
+  }))]);
+  show(`<h2>ARCADE MAP</h2><button class="btn go" id="circuit">DAILY CIRCUIT · 3 EVENTS</button>
+    <button class="btn" id="to-games">MY ARCADE</button>${searchBox('Find a game, room or activity')}
+    <p class="found" role="status"></p><div data-search-results></div>`);
   $('#circuit').onclick = openCircuit;
+  $('#to-games').onclick = openMyArcade;
+  const release=bindSearch(pbody, query=>{
+    let count=0;
+    pbody.querySelector('[data-search-results]').innerHTML=destinations.map(([title,all])=>{
+      const items=all.filter(s=>matches(query,s));
+      if(!items.length)return '';
+      count+=items.length;
+      const buttons=items.map(s=>`<button class="btn" data-go="${escapeHtml(s.id)}">${escapeHtml(s.title)}</button>`).join('');
+      return `<details class="mapGroup" ${query.trim()||title!=='COMING SOON'?'open':''}><summary>${title} · ${items.length}</summary><div class="grid">${buttons}</div></details>`;
+    }).join('');
+    pbody.querySelector('.found').textContent=count ? count+' '+(count===1?'stop':'stops')+' · Choose a spot to walk there.' : 'No stops found. Try a game or room name.';
+  }, closePanel);
   pbody.onclick = e => { const b = e.target.closest('[data-go]'); if (b) goTo(b.dataset.go); };
-  cleanup = () => { pbody.onclick = null; };
+  cleanup = () => { release();pbody.onclick = null; };
 }
 // ---------------- the lounge: couches, bar, table games ----------------
 function sitDown(id) {
@@ -1068,9 +1090,9 @@ async function openAirHockey() {
   lobbyPaused = true;
   cleanup = () => { closed = true; lobbyPaused = false; destroy?.(); };
   try {
-    const { mountHockey } = await import('./air-hockey.js');
+    const { mountHockey } = await import('./air-hockey.js?v=picks-1');
     if (closed) return;
-    destroy = mountHockey(root, cues, (you, cpu) => hub('hockey_done', you));
+    destroy = mountHockey(root, cues, (you, cpu) => hub('hockey_done', you), () => myPicks().played('hockey'));
     root.querySelector('[data-classic]').onclick = () => openMini('hockey', true);
     root.querySelector('[data-vs]').onclick = () => { if (needMe()) versus.pick('hockey'); };
   } catch (err) {
@@ -1085,10 +1107,10 @@ async function openPhysics(kind) {
   lobbyPaused = true;
   cleanup = () => { closed = true; lobbyPaused = false; destroy?.(); };
   try {
-    const { mount } = await import('./physics/play.js');
+    const { mount } = await import('./physics/play.js?v=picks-1');
     if (closed) return;
     destroy = mount(root, kind, {
-      store, cues, finish: score => hub(kind + '_done', score),
+      store, cues, onStart: () => myPicks().played(kind), finish: score => hub(kind + '_done', score),
       classic: MINI[kind] ? () => openMini(kind, true) : null,
       versus: () => { if (needMe()) versus.pick(kind); }
     });
@@ -1118,6 +1140,7 @@ function openMini(kind, classic) {
   raf = requestAnimationFrame(draw);
   const act = () => {
     if (done || frozen != null) return;
+    if(round===0 && physicsTitles[kind])myPicks().played(kind);
     frozen = pos(performance.now()); const a = 1 - Math.abs(frozen - 0.5) * 2, pts = g.score(a, left); total += pts; if (g.pool) left -= pts; round++;
     $('#mtxt').textContent = pts ? `+${pts} ${g.unit}!` : 'MISSED!';
     setTimeout(() => { if (!$('#mcv')) return; if (round >= g.rounds || (g.pool && left <= 0)) { done = true; $('#mgo').hidden = true; $('#magain').hidden = false; $('#mtxt').textContent = `FINAL: ${total} ${g.unit}` + (g.pool && total >= 10 ? ' — STRIKE OUT!' : ''); } else { frozen = null; t0 = performance.now(); } }, 800);
@@ -1449,32 +1472,30 @@ function openProfile() {
     } catch(err) { toast(err.message); }
   };
 }
-async function openMyArcade() {
+function openMyArcade() {
   siteActivity.event('library_view');
-  show('<span class="tag">BIG BANG ARCADE</span><h2>MY ARCADE</h2><p>Loading your games…</p>');
-  const version=panelVersion;let stats=[];
-  if(me?.linked)try{stats=(await playerCall('library')).games;}catch{toast('Personal stats are unavailable. You can still play.');}
-  if(version!==panelVersion)return;
-  show(`<span class="tag">BIG BANG ARCADE · ONE ACCOUNT, EVERY GAME</span><h2>MY ARCADE</h2>
-    <p>All your games, scores and supported cloud saves in one place.</p>
-    ${physicsLinks()}
-    <div class="arcade-library">${GAMES.map(g=>{
-      const row=stats.find(s=>s.game===g.id)||{}, service=GAME_SERVICES[g.id], local=saveFor(g.id)?.clean(store.get(saveFor(g.id)?.key));
-      return `<article class="library-game" data-library-game="${g.id}" style="--game-color:${g.color}"><img src="${g.art}" alt="${escapeHtml(g.title)}" loading="lazy"><div>
-        <h3>${escapeHtml(g.title)}</h3><p class="dim">${row.best_score==null?'NO ONLINE SCORE YET':'BEST SCORE '+Number(row.best_score).toLocaleString()}${row.launches?' · '+row.launches+' SHARED SESSIONS':''}</p>
-        <p class="dim">${row.save_revision?'CLOUD SAVE CONNECTED':local?'PROGRESS ON THIS DEVICE':service?.save?'CLOUD SAVE AVAILABLE':'SAVES MANAGED INSIDE THE GAME'}</p>
-        <button class="btn go" data-library-play="${g.id}">PLAY</button><button class="btn" data-library-board="${g.id}">SCORES</button>
-        ${service?.save?`<button class="btn" data-library-save="${g.id}">${me?.linked?'SAVE SLOT':'CONNECT TO SAVE'}</button>`:''}</div></article>`;
-    }).join('')}</div><p class="dim">Your Big Bang Arcade account is shared across the catalog. Games hosted on separate websites still need their own progress adapter before cloud saves can sync here.</p>
-    <button class="btn" id="library-account">MY ACCOUNT</button>${me?.linked?'<button class="btn" id="library-lobbies">INVITE LOBBIES</button>':''}`, '#ffc93a');
-  pbody.onclick=e=>{
-    const play=e.target.closest('[data-library-play]'),board=e.target.closest('[data-library-board]'),save=e.target.closest('[data-library-save]');
-    if(play)openGame(GAMES.find(g=>g.id===play.dataset.libraryPlay));
-    if(board)openBoard(board.dataset.libraryBoard);
-    if(save){if(me?.linked)openCloudSave(save.dataset.librarySave);else openProfile();}
-  };
-  cleanup=()=>{pbody.onclick=null;};$('#library-account').onclick=openProfile;
-  if($('#library-lobbies'))$('#library-lobbies').onclick=()=>openLobby();
+  show('<div id="shelf"></div>', '#ffc93a');
+  const owner=auth.pid, version=panelVersion;
+  const shelf=gameShelf($('#shelf'),{
+    catalog, picks:myPicks(), linked:!!me?.linked, escapeHtml, closePanel,
+    saveStatus(id){
+      const save=saveFor(id);
+      return {supported:!!save, local:!!save?.clean(store.get(save.key))};
+    },
+    play(id){
+      if(physicsTitles[id])return openMini(id);
+      if(TITLES[id])return openEncore(id);
+      openGame(cabinets.get(id));
+    },
+    board:openBoard, save:id=>me?.linked?openCloudSave(id):openProfile(),
+    account:openProfile, invites:()=>openLobby(), map:openMap, toast
+  });
+  cleanup=shelf.destroy;
+  if(me?.linked)playerCall('library').then(({games})=>{
+    if(version===panelVersion && owner===auth.pid)shelf.update(games);
+  }).catch(()=>{
+    if(version===panelVersion && owner===auth.pid)shelf.update(null);
+  });
 }
 function cloudSlot(game){
   let slot=cloudSlots.get(game);
