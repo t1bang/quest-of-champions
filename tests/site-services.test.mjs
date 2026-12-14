@@ -1,12 +1,13 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {GAMES} from '../config.js';
+import {CEDAR} from '../cedar-cabinet.js';
 import {GAME_SERVICES,cleanQuestSave,createSiteTracker} from '../game-services.js';
 import {createQuestObserver} from '../games/quest-of-champions/arcade-adapter.js';
 import handler from '../api/player.js';
 
 test('every live cabinet is represented in the shared account integration registry',()=>{
-  assert.deepEqual(Object.keys(GAME_SERVICES).sort(),GAMES.map(g=>g.id).sort());
+  assert.deepEqual(Object.keys(GAME_SERVICES).sort(),[...GAMES,CEDAR].map(g=>g.id).sort());
   const saves=Object.values(GAME_SERVICES).filter(g=>g.save).map(g=>g.save.key);
   assert.equal(new Set(saves).size,saves.length);
 });

@@ -56,6 +56,7 @@ function intro(i){
  menu.querySelector('.hot').onclick=start;menu.lastElementChild.onclick=home;
 }
 function finish(){
+ stats('finish',points);
  if(!practice)results.push(points);
  const total=practice?points:results.reduce((a,b)=>a+b,0),end=!practice&&stage===2;
  if(end&&total>best())try{localStorage.setItem(bestKey,JSON.stringify({day,score:total}))}catch{}
@@ -70,7 +71,11 @@ const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const pegs=[];
 for(let r=0;r<6;r++)for(let x=r%2?120:60;x<710;x+=120)pegs.push([x,125+r*65]);
+function stats(action,score){
+ if(parent!==window)parent.postMessage({bba:'stats',v:1,game:['bot','pilot','peg'][mode],action,score,mode:practice?'practice':'daily'},location.origin);
+}
 function start(){
+ stats('start');
  menu.hidden=true;play.hidden=false;board.focus({preventScroll:true});keys.clear();drag=null;
  seed=(Date.parse(day)/86400000)*11+mode;points=time=acc=flash=0;target=-1;previous=-1;objects=[];cursor=360;hit=0;
  paused=false;$('#pause').textContent='Pause';$('#tip').textContent=games[mode][2];

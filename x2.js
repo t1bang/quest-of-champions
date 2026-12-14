@@ -2,7 +2,7 @@
 // Walking through the new doorways, the mirrors, the library books and what they open, the seals, the gloves and
 // the sword, loose basketballs and the Shoot'em hoop, laser tag, the kid zone piano.
 import { PLAN, BOOKS, SECRET_ORDER } from './rooms2.js?v=crew-2';
-import {createLaser} from './laser-play.js?v=crew-2';
+import {createLaser} from './laser-play.js?v=stats-1';
 
 export function createX2(c) {
   const { P, room, stations, peers, store, toast, show, closePanel, legacyCollide, setGoal, sprite, selfTex, openGame, emote, hub } = c;
@@ -130,7 +130,7 @@ export function createX2(c) {
   let held = null, shots = { score: 0, streak: 0, best: store.get('bb.shoot') || 0 };
   const dirOf = () => { const cp = Math.cos(P.pitch), sp = Math.sin(P.pitch), s = Math.sin(P.yaw), co = Math.cos(P.yaw); return [s * cp, sp, -co * cp]; };
   function grab(b) { if (held) return toast('YOUR HANDS ARE FULL'); b = b || balls.find(q => q.st === 'rack') || balls.slice().sort((p, q) => Math.hypot(p.x - P.x, p.z - P.z) - Math.hypot(q.x - P.x, q.z - P.z))[0]; b.st = 'held'; held = b; tone(180, 0.08, 'triangle'); toast('THROW IT AT THE HOOP, OR AT A FRIEND'); }
-  function throwBall() { const b = held; if (!b) return; const d = dirOf(), pow = 760; held = null; b.st = 'free'; b.rest = 0; b.vx = d[0] * pow; b.vz = d[2] * pow; b.vy = d[1] * pow + 520; b.hit = 0; tone(220, 0.07, 'triangle'); }
+  function throwBall() { const b = held; if (!b) return; c.stats?.report('shootem','attempt'); const d = dirOf(), pow = 760; held = null; b.st = 'free'; b.rest = 0; b.vx = d[0] * pow; b.vz = d[2] * pow; b.vy = d[1] * pow + 520; b.hit = 0; tone(220, 0.07, 'triangle'); }
   function ballsStep(dt) {
     const d = dirOf(), list = [];
     for (const b of balls) {
@@ -146,7 +146,7 @@ export function createX2(c) {
         const hp = PLAN.hoop;
         if (b.z < hp.z - 36 && b.z > hp.z - 90 && Math.abs(b.x - hp.x) < 80 && b.y > hp.y - 40 && b.y < hp.y + 130 && b.vz < 0) { b.z = hp.z - 36; b.vz = Math.abs(b.vz) * 0.55; tone(160, 0.05, 'square', 0.05); }
         if (py >= hp.y && b.y < hp.y && b.vy < 0 && Math.hypot(b.x - hp.x, b.z - hp.z) < hp.r && !b.hit) { b.hit = 1; b.vx *= 0.2; b.vz *= 0.2; shots.score += 2; shots.streak++; if (shots.score > shots.best) { shots.best = shots.score; store.set('bb.shoot', shots.best); }
-          tone(523, 0.12); setTimeout(() => tone(784, 0.25), 110); toast(`SWISH! ${shots.score} POINTS` + (shots.streak > 1 ? ` · ${shots.streak} IN A ROW` : '')); hub('shootem_score'); }
+          tone(523, 0.12); setTimeout(() => tone(784, 0.25), 110); toast(`SWISH! ${shots.score} POINTS` + (shots.streak > 1 ? ` · ${shots.streak} IN A ROW` : '')); hub('shootem_score'); c.stats?.report('shootem','basket'); }
         if (!b.hit && b.y <= BR + 1 && b.vy === 0 && b.rest === 0) shots.streak = 0;
         for (const [id, p] of peers) if (b.y < 330 && Math.hypot(b.vx, b.vz) > 220 && Math.hypot(b.x - p.x, b.z - p.z) < 48) { b.vx = -b.vx * 0.45; b.vz = -b.vz * 0.45; b.x += b.vx * dt * 2; b.z += b.vz * dt * 2; tone(240, 0.1, 'square', 0.07); toast('BONK! YOU HIT ' + String((p.last && p.last.name) || p.name || 'A PLAYER').toUpperCase()); }
         if (b.vy === 0 && Math.hypot(b.vx, b.vz) < 30) { b.vx = b.vz = 0; b.rest += dt; if (b.rest > 22) { Object.assign(b, rackSpot(b.i), { st: 'rack', rest: 0 }); } }

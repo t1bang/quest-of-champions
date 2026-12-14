@@ -11,7 +11,7 @@ import { createVersus } from './versus.js';
 import { EMOTES,drawAvatar as artAvatar, paintIcons, iconTag } from './avatar.js?v=crew-2';
 import { COVERS, playTrailer } from './art.js';
 import { buildRoom, DIMS } from './room.js?v=cedar-1';
-import { createX2 } from './x2.js?v=crew-2';
+import { createX2 } from './x2.js?v=stats-1';
 import { supabase, authHeaders, playerCall, enabledProviders, escapeHtml, createActivityTracker } from './player-services.js';
 import { GAME_SERVICES, saveFor, createSiteTracker } from './game-services.js?v=cedar-1';
 
@@ -23,6 +23,11 @@ import { CEDAR } from './cedar-cabinet.js?v=cedar-1';
 const GAMES = [...baseGames, CEDAR];
 const $ = s => document.querySelector(s);
 // anonymous activity counts for the admin hub (hub.js loads after this file, so early calls wait for it)
+import { createGameStats } from './arcade-stats.js?v=1';
+const stats = createGameStats(function publish(id,kind,value,tries=0){
+  if (window.bbHubAs) window.bbHubAs(id,kind,value);
+  else if (tries<5) setTimeout(()=>publish(id,kind,value,tries+1),500);
+});
 const hub = (kind, val, tries = 0) => { try { if (!tries && window.__bbaLive) { const k = String(kind); if (k.startsWith('open:')) window.__bbaLive.event('game', k.slice(5)); else if (k.startsWith('mini:')) window.__bbaLive.event('mini', 1); } } catch {} try { if (window.bbHub) window.bbHub(kind, val); else if (tries < 20) setTimeout(() => hub(kind, val, tries + 1), 300); } catch {} };
 const view = $('#view'), panel = $('#panel'), pbody = $('#pbody');
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
@@ -679,6 +684,7 @@ function exitGame() {
   clearInterval(playTimer);
   if (current.active) {
     siteActivity.event('game_exit', gameShell.dataset.game);
+    stats.exit(gameShell.dataset.game);
     activity.stop();
   }
   setExpanded(false);
@@ -701,7 +707,7 @@ function launchGame(g) {
   const gf = gameShell, old = gf.querySelector('iframe');
   // A fresh browsing context isolates delayed loads and messages from previous games.
   const frame = old.cloneNode(false);
-  const current = launch = { frame, owner: auth.pid, active: false, pending: false };
+  const current = launch = { startedAt:performance.now(), frame, owner: auth.pid, active: false, pending: false };
   gf.dataset.game = g.id;
   gf.querySelector('b').textContent = g.title.toUpperCase();
   gf.querySelector('a').href = g.play;
@@ -762,6 +768,7 @@ function launchGame(g) {
     activity.start(g.id, GAME_SERVICES[g.id]?.build || 'unknown');
     if (me?.linked && saveFor(g.id)) prepareCloudSave(g.id).catch(() => {});
     hub('open:' + g.id);
+    stats.ready(g.id,performance.now()-current.startedAt);
     passport = g.id === 'cedar' ? () => {} : () => { try { frame.contentWindow.postMessage({ bba: 'passport', v: 1, game: g.id, player: me ? { name: me.name, level: levelOf(me.earned), avatar: myAv, badge: me.badge || '', tokens: me.tokens || 0, account: me.linked ? 'linked' : auth.pid ? 'guest' : 'local' } : null }, new URL(g.play, location.href).origin); } catch {} };
     frame.focus(); passport();
     playTimer = setInterval(() => { if (!gf.hidden && !document.hidden) earn('minute', g.id); }, 60000);
@@ -788,6 +795,7 @@ addEventListener('message', e => {
   if (d.bba === 'score' && (!Number.isFinite(d.score) || d.score < 0 || d.score > 1e9)) return;
   if (d.bba === 'score' && gf.dataset.game === 'strays' && (d.game !== 'strays' || d.v !== 1 || !Number.isInteger(d.score) || d.score < 100 || d.score > 2000)) return;
   if (d.bba === 'score' && gf.dataset.game === 'golf' && (d.game !== 'golf' || d.v !== 1 || !Number.isInteger(d.score) || d.score < 500 || d.score > 1600)) return;
+  if (launch.active) stats.cabinet(gf.dataset.game,d);
   if (d.bba === 'score') { earn('score', gf.dataset.game, d.score); activity.event({ kind:'score_reported', score:d.score }); }
   if (d.bba === 'activity' && d.v === 1 && d.game === gf.dataset.game) activity.event(d.event);
   if (d.bba === 'status' && d.v === 1 && d.game === gf.dataset.game) { activity.playing(d.playing === true); if (d.input === true) activity.input(); }
@@ -885,11 +893,12 @@ async function broadcastEncore(data) {
 function openEncore(id,invite=null){
   if(!Object.hasOwn(TITLES,id))return;
   show(`<h2>${TITLES[id]}</h2><div id="console">Warming up…</div>`,'#49ead2');
+  hub('mini:'+id);
   stopJuke();prox.pause();proxId=null;pauseBgm(true);lobbyPaused=true;playingStation=id;
   let closed=false,destroy;
   cleanup=()=>{closed=true;destroy?.();playingStation='';lobbyPaused=false;pauseBgm(false)};
-  import('./studio.js?v=picks-1').then(({mount})=>{
-    if(!closed) destroy=mount($('#console'),id,{invite,store,toast,onStart:()=>myPicks().played(id),share:broadcastEncore,muted:()=>muted});
+  import('./studio.js?v=stats-1').then(({mount})=>{
+    if(!closed) destroy=mount($('#console'),id,{invite,store,toast,onStart:()=>{myPicks().played(id);stats.start(id)},finish:score=>stats.finish(id,score),share:broadcastEncore,muted:()=>muted});
   }).catch(err=>{console.error(err);if(!closed)$('#console').textContent='Could not load this station. Close and try again.'});
 }
 const quietMotion=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1116,7 +1125,9 @@ function openCircuit() {
   const frame = pbody.querySelector('iframe');
   lobbyPaused = true;
   const leave = e => {
-    if (e.origin === location.origin && e.source === frame.contentWindow && e.data?.bba === 'close-circuit') closePanel();
+    if (e.origin !== location.origin || e.source !== frame.contentWindow) return;
+    if (e.data?.bba === 'close-circuit') closePanel();
+    else stats.circuit(e.data);
   };
   window.addEventListener('message', leave);
   cleanup = () => { window.removeEventListener('message', leave); lobbyPaused = false; };
@@ -1210,13 +1221,14 @@ async function openDarts() {
     lobbyPaused = true; const mod = await dartsGame(); if (closed) return;
     view = await mod.createDarts($('#dstage'), { muted: () => muted, canThrow: () => !over && !wait, sway: () => 1 + round * 0.18,
       onLand: hit => {
+        if (!round && !thrown) stats.start('darts');
         total += hit.score; roundPts += hit.score; thrown++; hud();
         view.pop(hit.label, hit.score ? '+' + hit.score : 'NO SCORE', hit.ring === 'bull' || hit.ring === 'treble' ? '#3dff9a' : hit.score ? '#ffc93a' : '#ff5a6a');
         if (thrown < 3) return;
         wait = setTimeout(() => {                                                         // three darts thrown: pull them and start the next round
           wait = 0; if (closed) return; if (roundPts === 180) toast('ONE HUNDRED AND EIGHTY!');
           round++; thrown = 0; roundPts = 0; view.clear();
-          if (round >= 3) { over = true; const top = total > best(); if (top) store.set('bba-darts-best', total); view.hint(''); view.pop('FINAL ' + total, top ? 'NEW BEST!' : 'BEST ' + best(), '#ffc93a'); $('#dagain').hidden = false; $('#dtxt').textContent = `Final score: ${total}. Your best: ${best()}. The most possible is 540.`; hub('darts_done', total); }
+          if (round >= 3) { over = true; const top = total > best(); if (top) store.set('bba-darts-best', total); view.hint(''); view.pop('FINAL ' + total, top ? 'NEW BEST!' : 'BEST ' + best(), '#ffc93a'); $('#dagain').hidden = false; $('#dtxt').textContent = `Final score: ${total}. Your best: ${best()}. The most possible is 540.`; hub('darts_done', total); stats.finish('darts',total); }
           hud();
         }, 1300);
       } });
@@ -1232,9 +1244,12 @@ async function openAirHockey() {
   lobbyPaused = true;
   cleanup = () => { closed = true; lobbyPaused = false; destroy?.(); };
   try {
-    const { mountHockey } = await import('./air-hockey.js?v=touch-1');
+    const { mountHockey } = await import('./air-hockey.js?v=stats-1');
     if (closed) return;
-    destroy = mountHockey(root, cues, (you, cpu) => hub('hockey_done', you), () => myPicks().played('hockey'));
+    destroy = mountHockey(root, cues, (you,cpu,rally) => {
+      hub('hockey_done',you);
+      stats.finish('hockey',you,{wins:Number(you>cpu),rally});
+    }, level => {myPicks().played('hockey');stats.start('hockey',level.toLowerCase());});
     root.querySelector('[data-classic]').onclick = () => openMini('hockey', true);
     root.querySelector('[data-vs]').onclick = () => { if (needMe()) versus.pick('hockey'); };
   } catch (err) {
@@ -1250,11 +1265,13 @@ async function openPhysics(kind) {
   cleanup = () => { closed = true; lobbyPaused = false; destroy?.(); };
   try {
     const mount = kind === 'pool'
-      ? (await import('./physics/pool-hall.js?v=touch-1')).mountPool
-      : (await import('./physics/play.js?v=touch-1')).mount;
+      ? (await import('./physics/pool-hall.js?v=stats-1')).mountPool
+      : (await import('./physics/play.js?v=stats-1')).mount;
     if (closed) return;
     destroy = mount(root, kind, {
-      store, cues, onStart: () => myPicks().played(kind), finish: score => hub(kind + '_done', score),
+      store, cues,
+      onStart: m => {myPicks().played(kind);stats.start(kind,m.duel?'duel':m.spotlight?'spotlight':'solo');},
+      finish: (score,m) => {if(!m.duel)hub(kind+'_done',score);stats.physicsEnd(kind,score,m);},
       classic: MINI[kind] ? () => openMini(kind, true) : null,
       versus: () => { if (needMe()) versus.pick(kind); }
     });
@@ -1284,10 +1301,10 @@ function openMini(kind, classic) {
   raf = requestAnimationFrame(draw);
   const act = () => {
     if (done || frozen != null) return;
-    if(round===0 && physicsTitles[kind])myPicks().played(kind);
+    if(round===0){stats.start(kind,'classic');if(physicsTitles[kind])myPicks().played(kind);}
     frozen = pos(performance.now()); const a = 1 - Math.abs(frozen - 0.5) * 2, pts = g.score(a, left); total += pts; if (g.pool) left -= pts; round++;
     $('#mtxt').textContent = pts ? `+${pts} ${g.unit}!` : 'MISSED!';
-    setTimeout(() => { if (!$('#mcv')) return; if (round >= g.rounds || (g.pool && left <= 0)) { done = true; $('#mgo').hidden = true; $('#magain').hidden = false; $('#mtxt').textContent = `FINAL: ${total} ${g.unit}` + (g.pool && total >= 10 ? ' — STRIKE OUT!' : ''); } else { frozen = null; t0 = performance.now(); } }, 800);
+    setTimeout(() => { if ($('#mcv')!==cv) return; if (round >= g.rounds || (g.pool && left <= 0)) { done = true; stats.finish(kind,undefined,{classic_result:total}); $('#mgo').hidden = true; $('#magain').hidden = false; $('#mtxt').textContent = `FINAL: ${total} ${g.unit}` + (g.pool && total >= 10 ? ' — STRIKE OUT!' : ''); } else { frozen = null; t0 = performance.now(); } }, 800);
   };
   $('#mgo').onclick = act; cv.onpointerdown = act; $('#magain').onclick = () => openMini(kind, classic); $('#mvs').onclick = () => { if (needMe()) versus.pick(kind); };
   cleanup = () => cancelAnimationFrame(raf);
@@ -1374,6 +1391,7 @@ function mirrorAvatar(){
   return mirrorTex;
 }
 if (room) x2 = createX2({
+  stats,
   sid, sb:supabase, profile:()=>({name:me?.name||'Player',av:myAv,fit:myFit}),
   onClose:fn=>{ cleanup=fn; },quiet:quietMotion,muted:()=>muted,closet:openCloset,
   started:()=>myPicks().played('lasertag'),drawPlayer:drawAvatar,

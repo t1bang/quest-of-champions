@@ -277,6 +277,7 @@ export function createLaser(c, roomOf) {
     document.activeElement?.blur?.();
     sound(650, 0.17);
     hub('laser_start');
+    c.stats?.start('lasertag',mode==='relay'?'relay':link?'friends':'bots');
   }
   function relay() {
     closeLink();
@@ -333,6 +334,7 @@ export function createLaser(c, roomOf) {
       online = !!link,
       game = m;
     const diff = m.score[mine.team] - m.score[1 - mine.team];
+    c.stats?.finish('lasertag',mine.points,{tags:mine.tags,best_streak:mine.best,wins:Number(diff>0)});
     // Let the last state go out before the host tears down the channel.
     const finished = link;
     if (online) {
@@ -719,6 +721,7 @@ export function createLaser(c, roomOf) {
       state.t -= dt;
       state.tt -= dt;
       if (state.t <= 0) {
+        c.stats?.finish('lasertag',undefined,{relay_score:state.score,chain:state.longest});
         stop();
         atDesk();
         const record = state.score > state.best;

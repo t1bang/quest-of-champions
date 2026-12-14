@@ -166,7 +166,7 @@ export function mountHockey(root,cues,done,onStart){
   };
   function toggle(){
     if(m.phase==='over'){m=newMatch(m.level);trail.length=0;flash=null;acc=0}
-    if(m.phase==='ready'){serve(m);onStart?.()}else paused=!paused;
+    if(m.phase==='ready'){serve(m);onStart?.(m.level)}else paused=!paused;
     last=0;sync();
   }
   for(const btn of settings)btn.onclick=()=>{m.level=btn.textContent;sync()};
@@ -233,7 +233,7 @@ export function mountHockey(root,cues,done,onStart){
         if(!reduced && m.event)flash={x:m.puck.x,y:m.puck.y,goal:m.event==='goal'||m.event==='against',age:0};
         if(m.event==='goal'||m.event==='against'){
           trail.length=0;sync();cues.play(m.event==='goal'?'cabinet':'return');
-          if(m.phase==='over')done(m.you,m.them);
+          if(m.phase==='over')done(m.you,m.them,m.longest);
         }else if(m.event&&now>soundAt){cues.play(m.event==='hit'?'select':'step');soundAt=now+70}
       }
       if(!reduced&&m.phase==='live'){trail.push([m.puck.x,m.puck.y]);if(trail.length>7)trail.shift()}
