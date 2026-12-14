@@ -390,9 +390,6 @@ body:has(#act:not([hidden])) #hint{visibility:hidden}
 .capture video{width:100px;transform:scaleX(-1)}
 .capture meter,.capture small{display:block;margin:1px 0;max-width:180px}
 .capture p{flex:1 0 130px}
-#laser-guide{position:fixed;inset:0;pointer-events:none;z-index:3}
-#laser-guide:before{content:'';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:24px;height:24px;border:2px solid white;border-radius:50%;box-shadow:0 0 8px #22f2ee}
-#laser-guide span{position:absolute;top:36%;left:50%;transform:translateX(-50%);background:#09051ddb;color:#58f4de;padding:7px 12px;border-radius:6px;text-align:center;font:14px var(--big);min-width:160px}
 @media(max-width:560px){
   #matrix>div{grid-template-columns:39px repeat(16,minmax(0,1fr));gap:2px}
   #matrix button{font-size:10px;height:42px}
