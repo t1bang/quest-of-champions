@@ -20,6 +20,7 @@ export const GAME_SERVICES = {
   golf:{build:'golf-1',progress:false},
   cedar:{build:'cedar-city-1',progress:false},
   bbvs:{build:'bbvs-1',progress:false},
+  cacheout:{build:'blackout-1',progress:false},
   strays:{build:'strays-1',progress:false},
   midas:{build:'midas-1',progress:false},
   bslam:{build:'slam-2',progress:false},

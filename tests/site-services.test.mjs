@@ -3,18 +3,32 @@ import assert from 'node:assert/strict';
 import {GAMES} from '../config.js';
 import {CEDAR} from '../cedar-cabinet.js';
 import {BBVS} from '../bbvs.js';
+import {CACHEOUT} from '../cacheout.js';
 import {GAME_SERVICES,cleanQuestSave,createSiteTracker} from '../game-services.js';
 import {createQuestObserver} from '../games/quest-of-champions/arcade-adapter.js';
 import handler from '../api/player.js';
 
 test('every live cabinet is represented in the shared account integration registry',()=>{
-  assert.deepEqual(Object.keys(GAME_SERVICES).sort(),[...GAMES,CEDAR,BBVS].map(g=>g.id).sort());
+  assert.deepEqual(Object.keys(GAME_SERVICES).sort(),[...GAMES,CEDAR,BBVS,CACHEOUT].map(g=>g.id).sort());
+  assert.deepEqual(GAME_SERVICES[CACHEOUT.id],{build:'blackout-1',progress:false});
   const saves=Object.values(GAME_SERVICES).filter(g=>g.save).map(g=>g.save.key);
   assert.equal(new Set(saves).size,saves.length);
 });
 test('Quest saves retain progression but discard typed initials and other private fields',()=>{
   assert.deepEqual(cleanQuestSave({unlocked:2,beaten:{1:true,3:false,9:true},scores:[{name:'private',s:9999}],email:'private'}),{unlocked:2,beaten:{1:true},scores:[]});
   assert.equal(cleanQuestSave({unlocked:5}),null);
+});
+test('Cache Out site events require consent and identify the registered cabinet',async()=>{
+  const batches=[],tracker=createSiteTracker(async(_,batch)=>batches.push(batch));
+  tracker.event('game_launch',CACHEOUT.id);
+  await tracker.flush();
+  assert.equal(batches.length,0);
+  tracker.enabled(true);
+  for(const kind of ['cabinet_view','game_launch','game_exit'])tracker.event(kind,CACHEOUT.id);
+  await tracker.flush();
+  assert.deepEqual(batches[0].events.slice(1).map(({kind,game})=>[kind,game]),[
+    ['cabinet_view','cacheout'],['game_launch','cacheout'],['game_exit','cacheout']
+  ]);
 });
 test('site analytics is opt-in and bounded to named actions and registered games',async()=>{
   const calls=[],tracker=createSiteTracker(async(a,b)=>{calls.push([a,b]);});

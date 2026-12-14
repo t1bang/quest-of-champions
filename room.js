@@ -229,7 +229,7 @@ export function buildRoom(canvas, GAMES, PRIZES, handlers, MACHINES = [], opts =
     glow(g.color, T, 0, 330, 135, 420, 330); glow(g.color, T, 0, 438, 160, 420, 150);
     if (soon === 'open') return;
     if (soon) { quad(neon('COMING SOON', '#ffffff', 512, 128), T, [-96, 390, 102], [96, 390, 102], [96, 344, 111.5], [-96, 344, 111.5]); add(g.id, 'COMING SOON: ' + g.title.toUpperCase(), T, 250, 205, 470, () => handlers.soon(g)); return; }
-    const showcase = g.id === 'bbvs';
+    const showcase = g.id === 'bbvs' || g.id === 'cacheout';
     if (showcase) {
       // Mount the genre sign above the marquee so the sign stays visible on approach.
       box(dark, T, -87, 87, 470, 504, 118, 149);
@@ -266,6 +266,7 @@ export function buildRoom(canvas, GAMES, PRIZES, handlers, MACHINES = [], opts =
   };
   const place = g => {
     // Main floor, between Credits and High Scores. Keep the lounge doors and all existing slots free.
+    if (g.id === 'cacheout') return { x: -815, z: ZF - 2, th: Math.PI };
     if (g.id === 'bbvs') return { x: 815, z: ZF - 2, th: Math.PI };
     return g.hallSlot != null ? hallPosition(g.hallSlot) : (g.room !== 'east' && (g.backRight ? BACK.pop() : BACK.shift())) || takeWing(g) || hallPosition(0);
   };

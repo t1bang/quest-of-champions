@@ -55,6 +55,31 @@ test('game and circuit bridges reject arbitrary events, names, cross-game data a
   assert.deepEqual(log.at(-1),['golf','hole',4]);
   assert.doesNotThrow(()=>createGameStats(()=>{throw Error()}).start('darts'));
 });
+test('Cache Out counts one raid per deployment and one result for a shared lift',()=>{
+  const {stats,frame,log}=capture();
+  const id='cacheout';
+  stats.ready(id,444.7);
+  for(const mode of ['practice','duel','private text'])frame(id,'start',{mode});
+  frame(id,'start',{mode:'solo',game:'bbvs'});
+  frame(id,'start',{mode:'solo',v:2});
+  frame(id,'finish',{score:450,won:true});
+  const expected=[[id,'ready',445]];
+  for(const [mode,score] of [['solo',0],['local',1310],['online',1000000]]){
+    frame(id,'start',{mode});
+    frame(id,'start',{mode});
+    for(const bad of [Infinity,-1,2.5,'100',1000001])frame(id,'finish',{score:bad,won:true});
+    frame(id,'finish',{score,won:score===0});
+    frame(id,'finish',{score,won:score>0});
+    frame(id,'finish',{score,won:score>0});
+    if(score)stats.cabinet(id,{bba:'score',game:id,v:1,score});
+    expected.push([id,'play',undefined],[id,'mode:'+mode,undefined],[id,'round_end',score],[id,'wins',Number(score>0)]);
+  }
+  frame(id,'start',{mode:'solo'});
+  stats.exit(id);
+  frame(id,'finish',{score:400,won:true});
+  expected.push([id,'play',undefined],[id,'mode:solo',undefined]);
+  assert.deepEqual(log,expected);
+});
 test('Big Bang Vs. counts one finish per live CPU match and ignores practice and score echoes',()=>{
   const {stats,frame,log}=capture();
   stats.ready('bbvs',321.2);
