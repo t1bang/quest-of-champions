@@ -109,6 +109,33 @@ export function pool(duel=false){
   return {...base('pool',.9),balls,sunk:0,shots:12,scratch:false,combo:0,
     duel, player:1, winner:0, inHand:false, target:1, first:0, cushion:false, english:0, drops:[]};
 }
+// Arcade eight-ball: groups are assigned on the first legal pot. No called pockets.
+export function eightBall(){
+  const m=pool(true), ids=[1,10,3,4,8,13,11,5,14,7,9,2,15,6,12];
+  m.balls.length=1;
+  for(let row=0;row<5;row++)for(let j=0;j<=row;j++)
+    m.balls.push({...body(231+(j-row/2)*32.5,242-28.5*row,16),id:ids.shift()});
+  return {...m,eight:true,solids:0};
+}
+export function legalBall(m,id){
+  if(!m.eight)return id===lowest(m);
+  if(!m.solids)return id!==8;
+  const own=n=>n!==8&&(n<8)===(m.solids===m.player);
+  return m.balls.some(p=>p.id&&!p.gone&&own(p.id))?own(id):id===8;
+}
+function finishEight(m){
+  const foul=m.scratch||!m.first||!m.allowed.includes(m.first)||(!m.cushion&&!m.combo);
+  const ids=m.drops.map(b=>b.id).filter(Boolean);
+  if(ids.includes(8)){
+    m.winner=!foul&&m.allowed.includes(8)?m.player:3-m.player;
+    m.phase='over';m.note=m.winner===m.player?'Eight down!':'Early eight or foul';m.sound='win';return;
+  }
+  if(!foul&&!m.solids&&ids.length)m.solids=ids[0]<8?m.player:3-m.player;
+  const again=!foul&&ids.some(n=>(n<8)===(m.solids===m.player));
+  if(!again)m.player=3-m.player;
+  m.inHand=!!foul;
+  ready(m,foul?'Foul · Ball in hand':again?'Shoot again':'Turn passes');
+}
 export function lowest(m){
   return Math.min(...m.balls.filter(p=>p.id&&!p.gone).map(p=>p.id),10);
 }
@@ -161,6 +188,7 @@ function endShot(m){
   const cue=m.balls[0];
   if(cue.gone)spot(m,cue,549);
   m.english=0;
+  if(m.eight)return finishEight(m);
   if(m.duel){
     const nine=m.balls.find(p=>p.id===9);
     const foul=m.scratch?'Scratch':!m.first?'No contact':m.first!==m.target?'Hit '+m.first+' first':
@@ -353,6 +381,8 @@ function clawStep(m){
 
 export function launch(m){
   if(m.phase!=='aim'||m.inHand)return false;
+  if(m.record)m.record.push({aim:m.kind==='pool'?Math.atan2(Math.sin(m.aim),Math.cos(m.aim)):m.aim,power:m.power,hook:m.hook,offset:m.offset,english:m.english});
+  if(m.eight)m.allowed=m.balls.filter(p=>p.id&&!p.gone&&legalBall(m,p.id)).map(p=>p.id);
   m.note='';m.elapsed=0;m.count++;m.phase='moving';m.sound='release';
   if(m.kind==='bowling'){
     m.ball=body(m.offset,1020,23,2.8);

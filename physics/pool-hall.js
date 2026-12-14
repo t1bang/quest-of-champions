@@ -1,5 +1,5 @@
 import { cueGesture, pullShot } from './touch.js?v=touch-1';
-import { pool, step, launch, dt, clamp, lowest, placeCue } from './simulation.js?v=hall-1';
+import { pool, step, launch, dt, clamp, lowest, placeCue } from './simulation.js?v=party-1';
 import { poolPainter, rackColor } from './felt.js?v=touch-1';
 
 export function mountPool(root, kind, { store, cues, classic, versus, onStart, finish }) {
@@ -420,6 +420,7 @@ export function mountPool(root, kind, { store, cues, classic, versus, onStart, f
       m.strike = (1 - stroke / 0.115) ** 2;
       if (!stroke) {
         m.strike = 0;
+        if (!m.duel && !m.count) m.record = [];
         launch(m);
         if (m.count === 1) onStart?.(m);
       }

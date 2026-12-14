@@ -1,0 +1,306 @@
+#parties,
+.pt-link {
+  background: #20102f;
+  color: #7fffea;
+  border: 2px solid #76f7df;
+  box-shadow: 3px 3px #100317;
+  padding: 7px 12px;
+  border-radius: 7px;
+  font: 15px/1.2 var(--big);
+  min-height: 42px;
+}
+#parties {
+  position: fixed;
+  left: 16px;
+  top: 156px;
+  z-index: 5;
+}
+#pt-result {
+  margin: 6px 0;
+}
+body:has(#gate:not([hidden]), #panel:not([hidden]), #gf:not([hidden])) #parties {
+  display: none;
+}
+.box:has(#pt) {
+  background: radial-gradient(ellipse at top right, #38214c, #170e23 60%);
+  text-align: left;
+  border-width: 3px;
+  overscroll-behavior: contain;
+}
+#pt {
+  font:
+    600 15px/1.35 system-ui,
+    sans-serif;
+  color: #fff6eb;
+  touch-action: pan-y;
+}
+#pt h2,
+#pt h3,
+#pt strong,
+#pt summary {
+  font-family: var(--big);
+  font-weight: 400;
+  line-height: 1.2;
+}
+#pt h2 {
+  font-size: clamp(22px, 5vw, 34px);
+  margin: 4px 45px 10px 0;
+  text-shadow: 2px 2px #a21747;
+}
+#pt small,
+#pt em {
+  color: #7fffea;
+  font-size: 13px;
+  font-style: normal;
+  letter-spacing: 0.02em;
+}
+#pt h3,
+#pt summary {
+  font-size: 15px;
+  color: #ffd257;
+}
+#pt h3 {
+  margin: 12px 0 6px;
+}
+#pt summary {
+  cursor: pointer;
+  padding: 10px 0;
+}
+#pt strong {
+  font-size: 20px;
+  color: #ffda71;
+}
+#pt .pt-row,
+#pt .pt-share,
+#pt form {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  margin: 10px 0;
+}
+#pt button,
+#pt input,
+#pt select {
+  border: 1.5px solid #9676ac;
+  border-radius: 8px;
+  background: #352544;
+  color: white;
+  min-height: 44px;
+  max-width: 100%;
+  min-width: 0;
+  font:
+    700 15px/1.2 system-ui,
+    sans-serif;
+  padding: 9px 12px;
+  touch-action: manipulation;
+}
+#pt input,
+#pt select {
+  background: #100a1c;
+  font-size: 16px;
+  user-select: text;
+  flex: 1;
+}
+#pt button:hover,
+#pt button[aria-pressed='true'],
+#pt button:focus-visible {
+  border-color: #79fadd;
+  color: #81ffea;
+  background: #21444f;
+}
+#pt .pt-go {
+  color: #220c22;
+  background: #ffd548;
+  border: 2px solid #fff0a4;
+  box-shadow: 0 3px #b34032;
+  font-family: var(--big);
+  font-weight: 400;
+}
+#pt button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+#pt .pt-card,
+#pt .pt-share,
+.pt-roster > div {
+  border: 1px solid #61446d;
+  background: #10091b99;
+  padding: 10px;
+  border-radius: 10px;
+}
+#pt .pt-share b {
+  font:
+    800 20px/1.2 ui-monospace,
+    monospace;
+  letter-spacing: 0.08em;
+  flex: 1;
+  user-select: text;
+}
+#pt-qr {
+  text-align: center;
+}
+#pt-qr svg {
+  width: min(235px, 85%);
+  height: auto;
+}
+.pt-roster {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 225px), 1fr));
+  gap: 5px;
+}
+#pt .pt-roster > div {
+  padding: 6px 9px;
+  font-size: 13px;
+}
+#pt .pt-roster em {
+  display: block;
+}
+#pt .pt-roster summary {
+  font: 700 13px system-ui;
+  padding: 5px;
+}
+.pt-scores b {
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: #3d284e;
+}
+.pt-scores .pt-current {
+  color: #200c2a;
+  background: #70f4da;
+}
+.pt-board {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(180px, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+.pt-board canvas {
+  width: auto;
+  max-width: 100%;
+  max-height: calc(100dvh - 230px);
+  justify-self: center;
+  touch-action: none;
+  border-radius: 10px;
+}
+#pt .pt-board fieldset {
+  border: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+#pt .pt-board label {
+  display: block;
+  font-size: 13px;
+  letter-spacing: 0.03em;
+}
+#pt .pt-board output {
+  float: right;
+  color: #80f4e4;
+}
+#pt .pt-board input {
+  display: block;
+  width: 100%;
+  padding: 0;
+  accent-color: #ffcf37;
+  min-height: 32px;
+  touch-action: none;
+}
+#pt .pt-board aside {
+  min-width: 0;
+}
+@media (max-width: 600px) {
+  #parties {
+    top: 142px;
+    font-size: 13px;
+  }
+  .box:has(#pt) {
+    padding: 10px;
+  }
+  #pt {
+    font-size: 14px;
+  }
+  #pt button {
+    font-size: 14px;
+    padding: 7px 10px;
+  }
+  #pt .pt-share b {
+    font-size: 16px;
+  }
+}
+@media (max-width: 560px) and (orientation: portrait) {
+  .pt-board {
+    grid-template-columns: 100%;
+    gap: 4px;
+  }
+  .pt-board canvas {
+    max-height: 48dvh;
+  }
+  #pt .pt-board fieldset {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px 12px;
+  }
+  #pt .pt-board strong {
+    font-size: 16px;
+  }
+  #pt .pt-board p {
+    margin: 3px 0;
+    font-size: 13px;
+  }
+  #pt .pt-board button {
+    grid-column: 1/-1;
+  }
+}
+@media (max-height: 535px) {
+  #parties {
+    left: 12px;
+    top: 139px;
+    font-size: 12px;
+  }
+  #pt:has(.pt-board) h2,
+  #pt:has(.pt-board) small {
+    display: none;
+  }
+  #pt .pt-board canvas {
+    max-height: calc(100dvh - 93px);
+  }
+  .pt-board {
+    grid-template-columns: 1fr 1fr;
+  }
+  #pt .pt-board fieldset {
+    grid-template-columns: 1fr 1fr;
+  }
+  #pt .pt-board aside {
+    font-size: 12px;
+  }
+  #pt .pt-board strong {
+    font-size: 16px;
+  }
+}
+
+#pt #pt-select {
+  flex: 1 1 195px;
+}
+#pt .pt-board fieldset[style*='hidden'] {
+  pointer-events: none;
+}
+#pt .pt-board:has(canvas[aria-label='Bowling lane']) canvas {
+  max-height: min(60dvh, 510px);
+}
+@media (max-width: 560px) {
+  #pt .pt-board:has(canvas[aria-label='Bowling lane']) canvas {
+    max-height: 44dvh;
+  }
+  #pt #pt-select {
+    flex-basis: 100%;
+  }
+  #pt [data-do='pick'] {
+    width: 100%;
+  }
+}
+@media (max-height: 535px) {
+  #pt .pt-board:has(canvas[aria-label='Bowling lane']) canvas {
+    max-height: calc(100dvh - 93px);
+  }
+}
