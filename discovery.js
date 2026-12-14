@@ -1,5 +1,6 @@
 // Search the labels players see and the names they use when asking for a game.
 const aliases = {
+  cedar: 'cedar rapids candy puzzle match 3 match three match-3 daily dash river rush',
   strays: 'street light stray raccoon racoon cat fox opossum possum rook fig ember midge animals alley platformer',
   bslam: 'hoops shootout basketball rack rush',
   golf: 'cedar rapids crcc elmcrest swing daily three',
