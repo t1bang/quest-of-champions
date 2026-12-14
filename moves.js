@@ -3,9 +3,9 @@
 // prize wall (prizes.js MOVES / UPGRADES) and live in the player's closet like any other item.
 // Hits are for show: they stagger an avatar and shake the view of the player who was hit, and never move anyone.
 // A sparring bot on the main floor gives you something to hit when the room is empty.
-import { EMOTES } from './avatar.js?v=encore-1';
-import { MOVES, UPGRADES } from './prizes.js?v=encore-1';
-import { shade as shadeC } from './avatar.js';
+import { EMOTES } from './avatar.js?v=crew-1';
+import { MOVES, UPGRADES } from './prizes.js?v=crew-1';
+import { shade as shadeC } from './avatar.js?v=crew-1';
 
 const TW = 256, TH = 256;                      // avatar texture size (wider than the body so limbs can reach out)
 export const SPRITE = { w: 300, h: 300 };      // its size in the room
@@ -272,6 +272,7 @@ export function createMoves(ctx) {
     const travel = Math.hypot(p.x - (p.lastWalkX ?? p.x), p.z - (p.lastWalkZ ?? p.z));
     p.lastWalkX = p.x; p.lastWalkZ = p.z;
     const moving = travel > 0.2 && travel < 120;
+    p.pace=(p.pace||0)+(Math.min(500,travel/Math.max(dt,.001))-(p.pace||0))*Math.min(1,dt*7);
     if (moving) p.stride = ((p.stride || 0) + travel / 92) % 2;
     if (p.act && t < p.act.t0 + p.act.dur) {
       const k = (t - p.act.t0) / p.act.dur, m = p.act.m, sp = SPECIAL[p.act.k];
@@ -282,10 +283,11 @@ export function createMoves(ctx) {
       if (!calm.matches && m!=='hit') pose+=':'+Math.floor(12*(m==='combo'?k*4%1:k));
     } else if (EMOTES.includes(p.emote)) pose=p.emote+':'+(calm.matches?6:Math.floor(t*14)%12);
     else if (moving && !p.sit) {
-      pose = calm.matches?'idle':'walk:'+Math.floor(p.stride*6);
-      if (!calm.matches) lift = 7 * Math.abs(Math.sin(p.stride * Math.PI));
+      pose = calm.matches?'idle':(p.pace>305?'run:':'walk:')+Math.floor(p.stride*6);
+    } else if (!calm.matches) {
+      const phase=t+(id.charCodeAt(0)||0);
+      pose=phase%4.2<.135?'blink':'breathe:'+Math.floor(phase*4)%12;
     }
-    else if (!calm.matches) lift = Math.sin(t * 2.2 + (id.charCodeAt(0) || 0)) * 3;      // breathing
     if (!p.texs) p.texs = {};
     if (!p.texs[pose] && p.draw) p.texs[pose] = room.tex(TW, TH, (c, W, H) => drawPose(c, W, H, p.draw, pose, p.act && COLORS[p.act.k]));
     const frames=Object.keys(p.texs);

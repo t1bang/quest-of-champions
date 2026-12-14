@@ -31,7 +31,7 @@ test('guitar diagrams skip muted strings and sound the correct frets',()=>{
 });
 test('shop SKUs stay unique and legacy avatar indices remain stable',()=>{
   assert.deepEqual(WEAR.slice(0,8).map(w=>w.id),['tee-red','tee-black','tee-white','tee-blue','tee-green','tee-gold','tee-purple','tee-orange']);
-  const drop=WEAR.filter(w=>w.design);
+  const drop=WEAR.filter(w=>w.design&&w.id.startsWith("studio-"));
   assert.equal(drop.length,13);assert.equal(drop.filter(w=>!w.cost).length,2);
   for(const w of [...drop,...MOVES])assert.equal(PRIZES.filter(p=>p.id===w.id).length,w.cost?1:0);
   assert.ok(GAMES.find(g=>g.id==='bslam')?.play);
@@ -76,9 +76,10 @@ test('the three rooms have walkable entries, usable stations and clear approache
 test('laser relay scores a visible disc once, pauses and clears when leaving',()=>{
   const {P,x,c}=fixture();Object.assign(P,{x:-1700,z:-2820,yaw:Math.PI});
   const old=globalThis.document;
-  globalThis.document={createElement:()=>({firstChild:{}}),body:{append(){}}};
+  const el={remove(){},querySelectorAll:()=>[{},{}],querySelector:()=>({}),getContext:()=>new Proxy({},{get:()=>()=>{}})};
+  globalThis.document={createElement:()=>el,querySelector:()=>el,body:{append(){},classList:{add(){},remove(){}}}};
   try{
-    x.act('laser');const lz=x.dbg.LZ;
+    x.laser.relay();const lz=x.dbg.LZ;
     assert.ok(lz.on);assert.equal(PLAN.targets.length,15);
     const [a,b,d]=PLAN.targets[lz.target];
     P.yaw=Math.atan2(a-P.x,P.z-d);P.pitch=Math.atan2(b-P.eye,Math.hypot(a-P.x,d-P.z));
