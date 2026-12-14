@@ -1,3 +1,4 @@
+import { renderScale } from './touch.js?v=touch-1';
 import { texture, spot } from './sports-art.js?v=art-1';
 import { guide, trace, holes, lowest } from './simulation.js?v=hall-1';
 const colors = [
@@ -113,7 +114,7 @@ function bed(c, wide, wood) {
   for (let i = 0; i < 4; i++) {
     const w = i % 2 ? 746 : 462;
     const h = i % 2 ? 462 : 746;
-    c.fillStyle = mix(c.createLinearGradient(0, 43, 0, 98), ['#001816b8','#02252431','#06131300']);
+    c.fillStyle = mix(c.createLinearGradient(0, 43, 0, 98), ['#001816b8', '#02252431', '#06131300']);
     c.fillRect(44, 43, w - 88, 55);
     c.translate(w, 0);
     c.rotate(Math.PI / 2);
@@ -159,7 +160,11 @@ function bed(c, wide, wood) {
     for (let i = 1; i < 4; i++) {
       const u = length / 2 + (i - 2) * (length > 300 ? 92 : 78);
       path(c, [u - 8, -12, u, -18, u + 8, -12, u, -6], '#391f11');
-      path(c, [u - 7, -12, u, -17, u + 7, -12, u, -7], mix(c.createLinearGradient(u-6,-16,u+6,-8),brass));
+      path(
+        c,
+        [u - 7, -12, u, -17, u + 7, -12, u, -7],
+        mix(c.createLinearGradient(u - 6, -16, u + 6, -8), brass),
+      );
       path(c, [u - 4, -12, u, -15, u + 4, -12, u, -9], '#fff2c4');
     }
     c.restore();
@@ -173,10 +178,17 @@ function bed(c, wide, wood) {
   for (const [x, y] of holes) {
     circle(c, x, y, 32, mix(c.createLinearGradient(x - 24, y - 24, x + 24, y + 24), brass));
     circle(c, x, y, 29, '#1a0d0c');
-    circle(c, x, y, 27, mix(c.createLinearGradient(x,y-29,x,y+29),['#351410','#b86a43','#371716']), 2);
+    circle(
+      c,
+      x,
+      y,
+      27,
+      mix(c.createLinearGradient(x, y - 29, x, y + 29), ['#351410', '#b86a43', '#371716']),
+      2,
+    );
     for (let j = 0; j < 32; j++) {
-      const a = j * tau / 32;
-      circle(c, x + 28 * Math.cos(a), y + 28 * Math.sin(a), .62, '#e1b575');
+      const a = (j * tau) / 32;
+      circle(c, x + 28 * Math.cos(a), y + 28 * Math.sin(a), 0.62, '#e1b575');
     }
     circle(c, x, y, 24, mix(c.createRadialGradient(x, y, 6, x, y, 24), ['#020609', '#090708', '#2c1f1e']));
     circle(c, x, y, 23, '#080509', 2);
@@ -300,12 +312,13 @@ export function poolPainter(canvas, wide, invalidate) {
   const base = document.createElement('canvas'),
     w = wide ? 746 : 462,
     h = wide ? 462 : 746;
-  canvas.width = base.width = w * 2;
-  canvas.height = base.height = h * 2;
+  const scale = renderScale();
+  canvas.width = base.width = w * scale;
+  canvas.height = base.height = h * scale;
   const ctx = canvas.getContext('2d'),
     back = base.getContext('2d');
   function setup(c) {
-    c.scale(2, 2);
+    c.scale(scale, scale);
     if (wide) {
       c.translate(746, 0);
       c.rotate(Math.PI / 2);
@@ -313,12 +326,12 @@ export function poolPainter(canvas, wide, invalidate) {
   }
   setup(back);
   bed(back, wide);
-  texture('walnut', img => {
+  texture('walnut', (img) => {
     bed(back, wide, img);
     invalidate?.();
   });
-  return (m) => {
-    ctx.clearRect(0, 0, w * 2, h * 2);
+  return (m, pulling) => {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.drawImage(base, 0, 0);
     ctx.save();
     setup(ctx);
@@ -329,6 +342,15 @@ export function poolPainter(canvas, wide, invalidate) {
       }
       if (m.inHand) circle(ctx, m.balls[0].x, m.balls[0].y, 22, '#9bfff2', 2);
       else aim(ctx, m);
+      if (pulling) {
+        const white = m.balls[0];
+        circle(ctx, white.x, white.y, 22, '#97ffde', 2);
+        ctx.beginPath();
+        ctx.arc(white.x, white.y, 26, -Math.PI / 2, tau * m.power - Math.PI / 2);
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = '#ffd263';
+        ctx.stroke();
+      }
     }
     if (m.phase === 'moving')
       for (const d of m.drops) {

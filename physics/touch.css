@@ -1,0 +1,534 @@
+/* Only the five physics cabinets use this layout. Keep the controls out of
+   sensor cutouts and leave scrolling available for expanded instructions. */
+#panel:has(#physics, #icegame) {
+  --top: max(5px, env(safe-area-inset-top));
+  --bottom: max(5px, env(safe-area-inset-bottom));
+  --usable: calc(100dvh - var(--top) - var(--bottom));
+  padding: var(--top) max(6px, env(safe-area-inset-right)) var(--bottom) max(6px, env(safe-area-inset-left));
+}
+#panel .box:has(#physics, #icegame) {
+  overscroll-behavior: contain;
+  max-height: var(--usable);
+  -webkit-touch-callout: none;
+}
+#panel .box:has(#physics, #icegame) :is(button, summary) {
+  touch-action: manipulation;
+  user-select: none;
+}
+#panel .box:has(#physics, #icegame) button:enabled:active {
+  filter: brightness(1.24);
+}
+#panel :is(#physics, #icegame) canvas {
+  -webkit-user-select: none;
+  user-select: none;
+}
+#physics .hall-info,
+#physics .phy-msg {
+  overflow-wrap: anywhere;
+}
+
+/* Give the board all space left after measuring the controls, including wrapped labels. */
+@media (orientation: portrait) and (max-width: 610px) {
+  #panel .box:has(#physics, #icegame) {
+    --pad: 8px;
+    padding: var(--pad);
+    border-width: 2px;
+    width: 100%;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #panel .box:has(#physics, #icegame) .x {
+    width: 44px;
+    height: 44px;
+    top: 0;
+    grid-area: 1/1;
+    align-self: start;
+    justify-self: end;
+    margin-top: -3px;
+  }
+  #panel #pbody:has(#physics, #icegame) {
+    display: flex;
+    flex-direction: column;
+    height: calc(var(--usable) - 2 * var(--pad) - 4px);
+    width: 100%;
+    grid-area: 1/1;
+    min-height: 0;
+  }
+  #panel #pbody:has(#physics, #icegame) h2 {
+    flex: none;
+    font-size: clamp(18px, 5.5vw, 25px);
+    line-height: 42px;
+    margin-bottom: 6px;
+  }
+  #panel #pbody .sports-banner {
+    height: 54px;
+  }
+  #panel #pbody .sports-banner span {
+    line-height: 1.03;
+  }
+  #panel #pbody .sports-banner span::before {
+    line-height: 1.7;
+  }
+  #panel #pbody :is(#physics, #icegame) {
+    min-height: 0;
+    flex: 1;
+  }
+  #panel #physics,
+  #panel #icegame .ice {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(190px, 1fr) auto;
+    gap: 6px;
+    align-items: stretch;
+  }
+  #panel #physics.hall {
+    grid-template-rows: auto minmax(190px, 1fr) auto;
+  }
+  #panel .hall-switch {
+    gap: 4px;
+  }
+  #panel .hall-switch button {
+    min-height: 42px;
+    font-size: clamp(10px, 2.85vw, 13px);
+    padding: 3px 5px;
+  }
+  #panel .hall-score {
+    font-size: clamp(11px, 3vw, 14px);
+  }
+  #panel .hall-group button {
+    min-width: 40px;
+    min-height: 44px;
+    padding: 3px;
+  }
+  #panel .hall-buttons button,
+  #panel #physics .phy-actions .btn {
+    min-height: 46px;
+  }
+  #panel #physics .hall-console {
+    gap: 4px;
+  }
+  #panel .hall-info {
+    min-height: 2.6em;
+    line-height: 1.3;
+  }
+  #panel .hall-rack {
+    padding: 4px 8px;
+  }
+  #panel .hall-rack b {
+    max-width: 24px;
+  }
+  #panel .hall-end {
+    padding: 10px 14px;
+  }
+  #panel .hall-end strong {
+    font-size: 15px;
+  }
+  #panel #physics .phy-score {
+    padding: 5px 9px;
+  }
+  #panel #physics .phy-deck {
+    gap: 5px;
+  }
+  #panel #physics .phy-msg {
+    line-height: 1.23;
+    min-height: 2.46em;
+  }
+  #panel .phy-legacy {
+    align-items: center;
+  }
+  #panel #physics .phy-legacy .btn {
+    min-height: 40px;
+    font-size: 10px;
+    padding: 4px;
+  }
+  #panel #physics summary {
+    line-height: 1.2;
+    min-height: 36px;
+    padding: 11px 0;
+    font: 12px/1.2 var(--big);
+  }
+  #panel .roll-mode button {
+    min-height: 40px;
+  }
+  #panel #icegame .ice {
+    height: 100%;
+  }
+  #panel #icegame .ice aside {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px;
+    width: 100%;
+  }
+  #panel #icegame .ice :is(.levels, .hint, .pts, [data-vs]) {
+    grid-column: 1/-1;
+    margin: 0;
+  }
+  #panel #icegame .ice .pts span {
+    padding: 2px;
+  }
+  #panel #icegame .ice .pts strong {
+    display: inline;
+    font-size: 18px;
+  }
+  #panel #icegame .ice .hint {
+    font:
+      600 13px/1.25 system-ui,
+      sans-serif;
+  }
+  #panel #icegame .ice :is(button.btn, .levels button) {
+    min-height: 44px;
+    margin: 0;
+  }
+  #panel #icegame .ice .levels {
+    gap: 6px;
+  }
+  #panel #icegame .ice .levels button {
+    font-size: 14px;
+  }
+  #panel :is(.hall-table, .phy-board, .ice-surface) {
+    container-type: size;
+    min-height: 0;
+    display: grid;
+    place-items: center;
+    grid-template-columns: 100%;
+  }
+  #panel #physics .phy-board > canvas,
+  #panel #physics.hall .hall-table > canvas,
+  #panel #icegame .ice .ice-surface > canvas {
+    width: min(100cqw, calc(100cqh * var(--ratio)));
+    height: auto;
+    max-height: 100cqh;
+    justify-self: center;
+  }
+  #panel .hall-table {
+    --ratio: calc(462 / 746);
+  }
+  #panel .ice-surface {
+    --ratio: calc(11 / 16);
+  }
+  #panel .hall-table > * {
+    grid-area: 1/1;
+  }
+  #panel #physics .phy-toys {
+    padding: 4px;
+    gap: 3px;
+  }
+  #panel #physics .phy-toys canvas {
+    max-width: 36px;
+    justify-self: center;
+  }
+}
+@media (max-width: 610px), (pointer: coarse) {
+  #panel #physics input[type='range'] {
+    height: 40px;
+    touch-action: none;
+    -webkit-appearance: none;
+    appearance: none;
+    border: none;
+    background: transparent;
+    accent-color: var(--slider, #ffd258);
+    --track: linear-gradient(to right, var(--slider, #ffd258) var(--charge), #515470 var(--charge));
+  }
+  #panel #physics[data-machine='bowling'] {
+    --slider: #ff82c3;
+  }
+  #panel #physics input[type='range']::-webkit-slider-runnable-track {
+    height: 8px;
+    border-radius: 7px;
+    background: var(--track);
+  }
+  #panel #physics input[type='range']::-webkit-slider-thumb {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 25px;
+    height: 25px;
+    margin-top: -8.5px;
+    background: var(--slider, #ffd258);
+    border: 3px solid #fff4dd;
+    border-radius: 50%;
+    box-shadow: 0 2px 4px #0009;
+  }
+  #panel #physics input[type='range']::-moz-range-thumb {
+    width: 19px;
+    height: 19px;
+    background: var(--slider, #ffd258);
+    border: 3px solid #fff4dd;
+    border-radius: 50%;
+  }
+  #panel #physics input[type='range']:disabled {
+    opacity: 0.55;
+  }
+}
+@media (orientation: portrait) and (max-width: 610px) and (max-height: 690px) {
+  #panel .box:has(#physics, #icegame) {
+    --pad: 6px;
+  }
+  #panel #pbody .sports-banner {
+    height: 49px;
+  }
+  #panel #physics .phy-deck,
+  #panel #physics.hall .hall-console {
+    gap: 3px;
+  }
+  #panel #physics .phy-score {
+    padding: 3px 7px;
+  }
+  #panel #physics .phy-controls input[type='range'] {
+    height: 34px;
+  }
+  #panel #physics .phy-help summary {
+    font-size: 10px;
+  }
+  #panel .hall-group button {
+    font-size: 10px;
+  }
+  #panel .hall-group button[data-fine] {
+    font-size: 21px;
+  }
+  #panel #physics .hall-rack b {
+    max-width: 19px;
+    font-size: 11px;
+  }
+  #panel #physics .phy-toys canvas {
+    max-width: 26px;
+  }
+  #panel #physics .hall-power input[type='range'] {
+    height: 34px;
+  }
+  #panel #physics .phy-legacy .btn {
+    font-size: 9px;
+  }
+  #panel #pbody .art-bowling span::before {
+    display: none;
+  }
+  #panel #pbody .art-bowling {
+    height: 46px;
+  }
+  #panel #physics .phy-msg {
+    font-size: 12px;
+  }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  #panel .box:has(#physics, #icegame) {
+    --pad: 5px;
+    padding: 5px 9px;
+    border-width: 2px;
+  }
+  #panel #pbody .sports-banner:not(.art-pool) {
+    height: 42px;
+    margin: -5px -9px 5px;
+  }
+  #panel .box:has(#physics, #icegame) .x {
+    width: 44px;
+    height: 40px;
+    margin-top: -4px;
+  }
+  #panel #physics:not(.hall) {
+    grid-template-columns: minmax(0, 39%) minmax(0, 1fr);
+    gap: 7px;
+  }
+  #panel #physics .phy-board canvas {
+    width: min(100%, calc((var(--usable) - 65px) * var(--ratio)));
+  }
+  #panel #physics .phy-deck {
+    gap: 3px;
+  }
+  #panel #physics .phy-controls input[type='range'] {
+    height: 34px;
+  }
+  #panel #physics .phy-actions .btn {
+    min-height: 42px;
+  }
+  #panel #physics .phy-legacy {
+    gap: 4px;
+  }
+  #panel #physics .phy-legacy .btn {
+    font-size: 10px;
+    min-height: 36px;
+    padding: 5px;
+  }
+  #panel #physics .phy-help summary {
+    font: 12px/1.2 var(--big);
+    padding: 8px 0;
+  }
+  #panel #physics .phy-toys {
+    padding: 3px;
+  }
+  #panel #physics .phy-toys canvas {
+    max-width: 28px;
+  }
+  #panel #physics .phy-score {
+    padding: 3px 6px;
+  }
+  #panel #physics .phy-msg {
+    font-size: 12px;
+    min-height: 2.5em;
+  }
+  #panel #physics.hall .match-bar {
+    margin: -36px 50px 0 0;
+  }
+  #panel #physics.hall .hall-table canvas {
+    width: min(100%, calc((var(--usable) - 65px) * 746 / 462));
+  }
+  #panel .hall-switch button {
+    min-height: 38px;
+    font-size: 12px;
+    padding: 4px 8px;
+  }
+  #panel #physics.hall {
+    grid-template-columns: minmax(0, 1fr) minmax(234px, 34%);
+    gap: 5px 10px;
+  }
+  #panel #physics.hall .hall-group {
+    gap: 4px;
+  }
+  #panel #physics.hall .hall-console {
+    gap: 5px;
+  }
+  #panel .hall-row button {
+    min-height: 39px;
+  }
+  #panel #physics.hall .hall-power input[type='range'] {
+    height: 36px;
+  }
+  #panel #icegame .ice canvas {
+    width: min(52dvh, calc((var(--usable) - 65px) * 11 / 16));
+  }
+  #panel #icegame .ice :is(.btn, .levels button) {
+    min-height: 38px;
+    margin: 1px 0;
+    padding: 5px 3px;
+  }
+  #panel #icegame .ice .levels {
+    margin: 2px 0;
+    gap: 6px;
+  }
+}
+@media (orientation: landscape) and (max-height: 380px) {
+  #panel #physics .phy-controls input[type='range'] {
+    height: 31px;
+  }
+  #panel #physics.hall .hall-group {
+    display: flex;
+    min-width: 0;
+  }
+  #panel #physics.hall .hall-group .hall-row {
+    min-width: 0;
+  }
+  #panel #physics.hall .hall-console {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #panel #physics.hall .hall-group .hall-row button {
+    padding: 2px;
+  }
+  #panel #physics.hall .hall-buttons button {
+    padding: 3px;
+    font-size: 11px;
+  }
+  #panel #physics.hall .hall-buttons .fire {
+    font-size: 13px;
+  }
+  #panel #physics.hall .hall-row span {
+    display: none;
+  }
+  #panel #physics.hall .hall-row button {
+    min-width: 39px;
+    font-size: 10px;
+  }
+  #panel #physics.hall .hall-row button[data-fine] {
+    font-size: 20px;
+  }
+  #panel #physics.hall .hall-row.spin {
+    flex: 1;
+  }
+  #panel .hall-row {
+    gap: 3px;
+  }
+  #panel #physics .phy-toys canvas {
+    max-width: 22px;
+  }
+  #panel .machine-light {
+    font-size: 10px;
+    padding: 3px 6px;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 350px) {
+  #panel #physics .phy-deck {
+    gap: 2px;
+  }
+  #panel #physics .phy-score {
+    padding: 2px 6px;
+  }
+  #panel #physics .phy-score div {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  #panel #physics .phy-score b {
+    font-size: 16px;
+  }
+  #panel #physics .phy-score small {
+    font-size: 7px;
+  }
+  #panel #physics .phy-score strong {
+    font-size: 11px;
+  }
+  #panel #physics .phy-controls input[type='range'] {
+    height: 30px;
+  }
+  #panel #physics .phy-msg {
+    min-height: 2.35em;
+    line-height: 1.17;
+  }
+  #panel #physics .phy-toys {
+    padding: 2px;
+  }
+  #panel #physics .roll-mode button {
+    padding: 3px;
+  }
+}
+
+@media (orientation: portrait) and (max-width: 610px) and (max-height: 610px) {
+  /* The ball numbers are already painted on the cloth. Give this space to the table. */
+  #panel #physics.hall .hall-rack {
+    display: none;
+  }
+  #panel #physics.hall .hall-switch button {
+    min-height: 39px;
+  }
+  #panel #physics.hall .hall-info {
+    font-size: 12px;
+  }
+  #panel #physics.hall .hall-score {
+    font-size: 10px;
+  }
+  #panel #physics .phy-score div {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  #panel #physics .phy-score b {
+    font-size: 17px;
+  }
+  #panel #physics .phy-score small {
+    font-size: 7px;
+  }
+  #panel #physics .phy-score strong {
+    font-size: 11px;
+  }
+}
+@media (orientation: landscape) and (max-height: 405px) {
+  #panel #physics .phy-deck {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  #panel #physics .phy-deck > * {
+    grid-column: 1/-1;
+  }
+  #panel #physics .phy-deck .phy-help:not([open]) {
+    grid-column: 1;
+  }
+  #panel #physics .phy-deck .phy-legacy {
+    grid-column: 2;
+  }
+}

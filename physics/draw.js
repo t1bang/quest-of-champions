@@ -1,3 +1,4 @@
+import {renderScale} from './touch.js?v=touch-1';
 import {texture,spot,beam,sparks,blend} from './sports-art.js?v=art-1';
 import { laneAt, litRing, plush, rings, releaseSpeed } from './simulation.js?v=hall-1';
 
@@ -327,9 +328,10 @@ export function renderer(canvas,kind,invalidate){
   let resin;
   if(kind==='bowling')texture('marble',img=>{resin=img;invalidate?.()});
   const [w,h]=sizes[kind], back=document.createElement('canvas');
-  back.width=canvas.width=w*2;back.height=canvas.height=h*2;
+  const scale=renderScale();
+  back.width=canvas.width=w*scale;back.height=canvas.height=h*scale;
   const base=back.getContext('2d'), c=canvas.getContext('2d');
-  base.scale(2,2);c.scale(2,2);
+  base.scale(scale,scale);c.scale(scale,scale);
   const [background,draw]=art[kind];background(base);
   return (m,paused)=>{
     c.clearRect(0,0,w,h);c.drawImage(back,0,0,w,h);

@@ -1,5 +1,6 @@
+import { cueGesture, pullShot } from './touch.js?v=touch-1';
 import { pool, step, launch, dt, clamp, lowest, placeCue } from './simulation.js?v=hall-1';
-import { poolPainter, rackColor } from './felt.js?v=art-1';
+import { poolPainter, rackColor } from './felt.js?v=touch-1';
 
 export function mountPool(root, kind, { store, cues, classic, versus, onStart, finish }) {
   const key = 'bba-physics-v1-pool';
@@ -80,11 +81,13 @@ export function mountPool(root, kind, { store, cues, classic, versus, onStart, f
   const ready = () => !paused && !replay && !stroke && m.phase === 'aim';
   const playing = () => stroke || m.phase === 'moving' || replay;
   const orient = () => {
+    cancelDrag();
     const landscape = matchMedia('(min-width: 761px), (orientation: landscape)').matches;
     if (landscape !== wide) {
       wide = landscape;
-      cancelDrag();
-      draw = poolPainter(canvas, wide, () => { dirty = true });
+      draw = poolPainter(canvas, wide, () => {
+        dirty = true;
+      });
       dirty = true;
     }
   };
@@ -128,7 +131,9 @@ export function mountPool(root, kind, { store, cues, classic, versus, onStart, f
           : pending
             ? 'Tap again to replace this game.'
             : drag?.pull
-              ? 'Release to shoot · Return to white to cancel'
+              ? drag.release
+                ? 'Release to shoot · Slide back to cancel'
+                : 'Pull back to shoot · Lift to cancel'
               : playing()
                 ? m.combo
                   ? m.combo + ' down!'
@@ -137,7 +142,8 @@ export function mountPool(root, kind, { store, cues, classic, versus, onStart, f
     );
     power.disabled = !aiming;
     power.value = Math.round(m.power * 100);
-    power.style.setProperty('--charge', power.value + '%');
+    if (power.style.getPropertyValue('--charge') !== power.value + '%')
+      power.style.setProperty('--charge', power.value + '%');
     set(out, power.value + '%');
     action.disabled = paused || !!playing();
     set(
@@ -182,7 +188,14 @@ export function mountPool(root, kind, { store, cues, classic, versus, onStart, f
     }
   }
   function cancelDrag() {
-    if (drag?.pull) m.power = drag.original;
+    if (drag) {
+      m.aim = drag.angle;
+      m.power = drag.original;
+      if (drag.placement) {
+        Object.assign(m.balls[0], drag.placement);
+        m.note = drag.note;
+      }
+    }
     drag = null;
     dirty = true;
   }
@@ -211,7 +224,7 @@ export function mountPool(root, kind, { store, cues, classic, versus, onStart, f
       }),
   );
   function fire() {
-    if (paused || playing()) return;
+    if (paused || playing() || drag) return;
     if (m.phase === 'over') {
       reset(m.duel);
       return;
@@ -231,6 +244,7 @@ export function mountPool(root, kind, { store, cues, classic, versus, onStart, f
     dirty = true;
   }
   action.onclick = fire;
+  canvas.oncontextmenu = (e) => e.preventDefault();
   function toggle() {
     if (m.phase === 'over' && !replay) return;
     cancelDrag();
@@ -255,7 +269,7 @@ export function mountPool(root, kind, { store, cues, classic, versus, onStart, f
     $('[data-vs]').onclick = versus;
   } else all('details button').forEach((el) => (el.hidden = true));
   function adjust(x, y) {
-    if (!ready()) return;
+    if (!ready() || drag) return;
     if (m.inHand) {
       const b = m.balls[0];
       placeCue(m, b.x + (wide ? y : x) * 300, b.y + (wide ? -x : y) * 300);
@@ -269,10 +283,15 @@ export function mountPool(root, kind, { store, cues, classic, versus, onStart, f
   for (const el of fine) el.onclick = () => adjust(+el.dataset.fine * 0.003, 0);
   for (const el of spins)
     el.onclick = () => {
+      if (drag) return;
       m.english = +el.dataset.spin;
       dirty = true;
     };
   power.oninput = () => {
+    if (drag) {
+      dirty = true;
+      return;
+    }
     m.power = +power.value / 100;
     dirty = true;
   };
@@ -293,11 +312,11 @@ export function mountPool(root, kind, { store, cues, classic, versus, onStart, f
         ? 'Good spot · Lock white to aim'
         : 'Choose open felt away from the pockets.';
     } else if (drag.pull) {
-      const d = Math.hypot(x - drag.x, y - drag.y);
-      drag.release = d > 14;
-      if (drag.release) {
-        m.aim = Math.atan2(drag.x - x, y - drag.y);
-        m.power = clamp((d - 14) / 112, 0.03, 1);
+      const shot = pullShot(drag, x, y);
+      drag.release = !!shot;
+      if (shot) {
+        m.aim = shot.aim;
+        m.power = shot.power;
       } else {
         m.power = drag.original;
         m.aim = drag.angle;
@@ -306,17 +325,27 @@ export function mountPool(root, kind, { store, cues, classic, versus, onStart, f
     dirty = true;
   }
   canvas.onpointerdown = (e) => {
-    if (!ready() || drag || e.button !== 0) return;
+    if (!ready() || drag || !e.isPrimary || e.button !== 0) return;
     e.preventDefault();
     canvas.focus({ preventScroll: true });
     canvas.setPointerCapture(e.pointerId);
     const [x, y] = coords(e),
       b = m.balls[0];
+    const scale = canvas.getBoundingClientRect().width / (wide ? 746 : 462);
+    const grip = cueGesture(scale, e.pointerType === 'touch');
+    // Leave adjacent object balls available as explicit tap-to-aim targets.
+    const distance = Math.hypot(x - b.x, y - b.y);
+    const nearerBall = m.balls.some(
+      (ball) => ball.id && !ball.gone && Math.hypot(x - ball.x, y - ball.y) < distance,
+    );
     drag = {
+      ...grip,
+      placement: m.inHand ? { x: b.x, y: b.y } : null,
+      note: m.note,
       x,
       y,
       id: e.pointerId,
-      pull: !m.inHand && Math.hypot(x - b.x, y - b.y) < 24,
+      pull: !m.inHand && !nearerBall && distance < grip.radius,
       angle: m.aim,
       original: m.power,
     };
@@ -424,7 +453,7 @@ export function mountPool(root, kind, { store, cues, classic, versus, onStart, f
       dirty = true;
     }
     if (dirty) {
-      draw(replay || m);
+      draw(replay || m, drag?.pull);
       update();
       dirty = false;
     }

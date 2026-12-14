@@ -547,7 +547,12 @@ let cleanup = null, panelVersion = 0;
 function closePanel() { panelVersion++; if (cleanup) { cleanup(); cleanup = null; } panel.hidden = true; pbody.innerHTML = ''; $('#act').hidden = !near; }
 function show(html, color) { goal = null; closePanel(); pbody.innerHTML = html; paintIcons(pbody, findItem); panel.hidden = false; $('#act').hidden = true; panel.firstElementChild.style.borderColor = color || ''; panel.firstElementChild.scrollTop = 0; }
 panel.querySelector('.x').onclick = closePanel;
-panel.addEventListener('pointerdown', e => { if (e.target === panel) closePanel(); });
+panel.addEventListener('pointerdown', e => {
+  if (e.target !== panel) return;
+  // A stray thumb on the bezel shouldn't throw away a game.
+  if (e.pointerType === 'touch' && pbody.querySelector('#physics,#icegame')) return;
+  closePanel();
+});
 const link = (label, url, cls = '') => url ? `<a class="btn ${cls}" href="${url}" target="_blank" rel="noopener">${label}</a>` : `<button class="btn off ${cls}" data-soon="1">${label}</button>`;
 pbody.addEventListener('click', e => { const play=e.target.closest('[data-physics]');
   if (play) return openMini(play.dataset.physics);
@@ -1202,7 +1207,7 @@ async function openAirHockey() {
   lobbyPaused = true;
   cleanup = () => { closed = true; lobbyPaused = false; destroy?.(); };
   try {
-    const { mountHockey } = await import('./air-hockey.js?v=art-1');
+    const { mountHockey } = await import('./air-hockey.js?v=touch-1');
     if (closed) return;
     destroy = mountHockey(root, cues, (you, cpu) => hub('hockey_done', you), () => myPicks().played('hockey'));
     root.querySelector('[data-classic]').onclick = () => openMini('hockey', true);
@@ -1220,8 +1225,8 @@ async function openPhysics(kind) {
   cleanup = () => { closed = true; lobbyPaused = false; destroy?.(); };
   try {
     const mount = kind === 'pool'
-      ? (await import('./physics/pool-hall.js?v=art-1')).mountPool
-      : (await import('./physics/play.js?v=art-1')).mount;
+      ? (await import('./physics/pool-hall.js?v=touch-1')).mountPool
+      : (await import('./physics/play.js?v=touch-1')).mount;
     if (closed) return;
     destroy = mount(root, kind, {
       store, cues, onStart: () => myPicks().played(kind), finish: score => hub(kind + '_done', score),

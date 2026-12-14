@@ -160,12 +160,15 @@ function striker(blue) {
   dot(c, -4, -14, 3, '#ffffffb5', 1.6);
   return c.canvas;
 }
-export function arenaPainter() {
-  const back = surface(440, 640),
+export function arenaPainter(scale, invalidate) {
+  const back = surface(440, 640, scale),
     cold = striker(true),
     hot = striker(false);
   rink(back);
-  texture('carbon', (img) => rink(back, img));
+  texture('carbon', (img) => {
+    rink(back, img);
+    invalidate();
+  });
   return (c, m, paused, trail, flash) => {
     c.drawImage(back.canvas, -20, -20, 440, 640);
     for (const [d, img] of [

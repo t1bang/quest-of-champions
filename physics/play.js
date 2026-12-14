@@ -1,11 +1,12 @@
+import {laneStroke} from './touch.js?v=touch-1';
 import {bowling,roller,claw,launch,step,clamp,dt,plush,swipe,clawRead,litRing} from './simulation.js?v=hall-1';
-import {renderer,sizes,toy} from './draw.js?v=art-1';
+import {renderer,sizes,toy} from './draw.js?v=touch-1';
 
 const games={
   bowling:{make:bowling,action:'BOWL',status:m=>'FRAME '+m.frames.length+' / 3',
-    intro:'Swipe up from the ball. Aim just off center for a strike. Hook bends the shot.'},
+    intro:'Swipe up from the ball or tap to aim and press Bowl. Hook curves the shot.'},
   roller:{make:()=>roller(true),action:'ROLL',status:m=>m.remaining+' / 9 BALLS',
-    intro:'Swipe up from the ball. Hit the lit ring for +150, then chain hits for +25 more each time.'},
+    intro:'Swipe up. Hit the lit ring for +150. Keep the streak for bigger bonuses.'},
   claw:{make:()=>claw(Math.floor(Math.random()*8)),action:'DROP',status:m=>m.tries+' / 5 DROPS',
     intro:'Line up with a plush. Let the claw steady, then drop. Collect all eight!'}
 };
@@ -47,7 +48,7 @@ export function mount(root,kind,{store,cues,finish,classic,versus,onStart}){
   if(classic){$('[data-classic]').onclick=classic;$('[data-vs]').onclick=versus}
   if(kind==='roller'){
     for(const btn of root.querySelectorAll('.roll-mode button'))btn.onclick=()=>{
-      if(paused||m.count&&m.phase!=='over')return;
+      if(gesture||paused||m.count&&m.phase!=='over')return;
       m=roller(btn.hasAttribute('data-lit'));
       key=record(m.spotlight);best=Number(store.get(key))||0;reported=false;dirty=true
     }
@@ -78,13 +79,15 @@ export function mount(root,kind,{store,cues,finish,classic,versus,onStart}){
     const ring=litRing(m);
     const sign=isClaw?clawRead(m):isLane?m.pins.length+' standing · Roll '+(m.frames.at(-1).length+1):
       ring?'Lit · '+(ring.x<0?'Left ':ring.x>0?'Right ':'')+ring.value+'  +'+(150+m.streak*25)+' bonus':'Original · Nine balls';
-    set(light,over?'Round complete':paused?'Paused':live?sign:isClaw?'Drop '+(5-m.tries):'Power '+Math.round(m.power*100)+'%');
+    set(light,gesture?.active?'Release · '+Math.round(m.power*100)+'% power':over?'Round complete':paused?'Paused':live?sign:isClaw?'Drop '+(5-m.tries):'Power '+Math.round(m.power*100)+'%');
     light.classList.toggle('steady',live&&isClaw&&sign.startsWith('Steady'));
     const state={drop:'Dropping…',grip:'Closing…',lift:'Lifting…',carry:'To the chute!',release:'Almost there…',chute:'Almost there…',return:m.won==null?'Coming back…':plush[m.won]?.[0]+' collected!'};
-    set(msg,paused?'Paused':m.note||state[m.phase]||(live?m.spotlight===false?'Swipe up from the ball. Aim for a top corner for 100.':game.intro:'Rolling…'));
+    set(msg,gesture?.swiping?(gesture.active?'Lift to roll. Slide back to cancel.':'Swipe up for power. Lift to cancel.'):paused?'Paused':m.note||state[m.phase]||(live?m.spotlight===false?'Swipe up from the ball. Aim for a top corner for 100.':game.intro:'Rolling…'));
     for(const el of controls){
       const name=el.dataset.field, value=m[name];
       if(Math.abs(+el.value-value)>.0001)el.value=value;
+      const charge=Math.round((value-el.min)/(el.max-el.min)*100)+'%';
+      if(el.style.getPropertyValue('--charge')!==charge)el.style.setProperty('--charge',charge);
       el.disabled=!live;
       set(el.nextElementSibling,isClaw?Math.round((value-144)/3.04)+'%':Math.round(value*100)+(name==='power'?'%':''));
     }
@@ -94,11 +97,11 @@ export function mount(root,kind,{store,cues,finish,classic,versus,onStart}){
   }
   function toggle(){
     if(m.phase==='over')return;
-    gesture=null;paused=!paused;acc=0;dirty=true;update();
+    cancelGesture();paused=!paused;acc=0;dirty=true;update();
   }
   function fire(){
-    if(paused)return;
-    gesture=null;cues.unlock();
+    if(paused||gesture)return;
+    cues.unlock();
     if(m.phase==='over'){m=kind==='roller'?roller(m.spotlight):game.make();shelf();reported=false}
     else if(!launch(m))return;
     else {onStart?.();onStart=null}
@@ -106,19 +109,22 @@ export function mount(root,kind,{store,cues,finish,classic,versus,onStart}){
   }
   action.onclick=fire;pause.onclick=toggle;
   for(const el of controls)el.oninput=()=>{
+    if(gesture){dirty=true;return}
     const name=el.dataset.field;
     m[name]=+el.value;dirty=true;update();
   };
   let gesture=null;
+  function cancelGesture(){
+    if(!gesture)return;
+    m.aim=gesture.aim;m.power=gesture.power;gesture=null;dirty=true;
+  }
   function point(e){
-    if(paused||m.phase!=='aim')return;
+    if(paused||m.phase!=='aim'||gesture?.id!==e.pointerId)return;
     const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*w/r.width, y=(e.clientY-r.top)*h/r.height;
-    if(e.type==='pointerdown'&&!isClaw&&y>h*.73){
-      gesture={x,y,id:e.pointerId,aim:m.aim,power:m.power};
-    }
-    if(gesture){
-      if(gesture.id!==e.pointerId)return;
-      gesture.active=swipe(m,x-gesture.x,gesture.y-y);
+    if(gesture.swiping){
+      const dx=e.clientX-gesture.x,up=gesture.y-e.clientY;
+      const line=e.pointerType==='touch'?laneStroke(dx,up,r.height,h):[dx*w/r.width,up*h/r.height];
+      gesture.active=!!line&&swipe(m,...line);
       if(!gesture.active){m.aim=gesture.aim;m.power=gesture.power}
     }else if(isClaw)m.aim=clamp(x,144,448);
     else if(isLane){
@@ -127,23 +133,27 @@ export function mount(root,kind,{store,cues,finish,classic,versus,onStart}){
     }else{
       m.aim=clamp((x-230)/185,-1,1);
     }
-    dirty=true;update();
+    dirty=true;
   }
+  canvas.oncontextmenu=e=>e.preventDefault();
   canvas.onpointerdown=e=>{
-    if(!e.isPrimary||e.button!==0||paused||m.phase!=='aim')return;
-    canvas.setPointerCapture(e.pointerId);point(e)
+    if(!e.isPrimary||gesture||e.button!==0||paused||m.phase!=='aim')return;
+    e.preventDefault();
+    const r=canvas.getBoundingClientRect();
+    gesture={id:e.pointerId,x:e.clientX,y:e.clientY,aim:m.aim,power:m.power,
+      swiping:!isClaw&&e.clientY-r.top>r.height*.73};
+    canvas.setPointerCapture(e.pointerId);point(e);
   };
   canvas.onpointerup=e=>{
     if(gesture?.id!==e.pointerId)return;
-    point(e);const shoot=gesture.active;gesture=null;if(shoot)fire()
+    point(e);const shoot=gesture.active;gesture=null;dirty=true;if(shoot)fire()
   };
   canvas.onpointercancel=canvas.onlostpointercapture=e=>{
-    if(gesture?.id!==e.pointerId)return;
-    m.aim=gesture.aim;m.power=gesture.power;gesture=null;dirty=true
+    if(gesture?.id===e.pointerId)cancelGesture();
   };
-  canvas.onpointermove=e=>{if(canvas.hasPointerCapture(e.pointerId))point(e)};
+  canvas.onpointermove=point;
   function adjust(dx,dy){
-    if(paused||m.phase!=='aim')return;
+    if(gesture||paused||m.phase!=='aim')return;
     m.aim=isClaw?clamp(m.aim+dx*190,144,448):clamp(m.aim+dx,-1,1);
     if(!isClaw)m.power=clamp(m.power-dy,0,1);
     dirty=true;update();
@@ -202,12 +212,14 @@ export function mount(root,kind,{store,cues,finish,classic,versus,onStart}){
   shelf();update();raf=requestAnimationFrame(frame);
   window.addEventListener('keydown',keydown);
   window.addEventListener('blur',blur);
+  window.addEventListener('resize',cancelGesture);
   const visibility=()=>{if(document.hidden)blur()};
   document.addEventListener('visibilitychange',visibility);
   return ()=>{
     cancelAnimationFrame(raf);
     window.removeEventListener('keydown',keydown);
     window.removeEventListener('blur',blur);
+    window.removeEventListener('resize',cancelGesture);
     document.removeEventListener('visibilitychange',visibility);
   };
 }

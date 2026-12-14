@@ -1,4 +1,5 @@
-import {arenaPainter} from './physics/arena.js?v=art-1';
+import {malletY,renderScale} from './physics/touch.js?v=touch-1';
+import {arenaPainter} from './physics/arena.js?v=touch-1';
 // Arcade Physics • solo air hockey. All motion is in rink units, independent of screen size.
 export const STEP = 1/120;
 const W=400,H=600,CX=W/2,CY=H/2, PAD=27, PUCK=15, GOAL=81;
@@ -113,6 +114,7 @@ export function tick(m){
 export function mountHockey(root,cues,done,onStart){
   root.innerHTML=`<style>
     .ice{display:flex;align-items:center;justify-content:center;gap:20px;clear:both}
+    .ice-surface{display:contents}
     .ice canvas{display:block;width:min(100%,45dvh,406px);aspect-ratio:11/16;touch-action:none;cursor:crosshair;outline:2px solid var(--gold);border-radius:9px}
     .ice aside{width:205px;font-size:10px}.ice strong{display:block;font:24px var(--big);color:white}
     .ice .pts{display:flex;gap:10px;text-align:center;justify-content:space-around;line-height:2}
@@ -131,17 +133,20 @@ export function mountHockey(root,cues,done,onStart){
     }
     @media(max-height:520px) and (orientation:landscape){.ice{gap:12px}.ice aside{width:245px}.ice canvas{width:43dvh}.ice .hint{font-size:12px;margin:3px}.ice .btn{min-height:28px;margin:2px 0}.ice .pts span{padding:0}.ice .pts strong{display:inline;font-size:18px}}
   </style>
-  <div class="ice"><canvas tabindex="0" width="880" height="1280" aria-label="Air hockey. Defend the lower, red goal. Drag or use the arrow keys."></canvas>
+  <div class="ice"><div class="ice-surface"><canvas tabindex="0" width="880" height="1280" aria-label="Air hockey. Defend the lower, red goal. Drag or use the arrow keys."></canvas></div>
   <aside><div class="pts" aria-live="polite"><span>YOU <strong>0</strong></span><span>CPU <strong>0</strong></span></div>
   <div class="levels" role="group" aria-label="CPU skill"><button>Chill</button><button>Arcade</button><button>Pro</button></div>
   <div class="rallies"></div>
-  <p class="hint">First to 5. Defend red with a drag, arrow keys or the left stick. Hit the puck toward blue.</p>
+  <p class="hint">Drag to defend red. Score 5 on blue to win. Arrows or left stick also work.</p>
   <button class="btn go" data-play>SERVE</button><button class="btn" data-classic>CLASSIC</button><button class="btn" data-vs>CHALLENGE A PLAYER</button>
   </aside></div>`;
   const cv=root.querySelector('canvas'), ctx=cv.getContext('2d');
   if(!ctx)throw Error('No 2D canvas');
-  ctx.scale(2,2);ctx.translate(20,20);
-  const paint=arenaPainter(), run=root.querySelector('[data-play]'), pts=root.querySelectorAll('strong');
+  const scale=renderScale();
+  cv.width=440*scale;cv.height=640*scale;
+  ctx.scale(scale,scale);ctx.translate(20,20);
+  let dirty=true;
+  const paint=arenaPainter(scale,()=>{dirty=true}), run=root.querySelector('[data-play]'), pts=root.querySelectorAll('strong');
   const keys=new Set(), ctl=new AbortController(), opt={signal:ctl.signal};
   const trail=[], reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
   let flash=null, m=newMatch(), paused=false, finger=null, raf=0, last=0, acc=0, padDown=false, soundAt=0;
@@ -151,7 +156,7 @@ export function mountHockey(root,cues,done,onStart){
     if(stats.textContent!==line)stats.textContent=line;
   }
   const sync=()=>{
-    rally();
+    dirty=true;rally();
     for(const btn of settings){
       btn.disabled=m.phase!=='ready'&&m.phase!=='over';
       btn.setAttribute('aria-pressed',String(m.level===btn.textContent))
@@ -170,16 +175,19 @@ export function mountHockey(root,cues,done,onStart){
     const r=cv.getBoundingClientRect();
     m.target.x=(e.clientX-r.left)*440/r.width-20;
     m.target.y=(e.clientY-r.top)*640/r.height-20;
-    if(e.pointerType==='touch')m.target.y-=33;
+    if(e.pointerType==='touch')m.target.y=malletY(m.target.y,r.height);
   }
   cv.onpointerdown=e=>{
-    if(finger!==null||!e.isPrimary)return;
+    if(finger!==null||!e.isPrimary||e.button!==0)return;
     e.preventDefault();cv.focus({preventScroll:true});
     if(m.phase==='over'||paused||m.phase==='ready')toggle();
     finger=e.pointerId;cv.setPointerCapture(finger);target(e);
   };
   cv.onpointermove=e=>{if(finger===e.pointerId&&!paused)target(e)};
-  cv.onlostpointercapture=()=>{finger=null};
+  cv.oncontextmenu=e=>e.preventDefault();
+  cv.onpointercancel=cv.onlostpointercapture=cv.onpointerup=e=>{
+    if(finger===e.pointerId)finger=null;
+  };
   window.addEventListener('keydown',e=>{
     if(e.altKey||e.ctrlKey||e.metaKey)return;
     const k=e.key.toLowerCase();
@@ -192,7 +200,13 @@ export function mountHockey(root,cues,done,onStart){
     if(m.phase==='ready') toggle();
   },opt);
   window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()),opt);
-  window.addEventListener('blur',()=>{keys.clear();if(m.phase==='live'||m.phase==='point'){paused=true;sync()}},opt);
+  function suspend(){
+    finger=null;keys.clear();last=acc=0;
+    if(m.phase==='live'||m.phase==='point'){paused=true;sync()}
+  }
+  window.addEventListener('blur',suspend,opt);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend()},opt);
+  window.addEventListener('resize',()=>{if(finger!==null)suspend()},opt);
   function input(dt){
     const key=(a,b)=>Number(keys.has(a)||keys.has(b));
     let dx=key('d','arrowright')-key('a','arrowleft'),dy=key('s','arrowdown')-key('w','arrowup');
@@ -213,7 +227,7 @@ export function mountHockey(root,cues,done,onStart){
     const dt=last?Math.min(.05,(now-last)*.001):0;last=now;
     input(dt);
     if(!paused&&m.phase!=='ready'&&m.phase!=='over'){
-      acc+=dt;
+      dirty=true;acc+=dt;
       while(acc>=STEP){
         tick(m);acc-=STEP;
         if(!reduced && m.event)flash={x:m.puck.x,y:m.puck.y,goal:m.event==='goal'||m.event==='against',age:0};
@@ -224,10 +238,13 @@ export function mountHockey(root,cues,done,onStart){
       }
       if(!reduced&&m.phase==='live'){trail.push([m.puck.x,m.puck.y]);if(trail.length>7)trail.shift()}
     }
-    if(flash&&!paused&&(flash.age+=dt/(flash.goal ? .48 : .20))>=1)flash=null;
-    rally();paint(ctx,m,paused,trail,flash);
+    if(flash&&!paused){
+      dirty=true;
+      if((flash.age+=dt/(flash.goal ? .48 : .20))>=1)flash=null;
+    }
+    if(dirty){rally();paint(ctx,m,paused,trail,flash);dirty=false}
     raf=requestAnimationFrame(frame);
   }
   sync();raf=requestAnimationFrame(frame);
-  return ()=>{ctl.abort();cancelAnimationFrame(raf);cv.onpointerdown=cv.onpointermove=cv.onlostpointercapture=null};
+  return ()=>{ctl.abort();cancelAnimationFrame(raf);cv.onpointerdown=cv.onpointermove=cv.onpointercancel=cv.onpointerup=cv.onlostpointercapture=null};
 }
