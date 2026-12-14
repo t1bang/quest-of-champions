@@ -73,6 +73,7 @@ export function mount(root,id,ctx){
   const invite=ctx.invite;
   const flash=(el,time=140)=>{el.classList.add('hit');after(()=>el.classList.remove('hit'),time)};
   function finish(score,description){
+    ctx.finish?.(score);played=false;
     const old=num(bestKey),best=Math.max(score,old);
     ctx.store.set(bestKey,best);
     find('#results').hidden=false;

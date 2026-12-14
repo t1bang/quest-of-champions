@@ -104,7 +104,7 @@ export function mount(root,kind,{store,cues,finish,classic,versus,onStart}){
     cues.unlock();
     if(m.phase==='over'){m=kind==='roller'?roller(m.spotlight):game.make();shelf();reported=false}
     else if(!launch(m))return;
-    else {onStart?.();onStart=null}
+    else if(m.count===1)onStart?.(m);
     dirty=true;update();
   }
   action.onclick=fire;pause.onclick=toggle;
@@ -202,7 +202,7 @@ export function mount(root,kind,{store,cues,finish,classic,versus,onStart}){
         if(m.phase==='over'||(!isClaw&&m.phase==='aim')){acc=0;break}
       }
       if(m.phase==='over'&&!reported){
-        reported=true;best=Math.max(best,m.score);store.set(key,best);finish(m.score);
+        reported=true;best=Math.max(best,m.score);store.set(key,best);finish(m.score,m);
       }else if(m.phase!=='over')reported=false;
       dirty=true;
     }

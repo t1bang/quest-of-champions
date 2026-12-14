@@ -1,0 +1,57 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {createGameStats} from '../arcade-stats.js';
+import {readFileSync} from 'node:fs';
+import {GAMES} from '../config.js';
+import {CEDAR} from '../cedar-cabinet.js';
+import {TITLES} from '../encore.js';
+
+function capture(){
+  const log=[];
+  const stats=createGameStats((...args)=>log.push(args));
+  const frame=(game,action,details={})=>stats.cabinet(game,{bba:'stats',v:1,game,action,...details});
+  return {stats,frame,log};
+}
+test('native and new arcade cabinets are in the gated report',()=>{
+  const sql=readFileSync(new URL('../supabase/migrations/20261214060000_arcade_game_breakdown.sql',import.meta.url),'utf8');
+  const hub=readFileSync(new URL('../hub-time.js',import.meta.url),'utf8');
+  for(const id of [...GAMES.map(g=>g.id),CEDAR.id,...Object.keys(TITLES),'darts','bowling','pool','hockey','roller','claw','lasertag','bot','pilot','peg','shootem','nameless']){
+    assert.ok(sql.includes("'"+id+"'"),id);
+    assert.match(hub,new RegExp("[' ]"+id+"[':]"),id);
+  }
+  assert.ok(sql.includes('bba_private.hub_keys')&&sql.includes('count(distinct vid)'));
+});
+test('replays count, duplicate finishes do not, duels are not zero-point solo games',()=>{
+  const {stats,log}=capture();
+  stats.start('pool','duel');
+  stats.physicsEnd('pool',0,{duel:true,sunk:6,count:12});
+  stats.finish('pool',0);
+  stats.start('pool','solo');
+  stats.physicsEnd('pool',500,{sunk:5,count:7});
+  assert.deepEqual(log.filter(r=>r[1]==='round_end').map(r=>r[2]),[undefined,500]);
+  assert.deepEqual(log.filter(r=>r[1]==='shots').map(r=>r[2]),[12,7]);
+  stats.start('bowling');
+  stats.physicsEnd('bowling',51,{frames:[[10],[6,1],[10,7,2]]});
+  assert.deepEqual(log.at(-1),['bowling','strike_frames',2]);
+});
+test('Cedar only counts a score, stage resumes and previews are not plays',()=>{
+  const {stats,log}=capture();
+  stats.cabinet('cedar',{bba:'score',score:1200});
+  for(const kind of ['game_ready','level_start','pause','resume','level_complete','victory']){
+    stats.cabinet('strays',{bba:'activity',game:'strays',v:1,event:{kind,stage:3}});
+  }
+  assert.deepEqual(log.map(r=>r[1]),['result','play','level_start','level_complete','round_end','victory']);
+});
+test('game and circuit bridges reject arbitrary events, names, cross-game data and invalid scores',()=>{
+  const {stats,frame,log}=capture();
+  stats.circuit({bba:'stats',v:1,game:'pool',action:'start'});
+  stats.cabinet('bslam',{bba:'stats',v:1,game:'golf',action:'start'});
+  frame('bslam','start',{mode:'private text'});
+  frame('bslam','finish',{score:Infinity});
+  frame('bslam','finish',{score:8,hits:4,shots:5,streak:3});
+  assert.deepEqual(log.map(r=>r[1]),['play','round_end','made','shots','best_streak']);
+  frame('golf','start',{mode:'solo'});frame('golf','hole',{strokes:4});
+  stats.exit('golf');frame('golf','finish');
+  assert.deepEqual(log.at(-1),['golf','hole',4]);
+  assert.doesNotThrow(()=>createGameStats(()=>{throw Error()}).start('darts'));
+});

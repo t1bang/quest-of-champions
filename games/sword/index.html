@@ -11,7 +11,10 @@ const cv = document.getElementById('c'), x = cv.getContext('2d');
 let W = 0, H = 0; const fit = () => { const d = Math.min(devicePixelRatio || 1, 2); W = cv.width = innerWidth * d; H = cv.height = innerHeight * d; }; fit(); addEventListener('resize', fit);
 const S = { playing: false, over: false, score: 0, best: +(localStorage.getItem('nameless-best') || 0), hp: 5, t: 0, combo: 0, foes: [], cuts: [], next: 1, swing: 0, side: 1, shake: 0, sparks: [] };
 let ac = null; const beep = (f, l = .1, type = 'triangle', v = .08) => { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(v, ac.currentTime); g.gain.exponentialRampToValueAtTime(.0001, ac.currentTime + l); o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + l); } catch {} };
-function start() { Object.assign(S, { playing: true, over: false, score: 0, hp: 5, t: 0, combo: 0, foes: [], cuts: [], next: 1, sparks: [] }); beep(440, .2); }
+function stats(action,score) {
+  if(parent!==window)parent.postMessage({bba:'stats',game:'nameless',v:1,action,score},location.origin);
+}
+function start() { stats('start'); Object.assign(S, { playing: true, over: false, score: 0, hp: 5, t: 0, combo: 0, foes: [], cuts: [], next: 1, sparks: [] }); beep(440, .2); }
 function cut(side) {
   if (!S.playing) { if (!S.over || S.t > .8) start(); return; }
   S.swing = .18; S.side = side; const reach = W * .2;
@@ -28,7 +31,7 @@ function frame(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now; S.t += dt; S.swing = Math.max(0, S.swing - dt); S.shake = Math.max(0, S.shake - dt);
   if (S.playing) {
     if ((S.next -= dt) <= 0) spawn();
-    for (const f of S.foes) { if (f.dead) { f.dead -= dt; if (f.dead <= 0) f.gone = true; continue; } f.x -= f.side * f.v * dt; if (Math.abs(f.x - W / 2) < W * .035) { f.gone = true; S.hp--; S.combo = 0; S.shake = .3; beep(90, .25, 'square', .1); if (S.hp <= 0) { S.playing = false; S.over = true; S.t = 0; if (S.score > S.best) { S.best = S.score; localStorage.setItem('nameless-best', S.best); } } } }
+    for (const f of S.foes) { if (f.dead) { f.dead -= dt; if (f.dead <= 0) f.gone = true; continue; } f.x -= f.side * f.v * dt; if (Math.abs(f.x - W / 2) < W * .035) { f.gone = true; S.hp--; S.combo = 0; S.shake = .3; beep(90, .25, 'square', .1); if (S.hp <= 0) { S.playing = false; S.over = true; stats('finish',S.score); S.t = 0; if (S.score > S.best) { S.best = S.score; localStorage.setItem('nameless-best', S.best); } } } }
     S.foes = S.foes.filter(f => !f.gone);
   }
   for (const p of S.sparks) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += H * 1.6 * dt; p.t -= dt; } S.sparks = S.sparks.filter(p => p.t > 0);

@@ -421,8 +421,7 @@ export function mountPool(root, kind, { store, cues, classic, versus, onStart, f
       if (!stroke) {
         m.strike = 0;
         launch(m);
-        onStart?.();
-        onStart = null;
+        if (m.count === 1) onStart?.(m);
       }
       dirty = true;
     }
@@ -443,10 +442,12 @@ export function mountPool(root, kind, { store, cues, classic, versus, onStart, f
         }
         acc = 0;
         if (replay) replay = null;
-        else if (m.phase === 'over' && !m.duel) {
-          best = Math.max(m.score, best);
-          store.set(key, best);
-          finish(m.score);
+        else if (m.phase === 'over') {
+          if (!m.duel) {
+            best = Math.max(m.score, best);
+            store.set(key, best);
+          }
+          finish(m.score,m);
         }
         break;
       }

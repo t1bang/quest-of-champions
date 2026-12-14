@@ -2,9 +2,9 @@
 // The hub page (cruizin.chucksi.com/hub/) loads this file. It reads public.hub_playtime with the hub password the
 // page already keeps in this browser, and draws one panel at the top of the Overview tab. Nothing shows while the
 // hub is locked. The people here are anonymous browser IDs (last four characters), the same ones the hub counts.
-(() => {
+((hostGames) => {
   const API = 'https://tdjvnhuygpobdcmhlcms.supabase.co/rest/v1/rpc/hub_playtime', PUB = 'sb_publishable_hQBcSsJqxa9vLTCAwx2W-w_ZlZDVMxy';
-  const NAME = { arcade: 'Arcade Lobby', cruizin: 'Cruizin IA', quest: 'Quest of Champions', vendetta: 'T1 Vs.', guerilla: 'Gorilla City 2032', gamerboy: 'Gamer Boyz', blankman: 'Blankman', tiny: 'Tiny Prompters' };
+  const NAME = { arcade: 'Arcade Lobby', cruizin: 'GTA380', quest: 'Quest of Champions', vendetta: 'T1 Vs.', guerilla: 'Gorilla City 2032', gamerboy: 'Gamer Boyz', blankman: 'Blankman', tiny: 'Tiny Prompters' };
   const COLOR = { arcade: '--gold', cruizin: '--orange', quest: '--red', vendetta: '--pink', guerilla: '--green', gamerboy: '--cyan', blankman: '--gold', tiny: '--violet' };
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const hm = secs => { const s = Math.round(secs || 0), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h ? `${h}h ${String(m).padStart(2, '0')}m` : m ? `${m}m` : `${s}s`; };
@@ -144,4 +144,153 @@
     if (e.target.closest('[data-bbclose]')) { const el = document.getElementById('bbp'); if (el) el.hidden = true; return; }
     const tr = e.target.closest('#profiles tr[data-pid]'); if (tr && !e.target.closest('a,button')) show(tr.dataset.pid, tr.dataset.pname);
   });
-})();
+  // The launcher owns this extension. Keep the host's native cabinets, filters and feed in sync.
+  function installBreakdown(host) {
+    const gamesView=document.getElementById('v-games'), overview=document.getElementById('tiles');
+    if (!gamesView || !overview || !host) return;
+    const added=[
+      ['cedar','Cedar Crush','--pink'],['strays','Streetlight Strays','--cyan'],['midas','Midas Kong','--gold'],
+      ['bslam','Basketball Slam','--orange'],['golf','Big Bang Golf','--green'],['pool','Pool','--green'],
+      ['hockey','Air Hockey','--cyan'],['bowling','Bowling','--red'],['roller','Big Bang Roll','--orange'],
+      ['claw','Prize Claw','--pink'],['darts','Darts','--gold'],['lasertag','Laser Tag','--cyan'],
+      ['shootem',"Big Bang Shoot'em",'--orange'],['nameless','The Blade With No Name','--violet'],
+      ['bot','Bot Bopper','--green'],['pilot','Star Pilot','--cyan'],['peg','Peg Rush','--gold'],
+      ['beats','Beat Lab','--red'],['keys88','Studio Keys','--cyan'],['kit','Drum Kit','--orange'],
+      ['guitar','Guitar Coach','--green'],['vocals','Mic Check','--pink'],['wax','Vinyl Flip','--violet'],
+      ['steps','Neon Steps','--gold']
+    ];
+    const extra=new Set(added.map(([id])=>id));
+    for (const row of added) {
+      const [id,title,color]=row;
+      if (!host.list.some(([x])=>x===id)) host.list.push(row);
+      NAME[id]=host.names[id]=title;
+      COLOR[id]=color;
+      host.kinds['mini:'+id]='opened '+title;
+      host.kinds['view:'+id]='previewed '+title;
+      host.kinds['open:'+id]='opened '+title;
+    }
+    Object.assign(host.kinds,{round_end:'finished a round',result:'reported a score',level_start:'started a stage',
+      level_complete:'cleared a stage',strike_frames:'reported bowling strikes',swing_camera:'used swing mode',
+      hole:'finished a hole',attempt:'took a shot',basket:'made a basket',rally:'reported longest rally'});
+    const catalog=[...added,...host.list.filter(([id])=>id!=='arcade'&&!extra.has(id))];
+    const panel=document.createElement('div'), summary=document.createElement('div');
+    panel.className=summary.className='p';
+    panel.id='arcade-breakdown';
+    panel.style.cssText='--c:var(--cyan);margin-bottom:16px;min-width:0';
+    summary.style.cssText='--c:var(--gold);margin:14px 0';
+    gamesView.prepend(panel);
+    overview.after(summary);
+    const n=v=>v==null?'—':Number(v).toLocaleString('en-US',{maximumFractionDigits:1});
+    // A start and a result can have different units. Never use lobby opens as plays.
+    function row([id,title,color],events) {
+      const e=Object.fromEntries(events.filter(x=>x.game===id).map(x=>[x.kind,x]));
+      const count=k=>e[k]?.total || 0;
+      const stage=id==='midas'||id==='strays', hoop=id==='shootem', cedar=id==='cedar';
+      const result=e.result||e.score||e.round_end;
+      const starts=cedar?null:hoop?count('attempt'):count('play');
+      const people=cedar?e.result?.people:hoop?e.attempt?.people:e.play?.people;
+      const ends=cedar?count('result'):hoop?count('basket'):stage?count('level_complete'):
+        id==='beats'||!extra.has(id)?null:count('round_end');
+      const details=[];
+      const unit=stage?'Stages started / cleared':hoop?'Shots / makes':cedar?'Scores reported':
+        id==='beats'?'Free play':!extra.has(id)?'Sessions started':id==='golf'?'Rounds started / finished':'Plays / finishes';
+      if(stage&&e.level_start)details.push('Stage '+e.level_start.best+' reached');
+      if(hoop&&starts)details.push(n(100*ends/starts)+'% made');
+      if(id==='bslam'&&e.shots?.sum_val&&e.made)details.push(n(100*e.made?.sum_val/e.shots.sum_val)+'% made');
+      if(id==='claw'&&e.round_end)details.push(n(e.round_end.sum_val)+' prizes');
+      if(id==='golf'&&e.hole)details.push(n(count('hole'))+' solo holes · '+n(e.hole.avg_val)+' strokes/hole');
+      if(id==='hockey'&&e.round_end)details.push(n(e.round_end.sum_val)+' goals');
+      for(const [key,label] of Object.entries({preview:'previews',victory:'victories',game_over:'game overs',
+        match_start:'matches',fatality:'finishers',swing_camera:'camera rounds',level:'levels',result:'scores'}))
+        if(count(key))details.push(n(count(key))+' '+label);
+      for(const [key,label] of Object.entries({strike_frames:'strike frames',pocketed:'pocketed',shots:'shots',
+        wins:'wins',tags:'tags',made:'made'}))
+        if(e[key])details.push(n(e[key].sum_val)+' '+label);
+      for(const [key,label] of Object.entries({rally:'longest rally',best_streak:'best streak',chain:'best chain',
+        relay_score:'relay best',classic_result:'classic best'}))
+        if(e[key])details.push(label+' '+n(e[key].best));
+      for(const [key,r] of Object.entries(e))if(key.startsWith('mode:'))details.push(key.slice(5)+' '+n(r.total));
+      return {id,title,color,opens:count('opened'),people:people||0,starts,ends,unit,
+        average:stage||id==='golf'?e.result?.avg_val:result?.avg_val,
+        best:stage||id==='golf'?e.result?.best:result?.best,details:details.join(' · ')};
+    }
+    const fields=['Game','Lobby opens','Players','Starts','Results','Average score','Best score','Counted actions','Highlights'];
+    function draw(events,selected) {
+      const rows=catalog.map(c=>row(c,events)).filter(r=>!selected||selected===r.id)
+        .sort((a,b)=>b.opens-a.opens || b.people-a.people);
+      panel.hidden=summary.hidden=!rows.length;
+      if(!rows.length)return;
+      const button=r=>`<button class="mini" data-game="${r.id}" style="color:var(${r.color})">${esc(r.title)}</button>`;
+      const top=rows.filter(r=>extra.has(r.id)&&r.opens).slice(0,4);
+      summary.innerHTML=`<h2>ARCADE OPENS <small>Top new games from the lobby</small><button class="mini x" data-tab="games">ALL GAME STATS →</button></h2>
+        <div style="display:flex;gap:16px;flex-wrap:wrap">${top.map(r=>`<span>${button(r)} <b>${n(r.opens)}</b></span>`).join('')||'See game stats for starts and results.'}</div>`;
+      panel.innerHTML=`<h2>ARCADE RESULTS <small>${rows.length} ${rows.length===1?'game':'games'}</small><button class="mini x" id="arcade-export">CSV ↓</button></h2>
+        <p class="muted">Opens include earlier lobby history. Players count distinct browsers with a start or, for Cedar Crush, a reported score. A dash means unavailable. Scores are game points. Averages exclude classic rounds, laser relays and Pool duels.</p>
+        <div style="overflow:auto;max-height:58vh"><table style="min-width:780px"><thead style="position:sticky;top:0;background:#151228;z-index:1"><tr>
+        ${['GAME','OPENS','PLAYERS','STARTS','RESULTS','AVG','BEST','DETAILS'].map((s,i)=>`<th class="${i&&i<7?'r':''}">${s}</th>`).join('')}
+        </tr></thead><tbody>${rows.map(r=>`<tr><td>${button(r)}<div class="muted" style="font-size:12px;margin-top:4px">${r.unit}</div></td>
+        ${[r.opens,r.people,r.starts,r.ends,r.average,r.best].map(v=>`<td class="r">${n(v)}</td>`).join('')}
+        <td style="white-space:normal;max-width:320px">${esc(r.details)||'—'}</td></tr>`).join('')}</tbody></table></div>
+        <p class="muted">Stage games count stage starts and clears. Studio starts include free play. Original cabinets also count direct visits. Detailed results begin with this update.</p>`;
+      panel.querySelector('#arcade-export').onclick=()=>{
+        const values=[fields,...rows.map(r=>[r.title,r.opens,r.people,r.starts,r.ends,r.average,r.best,r.unit,r.details])];
+        const csv=values.map(cells=>cells.map(v=>'"'+String(v??'').replaceAll('"','""')+'"').join(',')).join('\r\n');
+        const a=document.createElement('a');
+        a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+        a.download='arcade-results-'+days()+'d.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+      };
+    }
+    // bbHubAs does not emit time heartbeats. Keep unmeasured minutes off cabinet cards.
+    const cabs=document.getElementById('cabs');
+    function adjustCards() {
+      for (const el of cabs.querySelectorAll('.cab[data-game]')) {
+        if (!extra.has(el.dataset.game)) continue;
+        const id=el.dataset.game, untracked=id==='cedar'||id==='shootem';
+        if(untracked) {
+          el.querySelector('.scr b').textContent='—';
+          el.querySelector('.scr span').textContent=id==='cedar'?'SEE SCORES ABOVE':'SEE SHOTS ABOVE';
+        }
+        for(const dt of el.querySelectorAll('dt')) {
+          if(dt.textContent==='Minutes played'||dt.textContent==='Errors'||(untracked&&dt.textContent==='Sessions'))dt.nextElementSibling.textContent='—';
+        }
+      }
+    }
+    new MutationObserver(adjustCards).observe(cabs,{childList:true});
+    adjustCards();
+    let priorKey, filter, focus, updated=0, cached, request=0;
+    async function refresh() {
+      const key=hubKey(), app=document.getElementById('app');
+      if(!key||!app||app.hidden||priorKey!==key) {
+        request++;priorKey=key;cached=filter=null;updated=0;
+        panel.textContent=summary.textContent='';panel.hidden=summary.hidden=true;
+        if(!key||!app||app.hidden)return;
+      }
+      if(document.hidden)return;
+      const {selected,dev}=host.filters(), range=days(), next=range+'|'+dev;
+      if(filter===next && cached && focus!==selected) {focus=selected;draw(cached,focus);}
+      if(filter===next && Date.now()-updated<30000)return;
+      if(filter!==next){panel.hidden=summary.hidden=true;cached=null;}
+      filter=next;updated=Date.now();
+      const seq=++request;
+      try {
+        const rows=await call('hub_arcade_games',{p_days:range,p_device:dev});
+        if(seq!==request||app.hidden||hubKey()!==key||days()!==range||host.filters().dev!==dev)return;
+        if(!Array.isArray(rows))throw Error('unexpected game data');
+        focus=host.filters().selected;
+        if(!cached||JSON.stringify(cached)!==JSON.stringify(rows))draw(rows,focus);
+        cached=rows;
+      } catch {
+        if(seq!==request||app.hidden||hubKey()!==key)return;
+        cached=null;panel.hidden=false;summary.hidden=true;
+        panel.textContent='Arcade results unavailable. Retrying in 30 seconds.';
+      }
+    }
+    refresh();setInterval(refresh,1000);
+  }
+  installBreakdown(hostGames);
+})(
+  typeof GAMES==='undefined'||typeof NAME==='undefined'||typeof KIND==='undefined' ? null : {
+    list:GAMES,names:NAME,kinds:KIND,
+    filters:()=>({selected:typeof game==='string'?game:null,dev:typeof device==='string'?device:null})
+  }
+);

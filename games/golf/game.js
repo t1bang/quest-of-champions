@@ -606,7 +606,7 @@ const cam = webcam({
     power = r.power;
     offset = r.error;
     $('fill').style.width = power * 100 + '%';
-    strike();
+    strike(true);
   },
 });
 $('camera').onclick = () => {
@@ -784,6 +784,7 @@ $('multi').onclick = () => multiplayer();
 $('vsCourse').onclick = () =>
   multiplayer(Array.from({ length: +$('length').value }, (_, j) => [selected.id, +$('first').value + j]));
 function startMatch(players, route) {
+  trackingRound=usedCamera=false;
   group = newMatch(players, route);
   calibrations.clear();
   $('dialog').close();
@@ -858,6 +859,7 @@ function landMatch(r) {
   if (r.holed) tone(940, 0.24);
   else tone(r.drop ? 115 : 330, 0.12);
   if (group.finished) {
+    send({bba:'stats',action:'finish'});
     mode = 'complete';
     // Leave the final input available for peers finishing the previous animation.
     const old = room;
@@ -906,6 +908,7 @@ function groupCard(final = false) {
 }
 
 function begin(r) {
+  trackingRound=usedCamera=false;
   const launch = () => enterHole({ ...r, card: [], state: null });
   if (!r.local && saved())
     modal(
@@ -1199,7 +1202,16 @@ function hit() {
   } else if (mode === 'aim') strike();
 }
 $('hit').onclick = hit;
-function strike() {
+let trackingRound=false, usedCamera=false;
+function strike(camera=false) {
+  if(!trackingRound) {
+    trackingRound=true;
+    send({bba:'stats',action:'start',mode:room?'online':group?'local':'solo'});
+  }
+  if(camera===true&&!usedCamera) {
+    usedCamera=true;
+    send({bba:'stats',action:'camera'});
+  }
   if (Math.abs(offset) < 0.082) offset = 0;
   if (group) {
     cam.stop();
@@ -1268,6 +1280,8 @@ function land(r) {
   persist();
   for (const [i, f] of [523, 659, 784, 1046].entries()) tone(f, 0.22, i * 0.1, 'triangle');
   const end = round.card.length === round.route.length;
+  send({bba:'stats',action:'hole',strokes:s.strokes});
+  if(end)send({bba:'stats',action:'finish'});
   if (end && !round.local) {
     const key = bestKey(round),
       best = storage(key);

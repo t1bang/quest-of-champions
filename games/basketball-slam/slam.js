@@ -110,6 +110,7 @@ function ready() {
 }
 function start(resume = false) {
   if (!resume) {
+    post('stats',{action:'start',mode});
     r = newRound(mode === 'rack');
     lastShot = -5;
     flash = -2;
@@ -125,6 +126,7 @@ function start(resume = false) {
   post('status', { playing: true, input: true });
 }
 function finish() {
+  post('stats',{action:'finish',score:r.score,hits:r.hits,shots:r.shots,streak:r.bestStreak});
   const stats = r.score + ' PTS  •  ' + r.hits + '/' + r.shots + ' made  •  Best streak ' + r.bestStreak;
   if (mode === 'rack') {
     const improved = r.score > rackBest;
