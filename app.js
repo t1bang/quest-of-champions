@@ -1,5 +1,5 @@
 import { createLobbySounds } from './lobby-sounds.js?v=hall-1';
-import { GAMES, SONGS, MUSIC_PAGES, DONATE, SOCIALS, CLAIM_HELP, BGM, SOON, MACHINES, VAULT, SOCIAL_AUTH, JUKEBOX_PLAYLIST, WALL_VIDEO, WALL_SONG } from './config.js?v=picks-1';
+import { GAMES, SONGS, MUSIC_PAGES, DONATE, SOCIALS, CLAIM_HELP, BGM, SOON, MACHINES, VAULT, SOCIAL_AUTH, JUKEBOX_PLAYLIST, WALL_VIDEO, WALL_SONG } from './config.js?v=support-1';
 import { PRIZES, REWARDS, REAL_PRIZES_LIVE, BAR, TOKEN_PACK, WEAR, SLOTS, JEWELRY, DEFAULT_FIT, MOVES, UPGRADES } from './prizes.js?v=crew-2';
 import { TITLES,reactions,beatCopy,challenge } from './encore.js?v=encore-1';
 import { createMoves, SPRITE } from './moves.js?v=crew-2';
@@ -1070,7 +1070,7 @@ function openBoard(which) {
 }
 
 function openDonate() {
-  show(`<h2>DONATE</h2><p>Every dollar keeps the machines on and new games coming.</p>${DONATE.map(([n, u]) => link(n, u, 'go')).join('')}<p class="dim">Thank you for supporting T1 Entertainment.</p>`, '#ff2a3c');
+  show(`<h2>DONATE</h2><p>Help keep the machines on and new games coming. Choose your amount on PayPal.</p>${DONATE.map(([n, u]) => link(n, u, 'go')).join('')}<p class="dim">Donations support Big Bang Arcade. For tokens, visit the Prize Wall.</p>`, '#ff2a3c');
 }
 function openCredits() {
   show(`<h2>BIG BANG ARCADE</h2><p>Created by <b style="color:var(--gold)">Chuck Crawley</b> and <b style="color:var(--gold)">Tone Da Boss</b>.</p><p class="dim">A T1 Entertainment production.</p>` +
