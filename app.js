@@ -1,5 +1,5 @@
 import { createLobbySounds } from './lobby-sounds.js?v=hall-1';
-import { GAMES, SONGS, MUSIC_PAGES, DONATE, SOCIALS, CLAIM_HELP, BGM, SOON, MACHINES, VAULT, SOCIAL_AUTH, JUKEBOX_PLAYLIST, WALL_VIDEO, WALL_SONG } from './config.js?v=strays-1';
+import { GAMES as baseGames, SONGS, MUSIC_PAGES, DONATE, SOCIALS, CLAIM_HELP, BGM, SOON, MACHINES, VAULT, SOCIAL_AUTH, JUKEBOX_PLAYLIST, WALL_VIDEO, WALL_SONG } from './config.js?v=strays-1';
 import { PRIZES, REWARDS, REAL_PRIZES_LIVE, BAR, TOKEN_PACK, WEAR, SLOTS, JEWELRY, DEFAULT_FIT, MOVES, UPGRADES } from './prizes.js?v=crew-2';
 import { TITLES,reactions,beatCopy,challenge } from './encore.js?v=encore-1';
 import { createMoves, SPRITE } from './moves.js?v=crew-2';
@@ -10,14 +10,17 @@ import { createVoice } from './voice.js';
 import { createVersus } from './versus.js';
 import { EMOTES,drawAvatar as artAvatar, paintIcons, iconTag } from './avatar.js?v=crew-2';
 import { COVERS, playTrailer } from './art.js';
-import { buildRoom, DIMS } from './room.js?v=touch-1';
+import { buildRoom, DIMS } from './room.js?v=cedar-1';
 import { createX2 } from './x2.js?v=crew-2';
 import { supabase, authHeaders, playerCall, enabledProviders, escapeHtml, createActivityTracker } from './player-services.js';
-import { GAME_SERVICES, saveFor, createSiteTracker } from './game-services.js?v=strays-1';
+import { GAME_SERVICES, saveFor, createSiteTracker } from './game-services.js?v=cedar-1';
 
-import { matches, selections, searchBox, bindSearch } from './discovery.js?v=strays-1';
-import { gameShelf } from './game-shelf.js?v=art-1';
+import { matches, selections, searchBox, bindSearch } from './discovery.js?v=cedar-1';
+import { gameShelf } from './game-shelf.js?v=cedar-1';
 
+import { CEDAR } from './cedar-cabinet.js?v=cedar-1';
+
+const GAMES = [...baseGames, CEDAR];
 const $ = s => document.querySelector(s);
 // anonymous activity counts for the admin hub (hub.js loads after this file, so early calls wait for it)
 const hub = (kind, val, tries = 0) => { try { if (!tries && window.__bbaLive) { const k = String(kind); if (k.startsWith('open:')) window.__bbaLive.event('game', k.slice(5)); else if (k.startsWith('mini:')) window.__bbaLive.event('mini', 1); } } catch {} try { if (window.bbHub) window.bbHub(kind, val); else if (tries < 20) setTimeout(() => hub(kind, val, tries + 1), 300); } catch {} };
@@ -672,6 +675,7 @@ function exitGame() {
   deferPromptUntil = Date.now() + 10000;
   padConnected = false;
   clearTimeout(current.timeout);
+  current.confirmCedar?.(false);
   clearInterval(playTimer);
   if (current.active) {
     siteActivity.event('game_exit', gameShell.dataset.game);
@@ -718,7 +722,14 @@ function launchGame(g) {
   frame.onerror = fail;
   frame.onload = async () => {
     if (launch !== current || current.pending || current.active) return;
-    // Cross-origin frames expose load only. Check known local game elements as well.
+    // A cross-origin load can also be an error page. Wait for the game and artwork.
+    if (g.id === 'cedar') {
+      if (current.confirmCedar) return;
+      const ready = new Promise(resolve => { current.confirmCedar = resolve; });
+      frame.contentWindow.postMessage({ bba: 'check-ready', game: 'cedar', v: 1 }, new URL(g.play).origin);
+      if (!await ready) return fail();
+      if (launch !== current || current.pending || current.active) return;
+    }
     if (g.id === 'strays') {
       try { await frame.contentWindow.straysReady; } catch { return fail(); }
       if (launch !== current || current.pending || current.active) return;
@@ -751,7 +762,7 @@ function launchGame(g) {
     activity.start(g.id, GAME_SERVICES[g.id]?.build || 'unknown');
     if (me?.linked && saveFor(g.id)) prepareCloudSave(g.id).catch(() => {});
     hub('open:' + g.id);
-    passport = () => { try { frame.contentWindow.postMessage({ bba: 'passport', v: 1, game: g.id, player: me ? { name: me.name, level: levelOf(me.earned), avatar: myAv, badge: me.badge || '', tokens: me.tokens || 0, account: me.linked ? 'linked' : auth.pid ? 'guest' : 'local' } : null }, new URL(g.play, location.href).origin); } catch {} };
+    passport = g.id === 'cedar' ? () => {} : () => { try { frame.contentWindow.postMessage({ bba: 'passport', v: 1, game: g.id, player: me ? { name: me.name, level: levelOf(me.earned), avatar: myAv, badge: me.badge || '', tokens: me.tokens || 0, account: me.linked ? 'linked' : auth.pid ? 'guest' : 'local' } : null }, new URL(g.play, location.href).origin); } catch {} };
     frame.focus(); passport();
     playTimer = setInterval(() => { if (!gf.hidden && !document.hidden) earn('minute', g.id); }, 60000);
   };
@@ -763,7 +774,16 @@ function launchGame(g) {
 // and events with: parent.postMessage({ bba: 'level' }, '*')  or  { bba: 'fatality' }
 addEventListener('message', e => {
   const gf = $('#gf'), d = e.data, frame = gf.querySelector('iframe');
-  if (!launch?.active || gf.hidden || !d || e.source !== frame.contentWindow || e.origin !== new URL(frame.src, location.href).origin || (d.game && d.game !== gf.dataset.game)) return;
+  if (!launch || gf.hidden || !d || e.source !== frame.contentWindow || e.origin !== new URL(frame.src, location.href).origin || (d.game && d.game !== gf.dataset.game)) return;
+  if (gf.dataset.game === 'cedar') {
+    if (d.game !== 'cedar' || d.v !== 1) return;
+    if (!launch.active && !launch.pending && (d.bba === 'ready' || d.bba === 'unavailable')) {
+      launch.confirmCedar?.(d.bba === 'ready');
+      return;
+    }
+    if (d.bba !== 'score' || !Number.isInteger(d.score) || d.score < 1 || d.score > 1000000) return;
+  }
+  if (!launch.active) return;
   if (d.bba === 'hello') { passport(); return; }     // a game asking who is playing
   if (d.bba === 'score' && (!Number.isFinite(d.score) || d.score < 0 || d.score > 1e9)) return;
   if (d.bba === 'score' && gf.dataset.game === 'strays' && (d.game !== 'strays' || d.v !== 1 || !Number.isInteger(d.score) || d.score < 100 || d.score > 2000)) return;

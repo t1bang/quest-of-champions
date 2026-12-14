@@ -1,4 +1,4 @@
-import { bindSearch, filterPicks, searchBox } from './discovery.js?v=picks-1';
+import { bindSearch, filterPicks, searchBox } from './discovery.js?v=cedar-1';
 
 export function gameShelf(
   root,

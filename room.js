@@ -1,6 +1,7 @@
 // Big Bang Arcade — real-time 3D room (WebGL, no libraries).
 // Lit 3D cabinets, coloured point lights, glossy reflective floor, neon glow.
 import { makeProps } from './lobby-props.js?v=art-1';
+import { cedarCabinet } from './cedar-cabinet.js?v=cedar-1';
 import { customCabinets } from './cabs.js?v=golf-1';
 import { drawBoard } from './darts-rules.js';
 import { buildExtra, PLAN, BOOKS } from './rooms2.js?v=crew-2';
@@ -173,6 +174,7 @@ export function buildRoom(canvas, GAMES, PRIZES, handlers, MACHINES = [], opts =
   }
   function cabinet(g, T, soon) {
     if (!soon) cabinetLights.set(T, { id: g.id, strength: 0, phase: cabinetLights.size * 1.7 });
+    if (g.id === 'cedar') return cedarCabinet(g, T, { quad, mat, solid, imgTex, glow, light, neon, add, handlers, cabinetLights });
     if (g.model) return modelCab(g, T, soon);
     if (g.style && CUSTOM[g.style]) return CUSTOM[g.style](g, T); // custom shapes live in cabs.js
     const c = g.cab, trimC = g.trim || g.color;
@@ -243,6 +245,10 @@ export function buildRoom(canvas, GAMES, PRIZES, handlers, MACHINES = [], opts =
   const takeWing = g => { // the golf bay is two slots wide: it takes the middle pair on the wing's back wall
     const i = WING.findIndex(s => s.x === 1830 && !s.th), j = WING.findIndex(s => s.x === 2170 && !s.th);
     if (g.style === 'golf' && i >= 0 && j > i) { WING.splice(j, 1); WING.splice(i, 1); return { x: 2000, z: WZ0 + 2, th: 0 }; }
+    if (g.wingFrontRight) {
+      const slot = WING.findIndex(s => s.x === 2500 && s.th === Math.PI);
+      if (slot >= 0) return WING.splice(slot, 1)[0];
+    }
     if (g.wingBackRight) {
       const slot = WING.findIndex(s => s.x === 2500 && !s.th);
       if (slot >= 0) return WING.splice(slot, 1)[0];
