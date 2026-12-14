@@ -64,8 +64,12 @@ test('Rack Rush, replay and passing rounds never submit to the solo leaderboard'
   const posts = () => messages.filter((msg) => msg.bba === 'score');
   assert.equal(title(), 'BASKETBALL SLAM');
   click('rack');
+  globalThis.innerWidth = 245;
+  globalThis.innerHeight = 431;
+  events.get('resize')();
   shoot();
   step(1000);
+  assert.equal(element('announcement').textContent, '+1   SWISH! · 1 point');
   click('pause');
   step(60000);
   assert.equal(title(), 'TIMEOUT');

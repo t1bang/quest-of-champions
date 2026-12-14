@@ -467,13 +467,14 @@ function draw(t) {
   box(0, 0, W, bar, '#0c0d20');
   box(0, bar - 3, W, 3, '#ffcd45');
   const size = Math.min(28, Math.max(15, W * 0.045), S * 0.052);
-  const narrow = W < 490,
-    startX = Math.max(10, W * 0.034);
-  const second = narrow ? Math.max(startX + size * 4.2, W * 0.28) : W * 0.43;
+  const stacked = W < 310;
+  const startX = Math.max(8, W * 0.034);
+  const second = stacked ? startX : W < 490 ? Math.max(startX + size * 4.2, W * 0.28) : W * 0.43;
+  const counterY = bar * (stacked ? 0.68 : 0.5);
   text(
     (mode === 'duel' ? 'P' + player : 'PTS') + '  ' + String(r.score).padStart(2, '0'),
     startX,
-    bar / 2,
+    bar * (stacked ? 0.29 : 0.5),
     size,
     '#ffdc54',
     'left',
@@ -482,8 +483,8 @@ function draw(t) {
     text(
       'BALL ' + (index + 1) + '/25',
       second,
-      bar / 2,
-      Math.min(size * 0.82, W * 0.035),
+      counterY,
+      stacked ? Math.min(size * 0.82, W * 0.05) : Math.min(size * 0.82, W * 0.035),
       gold ? '#ffdf44' : '#fff',
       'left',
     );
@@ -491,7 +492,7 @@ function draw(t) {
     text(
       '0:' + String(Math.ceil(Math.max(0, 30 - t))).padStart(2, '0'),
       second,
-      bar / 2,
+      counterY,
       size,
       t >= 20 ? '#ff655e' : '#fff',
       'left',
@@ -522,7 +523,7 @@ function tick(now) {
         : result.error > 0
           ? 'WIDE RIGHT'
           : 'WIDE LEFT';
-      $('announcement').textContent = message + ' · ' + r.score + ' points';
+      $('announcement').textContent = message + ' · ' + r.score + (r.score === 1 ? ' point' : ' points');
       if (result.made) {
         beep(660, 660, 0.12);
         beep(990, 990, 0.18, 0.08);
