@@ -50,6 +50,9 @@ export const GAMES = [
     play: 'games/midas-kong/', trailer: 'games/midas-kong/preview.mp4',
     cab: 'assets/cabs/midas', art: 'assets/cabs/midas-cover.jpg', cabinetPhoto: 'assets/cabs/midas-cabinet.jpg',
     shots: ['assets/cabs/midas-cover.jpg', 'assets/cabs/midas-screen.jpg'] },
+  { room: 'east', style: 'golf', id: 'golf', title: 'Big Bang Golf', color: '#35e06f', genre: 'Sports',
+    play: 'games/golf/', trailer: '', art: 'games/golf/cover.jpg', shots: ['games/golf/cover.jpg'],
+    blurb: 'Play the Cedar Rapids Tour in 3D, invite up to three friends or take on Daily Three. Swing with a tap, Space or an optional webcam.' },
 ];
 
 // Coming-soon games in the hallway. "file" = the song that plays when a player walks up
@@ -66,7 +69,6 @@ export const MACHINES = [
   { hallSlot: 3, id: 'toptier', title: 'Top Tier Wrestling', color: '#ff2a3c', song: 'Everything Top Tier, Everything Critical', file: '', art: '' },
   // East Wing machines. "style" picks the cabinet shape (see cabs.js): racer, golf, dance, pinball, claw.
   // The titles are working names: change them here and every sign updates.
-  { room: 'east', style: 'golf', id: 'golf', title: 'Big Bang Golf', color: '#35e06f', song: '', file: '', art: '' },
   { room: 'east', style: 'dance', id: 'dance', title: 'T1 Dance Off', color: '#ff4fd8', song: '', file: '', art: '' },
   { room: 'east', style: 'pinball', id: 'pinball', title: 'Big Bang Pinball', color: '#b06cff', song: '', file: '', art: '' },
   { room: 'east', style: 'claw', physics: true, id: 'claw', title: 'Prize Claw', color: '#ff4fd8', song: '', file: '', art: '' },

@@ -1,5 +1,5 @@
 import { createLobbySounds } from './lobby-sounds.js?v=arcade-physics-1';
-import { GAMES, SONGS, MUSIC_PAGES, DONATE, SOCIALS, CLAIM_HELP, BGM, SOON, MACHINES, VAULT, SOCIAL_AUTH, JUKEBOX_PLAYLIST, WALL_VIDEO, WALL_SONG } from './config.js?v=encore-1';
+import { GAMES, SONGS, MUSIC_PAGES, DONATE, SOCIALS, CLAIM_HELP, BGM, SOON, MACHINES, VAULT, SOCIAL_AUTH, JUKEBOX_PLAYLIST, WALL_VIDEO, WALL_SONG } from './config.js?v=golf-1';
 import { PRIZES, REWARDS, REAL_PRIZES_LIVE, BAR, TOKEN_PACK, WEAR, SLOTS, JEWELRY, DEFAULT_FIT, MOVES, UPGRADES } from './prizes.js?v=encore-1';
 import { TITLES,reactions,beatCopy,challenge } from './encore.js?v=encore-1';
 import { createMoves, SPRITE } from './moves.js?v=encore-1';
@@ -10,10 +10,10 @@ import { createVoice } from './voice.js';
 import { createVersus } from './versus.js';
 import { EMOTES,drawAvatar as artAvatar, paintIcons, iconTag } from './avatar.js?v=encore-1';
 import { COVERS, playTrailer } from './art.js';
-import { buildRoom, DIMS } from './room.js?v=encore-1';
+import { buildRoom, DIMS } from './room.js?v=golf-1';
 import { createX2 } from './x2.js?v=encore-1';
 import { supabase, authHeaders, playerCall, enabledProviders, escapeHtml, createActivityTracker } from './player-services.js';
-import { GAME_SERVICES, saveFor, createSiteTracker } from './game-services.js';
+import { GAME_SERVICES, saveFor, createSiteTracker } from './game-services.js?v=golf-1';
 
 const $ = s => document.querySelector(s);
 // anonymous activity counts for the admin hub (hub.js loads after this file, so early calls wait for it)
@@ -574,6 +574,10 @@ function openGame(g) {
       stop = () => { video.pause(); video.onerror = null; };
       return;
     }
+    if (g.id === 'golf') {
+      stage.innerHTML = '<iframe title="Big Bang Golf preview" tabindex="-1" style="pointer-events:none" src="games/golf/?demo"></iframe><em>DEMO</em>';
+      return;
+    }
     if (g.id === 'bslam') {
       stage.innerHTML = '<iframe title="Basketball Slam preview" tabindex="-1" style="pointer-events:none" src="games/basketball-slam/?demo"></iframe><em>DEMO</em>';
       return;
@@ -671,6 +675,8 @@ function launchGame(g) {
   $('#cancelGame').disabled = false;
   frame.inert = true;
   frame.title = g.title;
+  if (g.id === 'golf') frame.allow = "autoplay; fullscreen; gamepad; camera 'self'";
+  else frame.allow = 'autoplay; fullscreen; gamepad';
   const fail = () => {
     if (launch !== current || current.pending || current.active) return;
     exitGame();
@@ -685,7 +691,11 @@ function launchGame(g) {
       try { await frame.contentWindow.midasReady; } catch { return fail(); }
       if (launch !== current || current.pending || current.active) return;
     }
-    const selector = { midas: 'canvas#screen[data-ready="yes"]', quest: 'canvas#c', tiny: 'canvas#c', blankman: '#controls-panel', bslam: 'canvas#court[data-ready="yes"]' }[g.id];
+    if (g.id === 'golf') {
+      try { await frame.contentWindow.golfReady; } catch { return fail(); }
+      if (launch !== current || current.pending || current.active) return;
+    }
+    const selector = { golf: 'canvas#links[data-ready="yes"]', midas: 'canvas#screen[data-ready="yes"]', quest: 'canvas#c', tiny: 'canvas#c', blankman: '#controls-panel', bslam: 'canvas#court[data-ready="yes"]' }[g.id];
     if (selector && !frame.contentDocument?.querySelector(selector)) return fail();
     if (current.owner !== auth.pid) return exitGame();
     current.pending = true;
@@ -719,6 +729,7 @@ addEventListener('message', e => {
   if (!launch?.active || gf.hidden || !d || e.source !== frame.contentWindow || e.origin !== new URL(frame.src, location.href).origin || (d.game && d.game !== gf.dataset.game)) return;
   if (d.bba === 'hello') { passport(); return; }     // a game asking who is playing
   if (d.bba === 'score' && (!Number.isFinite(d.score) || d.score < 0 || d.score > 1e9)) return;
+  if (d.bba === 'score' && gf.dataset.game === 'golf' && (d.game !== 'golf' || d.v !== 1 || !Number.isInteger(d.score) || d.score < 500 || d.score > 1600)) return;
   if (d.bba === 'score') { earn('score', gf.dataset.game, d.score); activity.event({ kind:'score_reported', score:d.score }); }
   if (d.bba === 'activity' && d.v === 1 && d.game === gf.dataset.game) activity.event(d.event);
   if (d.bba === 'status' && d.v === 1 && d.game === gf.dataset.game) { activity.playing(d.playing === true); if (d.input === true) activity.input(); }
