@@ -1,6 +1,8 @@
-import { guide, holes, laneAt, plush, rings, releaseSpeed } from './simulation.js';
+import {renderScale} from './touch.js?v=touch-1';
+import {texture,spot,beam,sparks,blend} from './sports-art.js?v=art-1';
+import { laneAt, litRing, plush, rings, releaseSpeed } from './simulation.js?v=hall-1';
 
-export const sizes={bowling:[480,740],pool:[462,746],roller:[460,820],claw:[500,560]};
+export const sizes={bowling:[480,740],roller:[460,820],claw:[500,560]};
 const gold='#ffd24a', ink='#180f23', milk='#fff6d6', cyan='#59edff', rose='#ff3769';
 function rect(c,x,y,w,h,col,r=0){
   c.fillStyle=col;
@@ -42,19 +44,40 @@ function bulbs(c,x,y,n,dx,dy,col=gold){
 // Bowling uses the same projection for the lane, the hooks and the moving pins.
 const bx=(x,y)=>240+x*(.77+y*.00055), by=y=>90+y*.55;
 function alley(c){
-  rect(c,0,0,480,740,grad(c,0,0,0,740,'#190e2a','#432479','#100e2e'));
-  for(let i=0;i<8;i++){
-    path(c,[0,i*80+80,240,170,480,i*80+80],'#fa4674',2);
+  rect(c,0,0,480,740,grad(c,0,0,0,740,'#07041c','#38136d','#130a33','#04061c'));
+  spot(c,0,110,260,280,'#ff199a77');spot(c,480,130,245,300,'#255dff8a');
+  for(const side of [-1,1]){
+    const tint=side>0?cyan:'#ff328d';
+    const edge=240+side*244;
+    for(let i=0;i<5;i++){
+      path(c,[edge,32+i*86,240,156,edge,55+i*86],'#140b2a93');
+      path(c,[edge,32+i*86,240,156],tint+'92',2.5);
+    }
+    for(let i=0;i<55;i++){
+      const x=240+side*(137+(i*71%107)),y=(i*137)%604;
+      disc(c,x,y,i%3+1,i%3? tint+'83':'#ffffffb5');
+    }
   }
-  rect(c,73,12,334,126,ink,14);
-  rect(c,83,18,314,51,'#af173e',7);
-  label(c,'BANG LANES',240,42,32);
-  for(const x of [109,371])star(c,x,42,14,gold);
-  bulbs(c,95,79,21,14.5,0);
+  rect(c,78,10,324,130,grad(c,78,0,402,0,rose,'#b963ff',cyan),17);
+  rect(c,82,14,316,122,'#0f0930',14);
+  for(const y of [21,75])beam(c,118,y,244,3,y<30?rose:cyan);
+  c.save();c.shadowBlur=14;c.shadowColor='#fb3aae';
+  label(c,'BANG LANES',240,48,31,'#ff65a5');label(c,'BANG LANES',240,45,31);
+  c.restore();
+  for(const x of [111,369])star(c,x,47,14,gold);
+  for(let i=0;i<21;i++)disc(c,100+i*14,91,2.5,milk);
+  rect(c,99,101,282,29,grad(c,0,101,0,130,'#040117','#442679'),5);
   function strip(a,b,y,t,color){
     path(c,[bx(a,y),by(y),bx(b,y),by(y),bx(b,t),by(t),bx(a,t),by(t)],color);
   }
   for(const [w,col] of [[174,rose],[170,milk],[166,'#141029'],[159,'#42335b'],[151,ink],[139,'#ffe2a1']])strip(-w,w,80,1100,col);
+  for(const side of [-1,1]){
+    const col=side>0?cyan:'#ff328d';
+    c.save();c.shadowColor=col;c.shadowBlur=22;
+    strip(side*166,side*177,80,1100,col);c.restore();
+    strip(side*170,side*172,80,1100,'#fff9f8');
+    strip(side*145,side*148,80,1100,col+'6b');
+  }
   for(let i=0;i<18;i++){
     const x=-138+i*15.35;
     strip(x,x+15.35,80,1100,['#ecaa58','#fac774','#efb364','#ffd388','#f5bc69'][i%5]);
@@ -64,6 +87,18 @@ function alley(c){
     }
   }
   strip(-138,138,80,1100,grad(c,0,130,0,696,'#698aff44','#ffffff3b','#bbb7f100','#924b1c33'));
+  c.save();
+  c.clip();
+  for(const side of [-1,1]){
+    const tint=side<0?'#fc349b':'#4aacff';
+    for(let i=0;i<7;i++){
+      const x=side*(137-i*4);
+      strip(x,x-side*4,80,1100,tint+['99','84','69','50','38','25','12'][i]);
+    }
+    for(const y of [280,502,631])spot(c,bx(side*96,y),by(y),41,121,'#fffcee7d');
+  }
+  strip(-138,138,80,260,grad(c,0,134,0,235,'#461467bb','#b5276200'));
+  c.restore();
   for(let i=-3;i<=3;i++){
     const x=bx(i*34,580), y=by(520+Math.abs(i)*39);
     path(c,[x,y-10,x+7,y+6,x,y+2,x-7,y+6],'#78472e');
@@ -74,30 +109,72 @@ function alley(c){
     const y=122+j*66;disc(c,bx(side*171,y),by(y),2.7,milk);
   }
 }
-function pin(c,p){
+function pin(c,p,reflection=false){
   const x=bx(p.x,p.y), y=by(p.y), s=.77+p.y*.00055;
   c.save();c.translate(x,y);c.scale(s,s);
-  disc(c,2,0,15,'#5f281459',5);
+  if(reflection){c.scale(1,-.62);c.globalAlpha=.22}
+  else{
+    disc(c,4,-1,19,'#35121d37',7);
+    disc(c,1,0,13,'#37101b9e',3);
+  }
   c.rotate((p.turn+Math.PI/2)*p.tilt);c.scale(1,1-p.tilt*.4);
-  const g=grad(c,-13,0,13,0,'#c2a5a4','#fffcf6','#fff','#b3a7ac');
+  const g=grad(c,-13,0,13,0,'#df569b','#ecd2e2','#fff','#fff7ea','#cbcce7','#70699c','#75eaff');
   c.fillStyle=g;c.beginPath();c.moveTo(-8,0);c.bezierCurveTo(-23,-23,0,-37,-7,-53);
   c.bezierCurveTo(-16,-73,16,-73,7,-53);c.bezierCurveTo(0,-37,23,-23,8,0);c.fill();
-  for(const y of [-50,-44])rect(c,-6.2,y,12.4,4,'#ec1936',1);
+  c.clip();
+  for(const y of [-50,-44])rect(c,-8,y,16,4,grad(c,-8,0,8,0,'#761329','#ff3d50','#e80327','#7e0528'));
+  disc(c,-5,-60,2,'#fff',4);disc(c,-6,-19,2,'#fffd',10);
+  rect(c,-10,-3,20,3,'#20183955');
   c.restore();
 }
-function bowling(c,m){
+// Roll the resin under a stationary highlight so the overhead lamps stay put.
+function bowlingBall(c,x,y,r,spin,resin){
+  c.save();c.translate(x,y);c.scale(r,r);
+  disc(c,0,1.07,.91,'#45136b76',.27);
+  disc(c,0,0,1,'#241156');
+  c.clip();
+  if(resin){
+    c.save();c.rotate(.32);
+    const roll=spin/Math.PI%2;
+    // Mirror the next half rotation to keep the grain continuous at the seam.
+    for(let i=0;i<3;i++){
+      c.save();c.translate(0,(i-roll)*2);if(i%2)c.scale(1,-1);
+      c.drawImage(resin,-1,-1.002,2,2.004);c.restore();
+    }
+    c.restore();
+  }else disc(c,0,0,1,'#8127e8');
+  disc(c,0,0,1,blend(c.createRadialGradient(-.27,-.4,.04,0,0,1),'#ffbfff83','#bc74ff10','#240b5c11','#130538a0','#060329ed'));
+  c.lineWidth=.06;
+  for(const [a,b,col] of [[.4,1.45,'#ac66ff'],[2.54,4.1,'#ff68be'],[5.01,6.32,'#61faff']]){
+    c.beginPath();c.arc(0,0,.94,a,b);c.strokeStyle=col;c.stroke()
+  }
+  c.rotate(-.5);
+  disc(c,0,-.64,.28,'#ffffffe0',.065);disc(c,.38,-.57,.065,'#efffff');
+  c.restore();
+}
+function bowling(c,m,resin,reduced){
   if(m.phase==='aim'){
+    for(const side of [-1,1]){
+      const x=bx(side*17,291),y=by(291);
+      path(c,[x-6,y+11,x,y,x+6,y+11],'#b8283c',3);
+    }
     for(let y=954;y>=245;y-=38){
       const x=laneAt(m,y);
       if(Math.abs(x)<137){disc(c,bx(x,y),by(y),4,ink);disc(c,bx(x,y),by(y),2.5,cyan)}
     }
   }
-  for(const p of [...m.pins].sort((a,b)=>a.y-b.y))if(p.y>65&&Math.abs(p.x)<168)pin(c,p);
+  const visible=m.pins.filter(p=>p.y>65&&Math.abs(p.x)<168).sort((a,b)=>a.y-b.y);
+  for(const p of visible)if(!p.down)pin(c,p,true);
+  for(const p of visible)pin(c,p);
+  if(!reduced){
+    const hit=visible.find(p=>p.tilt>0&&p.tilt<1);
+    if(hit)sparks(c,bx(hit.x,hit.y),by(hit.y)-12,hit.tilt,'#ffe393',82);
+  }
   const b=m.ball||{x:m.offset,y:1020,spin:0};
   if(b.y>58){
     const x=bx(b.x,b.y),y=by(b.y)-12,r=23*(.77+b.y*.00055);
     disc(c,x,y+r*.75,r*1.1,'#4414356b',r*.45);
-    marble(c,x,y,r,'#4783ff','#140744');
+    bowlingBall(c,x,y,r,b.spin,resin);
     c.save();c.translate(x,y);c.rotate(.32);
     for(const [u,v] of [[-.21,-.24],[.2,-.24],[0,.27]]){
       const a=b.spin+v;
@@ -116,50 +193,6 @@ function bowling(c,m){
       start=!start||n===10;return v;
     });
     label(c,marks.join('  ')||'·',x+93,716,22,color);
-  }
-}
-
-function table(c){
-  rect(c,0,0,462,746,ink,34);
-  rect(c,4,4,454,738,grad(c,0,0,462,746,'#fab969','#692219','#cb693b','#451525'),32);
-  rect(c,23,23,416,700,'#00383a',27);
-  rect(c,27,27,408,692,'#249978',24);
-  rect(c,42,42,378,662,'#003735',12);
-  rect(c,44,44,374,658,grad(c,44,44,360,663,'#0a725f','#189577','#086357'),10);
-  for(let i=47;i<702;i+=4)path(c,[47,i,415,i],'#fff1',.35);
-  for(const x of [14,448])for(let n=1;n<8;n++)if(n!==4)star(c,x,44+82.25*n,5,milk);
-  for(const y of [14,732])for(let n=1;n<4;n++)star(c,44+93.5*n,y,5,milk);
-  for(const [x,y] of holes){
-    disc(c,x,y,30,'#d19547');disc(c,x,y,27,'#49192b');disc(c,x,y+1,23,'#0c0814');
-  }
-  path(c,[44,549,418,549],'#fff4',1);
-  label(c,'BIG BANG',231,357,33,'#06493455');
-  label(c,'POOL CLUB',231,388,17,'#fff3');
-}
-const billiard=['#fcfcff','#ffcb23','#2856de','#f52a40','#9444d2','#ff7a18','#18ad73','#b7354c','#1b1425','#ffe9bc'];
-function pool(c,m){
-  const b=m.balls[0];
-  if(m.phase==='aim'){
-    const a=guide(m);
-    c.save();c.setLineDash([7,6]);path(c,[b.x,b.y,a.x,a.y],milk,2);c.restore();
-    c.beginPath();c.arc(a.x,a.y,16,0,Math.PI*2);c.strokeStyle='#fff9';c.lineWidth=2;c.stroke();
-    if(a.target){
-      const {x,y}=a.target;
-      path(c,[x,y,x+2.8*(x-a.x),y+2.8*(y-a.y)],gold,3);
-    }
-    c.save();c.translate(b.x,b.y);c.rotate(m.aim);
-    const k=22+m.power*26;
-    path(c,[-3,k,3,k,7,k+152,-7,k+152],'#f7ca8e');
-    rect(c,-3,k,6,5,cyan);rect(c,-6,k+108,12,48,'#611b2b');rect(c,-6,k+116,12,5,gold);c.restore();
-  }
-  for(const p of m.balls){
-    if(p.gone)continue;
-    marble(c,p.x,p.y,16,billiard[p.id||0],p.id?'#261020':'#9ca4b7');
-    if(p.id){
-      if(p.id===9)disc(c,p.x,p.y,15,'#efac13',10);
-      disc(c,p.x,p.y,9,milk);
-      label(c,p.id,p.x,p.y+.5,12,ink);
-    }
   }
 }
 
@@ -201,7 +234,18 @@ function ramp(c){
   label(c,'ROLL',230,614,57,'#a02d227a');label(c,'UP THE RAMP',230,660,18,'#a02d228a');
   rect(c,58,702,344,5,'#ab322a');
 }
+function ctxRing(c,x,y,r,color,width){
+  c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.strokeStyle=color;c.lineWidth=width;c.stroke()
+}
 function roller(c,m){
+  const ring=litRing(m);
+  if(ring){
+    const x=230+ring.x;
+    c.save();c.shadowBlur=19;c.shadowColor='#4aff9f';
+    ctxRing(c,x,ring.y,ring.r+4,'#45ff9b',7);
+    ctxRing(c,x,ring.y,ring.r+5,'#efffe8',2);
+    c.restore();
+  }
   if(m.phase==='aim'){
     const k=206*m.aim/releaseSpeed(m.power);
     for(let y=710;y>=380;y-=26){
@@ -278,16 +322,20 @@ function claw(c,m){
   rect(c,x-19,y-20,38,35,ink,9);rect(c,x-16,y-17,32,29,rose,7);
   star(c,x,y-3,11,milk);
 }
-const art={bowling:[alley,bowling],pool:[table,pool],roller:[ramp,roller],claw:[booth,claw]};
-export function renderer(canvas,kind){
+const art={bowling:[alley,bowling],roller:[ramp,roller],claw:[booth,claw]};
+export function renderer(canvas,kind,invalidate){
+  const reduced=kind==='bowling' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let resin;
+  if(kind==='bowling')texture('marble',img=>{resin=img;invalidate?.()});
   const [w,h]=sizes[kind], back=document.createElement('canvas');
-  back.width=canvas.width=w*2;back.height=canvas.height=h*2;
+  const scale=renderScale();
+  back.width=canvas.width=w*scale;back.height=canvas.height=h*scale;
   const base=back.getContext('2d'), c=canvas.getContext('2d');
-  base.scale(2,2);c.scale(2,2);
+  base.scale(scale,scale);c.scale(scale,scale);
   const [background,draw]=art[kind];background(base);
   return (m,paused)=>{
     c.clearRect(0,0,w,h);c.drawImage(back,0,0,w,h);
-    draw(c,m);
+    draw(c,m,resin,reduced);
     if(paused||m.phase==='over'){
       rect(c,16,h/2-60,w-32,120,'#16091bf5',12);
       label(c,paused?'PAUSED':'ROUND OVER',w/2,h/2-21,31,gold);

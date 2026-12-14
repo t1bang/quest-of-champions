@@ -1,6 +1,6 @@
 // Big Bang Arcade — real-time 3D room (WebGL, no libraries).
 // Lit 3D cabinets, coloured point lights, glossy reflective floor, neon glow.
-import { makeProps } from './lobby-props.js?v=arcade-physics-1';
+import { makeProps } from './lobby-props.js?v=art-1';
 import { customCabinets } from './cabs.js?v=golf-1';
 import { drawBoard } from './darts-rules.js';
 import { buildExtra, PLAN, BOOKS } from './rooms2.js?v=crew-2';
@@ -370,6 +370,19 @@ export function buildRoom(canvas, GAMES, PRIZES, handlers, MACHINES = [], opts =
     const board = mat(tex(256, 256, (x, w) => drawBoard(x, w)), { emis: 0.8, blend: true, spec: 0 });   // the same board face the darts game scores on
     board.fb = 'cabinet'; box(fb('cabinet', '#2a1a10', 0, 0.3), DT, -90, 90, 200, 400, 0, 8); quad(board, DT, [-75, 375, 10], [75, 375, 10], [75, 225, 10], [-75, 225, 10]);
     quad(neon('DARTS', '#35e06f'), DT, [-90, 505, 4], [90, 505, 4], [90, 450, 4], [-90, 450, 4]); add('darts', 'PLAY DARTS', DT, 220, 10, 420, () => handlers.mini('darts'));
+    // Flush-mounted prints above the three machines, clear of the lounge doorways.
+    const trim = solid('#241822', .2, .3);
+    for (const [id, x, z, th, color] of [
+      ['pool', -390, ZF + 2, 0, '#ffc161'],
+      ['hockey', 335, ZF + 2, 0, '#38dfff'],
+      ['bowling', LW - 2, 1560, -Math.PI / 2, '#ff4e99'],
+    ]) {
+      const panel = {x, z, th};
+      const print = mat(imgTex('assets/sports/' + id + '.webp', 512, 256), {emis:.94, spec:.035});
+      box(trim, panel, -166, 166, 205, 377, 0, 4);
+      box(solid(color,.83,.05), panel, -163, 163, 208, 374, 4, 5);
+      quad(print, panel, [-160,371,6],[160,371,6],[160,211,6],[-160,211,6]);
+    }
     // pool table + air hockey
     const table = (id, label, cx, cz, top, rail, side, kind) => { const T0 = { x: cx, z: cz, th: 0 };
       top.fb = id; for (const [lx, lz] of [[-78, -128], [78, -128], [-78, 128], [78, 128]]) box(fb(id, '#12121c', 0, 0.5), T0, lx - 8, lx + 8, 0, 78, lz - 8, lz + 8);

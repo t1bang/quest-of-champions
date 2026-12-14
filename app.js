@@ -1,4 +1,4 @@
-import { createLobbySounds } from './lobby-sounds.js?v=arcade-physics-1';
+import { createLobbySounds } from './lobby-sounds.js?v=hall-1';
 import { GAMES, SONGS, MUSIC_PAGES, DONATE, SOCIALS, CLAIM_HELP, BGM, SOON, MACHINES, VAULT, SOCIAL_AUTH, JUKEBOX_PLAYLIST, WALL_VIDEO, WALL_SONG } from './config.js?v=strays-1';
 import { PRIZES, REWARDS, REAL_PRIZES_LIVE, BAR, TOKEN_PACK, WEAR, SLOTS, JEWELRY, DEFAULT_FIT, MOVES, UPGRADES } from './prizes.js?v=crew-2';
 import { TITLES,reactions,beatCopy,challenge } from './encore.js?v=encore-1';
@@ -10,13 +10,13 @@ import { createVoice } from './voice.js';
 import { createVersus } from './versus.js';
 import { EMOTES,drawAvatar as artAvatar, paintIcons, iconTag } from './avatar.js?v=crew-2';
 import { COVERS, playTrailer } from './art.js';
-import { buildRoom, DIMS } from './room.js?v=strays-1';
+import { buildRoom, DIMS } from './room.js?v=touch-1';
 import { createX2 } from './x2.js?v=crew-2';
 import { supabase, authHeaders, playerCall, enabledProviders, escapeHtml, createActivityTracker } from './player-services.js';
 import { GAME_SERVICES, saveFor, createSiteTracker } from './game-services.js?v=strays-1';
 
 import { matches, selections, searchBox, bindSearch } from './discovery.js?v=strays-1';
-import { gameShelf } from './game-shelf.js?v=picks-1';
+import { gameShelf } from './game-shelf.js?v=art-1';
 
 const $ = s => document.querySelector(s);
 // anonymous activity counts for the admin hub (hub.js loads after this file, so early calls wait for it)
@@ -131,6 +131,10 @@ let goal = null, near = null, walkT = 0, bob = 0, stride = 0;
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 const physicsTitles = {hockey:'AIR HOCKEY',bowling:'BOWLING',pool:'POOL',roller:'BIG BANG ROLL',claw:'PRIZE CLAW'};
 const cabinets = new Map(GAMES.map(g => [g.id, g]));
+function sportsHeading(kind) {
+  if (!['pool','bowling','hockey'].includes(kind)) return `<h2>${physicsTitles[kind]}</h2>`;
+  return `<h2 class="sports-banner art-${kind}"><span>${physicsTitles[kind]}</span></h2>`;
+}
 for (const [id,title] of Object.entries(physicsTitles)) cabinets.set(id,{id,title,color:'#ffc93a'});
 for (const [id,title] of Object.entries(TITLES)) if(stations[id]) cabinets.set(id,{id,title,color:'#45f6de'});
 if(stations.lasertag)cabinets.set('lasertag',{id:'lasertag',title:'Laser Tag',color:'#39ecff'});
@@ -543,7 +547,12 @@ let cleanup = null, panelVersion = 0;
 function closePanel() { panelVersion++; if (cleanup) { cleanup(); cleanup = null; } panel.hidden = true; pbody.innerHTML = ''; $('#act').hidden = !near; }
 function show(html, color) { goal = null; closePanel(); pbody.innerHTML = html; paintIcons(pbody, findItem); panel.hidden = false; $('#act').hidden = true; panel.firstElementChild.style.borderColor = color || ''; panel.firstElementChild.scrollTop = 0; }
 panel.querySelector('.x').onclick = closePanel;
-panel.addEventListener('pointerdown', e => { if (e.target === panel) closePanel(); });
+panel.addEventListener('pointerdown', e => {
+  if (e.target !== panel) return;
+  // A stray thumb on the bezel shouldn't throw away a game.
+  if (e.pointerType === 'touch' && pbody.querySelector('#physics,#icegame')) return;
+  closePanel();
+});
 const link = (label, url, cls = '') => url ? `<a class="btn ${cls}" href="${url}" target="_blank" rel="noopener">${label}</a>` : `<button class="btn off ${cls}" data-soon="1">${label}</button>`;
 pbody.addEventListener('click', e => { const play=e.target.closest('[data-physics]');
   if (play) return openMini(play.dataset.physics);
@@ -1197,13 +1206,13 @@ async function openDarts() {
 }
 // Keep the legacy turn-based challenge and timing mode alongside solo physics.
 async function openAirHockey() {
-  show('<h2>AIR HOCKEY</h2><div id="icegame">SETTING UP THE TABLE…</div>', '#ffcf41');
+  show(sportsHeading('hockey')+'<div id="icegame">SETTING UP THE TABLE…</div>', '#ffcf41');
   const root = $('#icegame');
   let closed = false, destroy;
   lobbyPaused = true;
   cleanup = () => { closed = true; lobbyPaused = false; destroy?.(); };
   try {
-    const { mountHockey } = await import('./air-hockey.js?v=picks-1');
+    const { mountHockey } = await import('./air-hockey.js?v=touch-1');
     if (closed) return;
     destroy = mountHockey(root, cues, (you, cpu) => hub('hockey_done', you), () => myPicks().played('hockey'));
     root.querySelector('[data-classic]').onclick = () => openMini('hockey', true);
@@ -1214,13 +1223,15 @@ async function openAirHockey() {
 }
 // Simple timing games: stop the marker as close to the centre as you can.
 async function openPhysics(kind) {
-  show(`<h2>${physicsTitles[kind]}</h2><div id="physics">SETTING UP…</div>`, '#ffc93a');
+  show(`${sportsHeading(kind)}<div id="physics">SETTING UP…</div>`, '#ffc93a');
   const root = $('#physics');
   let closed = false, destroy;
   lobbyPaused = true;
   cleanup = () => { closed = true; lobbyPaused = false; destroy?.(); };
   try {
-    const { mount } = await import('./physics/play.js?v=picks-1');
+    const mount = kind === 'pool'
+      ? (await import('./physics/pool-hall.js?v=touch-1')).mountPool
+      : (await import('./physics/play.js?v=touch-1')).mount;
     if (closed) return;
     destroy = mount(root, kind, {
       store, cues, onStart: () => myPicks().played(kind), finish: score => hub(kind + '_done', score),

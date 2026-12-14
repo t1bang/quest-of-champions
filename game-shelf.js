@@ -40,8 +40,9 @@ export function gameShelf(
   }
   function card(g) {
     const title = esc(g.title);
+    const poster = ['hockey', 'pool', 'bowling'].includes(g.id) ? ' sport-pick art-' + g.id : '';
     if (!g.art)
-      return `<div class="quick-pick"><button data-library-play="${g.id}">${title}</button>${star(g)}</div>`;
+      return `<div class="quick-pick${poster}"><button data-library-play="${g.id}">${title}</button>${star(g)}</div>`;
     const slot = saveStatus(g.id);
     return `<article class="library-game" data-library-game="${g.id}" style="--game-color:${g.color}">
       <img src="${esc(g.art)}" loading="lazy" alt="">

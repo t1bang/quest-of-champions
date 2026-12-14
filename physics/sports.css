@@ -1,0 +1,280 @@
+/* Shared cabinet prints. The playing surfaces and all inputs stay live beneath them. */
+.art-pool {
+  --art: url('../assets/sports/pool.webp');
+  --base: #061e21;
+  --rim: #f2c576;
+  --neon: #199780;
+}
+.art-hockey {
+  --art: url('../assets/sports/hockey.webp');
+  --base: #070c26;
+  --rim: #5ee8ff;
+  --neon: #2169de;
+}
+.art-bowling {
+  --art: url('../assets/sports/bowling.webp');
+  --base: #160834;
+  --rim: #ffa4dc;
+  --neon: #a825cc;
+}
+
+.quick-pick.sport-pick {
+  background:
+    linear-gradient(95deg, var(--base), transparent 66%),
+    var(--art) center 51% / cover;
+  min-height: 106px;
+  border-color: var(--neon);
+  box-shadow: inset 0 -10px 24px #07041866;
+}
+.sport-pick [data-library-play] {
+  color: white;
+  font-size: clamp(15px, 3.3vw, 21px);
+  text-shadow:
+    0 2px var(--neon),
+    0 3px 5px #040618;
+  padding-right: 34%;
+}
+.sport-pick .pick-star {
+  align-self: flex-start;
+  background: #060217cf;
+  border-radius: 0 0 0 12px;
+}
+.sport-pick:focus-within,
+.quick-pick.sport-pick:hover {
+  border-color: var(--rim);
+}
+#panel .box:has(.sports-banner) {
+  --pad: 14px;
+  padding: var(--pad);
+  border-width: 2px;
+  user-select: none;
+  box-shadow: 0 12px 64px #000c;
+}
+#panel .box:has(.art-bowling.sports-banner) {
+  width: min(900px, 100%);
+  background: radial-gradient(ellipse at top left, #411461, #160c2b 60%, #0e071c);
+}
+#panel .box:has(.art-hockey.sports-banner) {
+  width: min(804px, 100%);
+  background: radial-gradient(ellipse at bottom left, #38102a, #080d26 50%, #0e2250);
+}
+#panel .box:has(.sports-banner) .x {
+  margin: 0;
+  background: #09081aca;
+  border: 1px solid #fff9;
+  color: white;
+}
+#panel .box:has(.sports-banner) .x:hover {
+  background: #ba1445;
+}
+#panel #pbody .sports-banner {
+  position: relative;
+  isolation: isolate;
+  display: block;
+  height: clamp(86px, 13dvh, 122px);
+  margin: calc(-1 * var(--pad)) calc(-1 * var(--pad)) var(--pad);
+  background: radial-gradient(ellipse at 10% 150%, var(--neon), transparent 50%), var(--base);
+  border-bottom: 2px solid var(--rim);
+  border-radius: 8px 8px 0 0;
+  font: clamp(26px, 4.4vw, 44px) / 1 var(--big);
+  color: #fff8eb;
+  letter-spacing: 0.02em;
+}
+#panel #pbody .sports-banner::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 0 auto;
+  z-index: -1;
+  width: min(78%, 590px);
+  border-radius: inherit;
+  background: var(--art) center 53% / cover;
+  mask-image: linear-gradient(90deg, transparent, #000 36%);
+}
+.sports-banner span {
+  position: absolute;
+  left: 4%;
+  top: 50%;
+  transform: translateY(-50%) skew(-9deg);
+  text-shadow:
+    0 2px 0 var(--neon),
+    0 4px 0 #080317,
+    0 0 14px #000;
+}
+.sports-banner span::before {
+  display: block;
+  content: 'BIG BANG ARCADE';
+  color: var(--rim);
+  font: 10px/1.8 var(--pix);
+  letter-spacing: 0.08em;
+  text-shadow: 0 2px 1px #03020e;
+}
+#panel #icegame .ice {
+  gap: clamp(16px, 3vw, 38px);
+}
+#icegame .ice canvas {
+  outline: 0;
+  border-radius: 12px;
+  box-shadow:
+    0 0 0 1px #5e8cda88,
+    0 6px 26px #020413;
+}
+#icegame .ice .pts span {
+  border-radius: 6px;
+  background: linear-gradient(#65132f, #320e25);
+}
+#icegame .ice .pts span + span {
+  background: linear-gradient(#143f7b, #0f1c42);
+}
+#icegame .ice .btn,
+#physics[data-machine='bowling'] .btn {
+  font: 14px/1.15 var(--big);
+  padding: 9px 6px;
+}
+#icegame .ice .btn:not(.go),
+#physics[data-machine='bowling'] .btn:not(.go) {
+  background: #080920;
+  color: #f7f2ff;
+  border: 1px solid #846898;
+}
+#icegame .ice .btn:not(.go) {
+  border-color: #4682ab;
+}
+#icegame .ice .btn.go {
+  background: #65e5ff;
+  box-shadow: inset 0 -4px #20a4df;
+  color: #060f24;
+  border: none;
+  font-size: 20px;
+}
+#physics[data-machine='bowling'] .phy-score {
+  border-color: #7c4b95;
+  background: #160728;
+}
+#physics[data-machine='bowling'] .phy-score small {
+  color: #ffbedd;
+}
+#physics[data-machine='bowling'] .phy-board canvas {
+  width: min(100%, calc((100dvh - 190px) * var(--ratio)));
+}
+#physics[data-machine='bowling'] .phy-controls input {
+  accent-color: #ff6fb5;
+}
+#physics[data-machine='bowling'] .btn.go {
+  font-size: 21px;
+}
+#physics[data-machine='bowling'] .machine-light {
+  background: #090520;
+}
+@media (min-width: 761px) and (min-height: 681px) {
+  #physics.hall .hall-table canvas {
+    width: min(100%, calc((100dvh - 195px) * 746 / 462));
+  }
+  #icegame .ice aside {
+    width: 260px;
+  }
+  #icegame .ice canvas {
+    width: min(100%, calc((100dvh - 190px) * 11 / 16), 451px);
+  }
+  #icegame .ice .levels button {
+    font-size: 14px;
+    min-height: 42px;
+  }
+}
+@media (max-width: 760px), (max-height: 680px) {
+  #panel .box:has(.sports-banner) {
+    --pad: 8px;
+  }
+  #panel #pbody .sports-banner {
+    font-size: 21px;
+    height: 54px;
+  }
+  .sports-banner span::before {
+    font-size: 7px;
+    letter-spacing: 0;
+  }
+  #panel .box:has(.sports-banner) .x {
+    width: 34px;
+    height: 34px;
+  }
+  #panel #icegame .ice {
+    gap: 7px;
+  }
+  #icegame .ice .btn,
+  #physics[data-machine='bowling'] .btn {
+    font-size: 12px;
+    padding: 6px;
+  }
+  #physics[data-machine='bowling'] .btn.go {
+    font-size: 17px;
+  }
+  #physics[data-machine='bowling'] .phy-legacy .btn {
+    font-size: 10px;
+  }
+}
+@media (max-width: 760px) and (orientation: portrait) {
+  #physics.hall .hall-table canvas {
+    width: min(100%, calc(max(245px, 100dvh - 369px) * 462 / 746));
+  }
+}
+@media (max-width: 610px) and (orientation: portrait) {
+  #physics[data-machine='bowling'] .phy-board canvas {
+    width: min(100%, calc(max(210px, 100dvh - 411px) * var(--ratio)));
+  }
+}
+/* The compact pool toolbar also runs on shorter laptops. Put it below the artwork. */
+@media (orientation: landscape) and (min-height: 521px) and (max-height: 680px) {
+  #panel #pbody .sports-banner {
+    height: clamp(60px, 12dvh, 86px);
+    font-size: clamp(21px, 3.2vw, 33px);
+  }
+  #panel #pbody .sports-banner::after {
+    width: min(72%, 445px);
+  }
+  #physics.hall .match-bar {
+    margin: 0;
+  }
+  #physics.hall .hall-table canvas {
+    width: min(100%, calc((88dvh - 103px) * 746 / 462));
+  }
+  #physics[data-machine='bowling'] .phy-board canvas {
+    width: min(100%, calc((88dvh - 58px) * var(--ratio)));
+  }
+  #icegame .ice canvas {
+    width: min(48dvh, calc((88dvh - 58px) * 11 / 16));
+  }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  #panel #pbody .sports-banner {
+    height: 36px;
+  }
+  #panel #pbody .sports-banner::after {
+    width: min(55%, 298px);
+  }
+  .sports-banner span::before {
+    display: none;
+  }
+  #panel #pbody .sports-banner.art-pool {
+    display: none;
+  }
+  #panel .box:has(.sports-banner) .x {
+    width: 30px;
+    height: 28px;
+  }
+  #physics[data-machine='bowling'] .phy-board canvas {
+    width: min(100%, calc((100dvh - 90px) * var(--ratio)));
+  }
+}
+
+@media (max-width: 590px) and (orientation: portrait) {
+  #icegame .ice canvas {
+    width: min(100%, 36dvh, calc(max(210px, 100dvh - 356px) * 11 / 16));
+  }
+  #icegame .ice .levels {
+    margin: 1px 0;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  #icegame .ice canvas {
+    width: min(48dvh, calc((100dvh - 90px) * 11 / 16));
+  }
+}

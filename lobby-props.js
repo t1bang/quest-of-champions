@@ -258,13 +258,15 @@ export function makeProps({ mat, white, tex, box, quad, fitText, glow, light }) 
     const frame=color('#131526',.28,.44),steel=color('#49516c',.31,.55),gold=color('#ffc153',.8),
       blue=color('#1361db',.58,.3),red=color('#ce1747',.58,.3),cyan=color('#39edff',.98,0),pink=color('#ff3f6d',.98,0);
     const rink=art(512,1024,(c,w,h)=>{
-      c.fillStyle='#d7f1fc';c.fillRect(0,0,w,h);
-      c.fillStyle='#7796b1';
+      const ice=c.createLinearGradient(0,0,0,h);
+      ice.addColorStop(0,'#731134');ice.addColorStop(.5,'#141c3b');ice.addColorStop(1,'#063a7d');
+      c.fillStyle=ice;c.fillRect(0,0,w,h);
+      c.fillStyle='#8caff579';
       for(let y=8;y<h;y+=14)for(let x=8;x<w;x+=14)c.fillRect(x,y,2,2);
-      c.strokeStyle='#2a4b7d';c.lineWidth=5;
+      c.strokeStyle='#94dbff';c.lineWidth=5;
       c.strokeRect(10,10,w-20,h-20);
-      c.fillStyle='#e52653';c.fillRect(0,508,w,8);
-      for(const [y,r,col] of [[0,168,'#e52653'],[1024,168,'#164ac1'],[512,111,'#e52653'],[512,94,'#e52653']]){
+      c.fillStyle='#b9dcff';c.fillRect(0,508,w,8);
+      for(const [y,r,col] of [[0,168,'#ff4b79'],[1024,168,'#40e4ff'],[512,111,'#85bfff'],[512,94,'#99bcec']]){
         c.strokeStyle=col;c.beginPath();c.arc(256,y,r,0,Math.PI*2);c.stroke();
       }
       for(const x of [87,425])for(const y of [265,759]){c.beginPath();c.arc(x,y,39,0,Math.PI*2);c.stroke();c.fillRect(x-4,y-4,8,8)}
@@ -322,7 +324,7 @@ export function makeProps({ mat, white, tex, box, quad, fitText, glow, light }) 
     box(steel,B,-68,68,8,11,-625,0,{top:maple});
     for(const s of [-1,1]){
       const x=87*s;
-      box(steel,B,x-6,x+6,7,16,-622,0);box(cyan,B,x-2,x+2,16,17,-617,0);
+      box(steel,B,x-6,x+6,7,16,-622,0);box(s>0?pink:cyan,B,x-2,x+2,16,17,-617,0);
       box(frame,B,x-7,x+7,12,189,-644,-613);box(pink,B,x-2,x+2,14,145,-613,-612);
       for(let j=1;j<8;j++)box(blue,B,x-6,x+6,9,14,-j*75-16,-j*75+16);
     }
@@ -336,7 +338,7 @@ export function makeProps({ mat, white, tex, box, quad, fitText, glow, light }) 
     // Ball return is beside the foul line, clear of the club door.
     pad(frame,B,127,0,-111,54,42,174,7);
     for(const x of [108,146])box(steel,B,x-4,x+4,41,51,-189,-30);
-    for(const [i,c] of [red,blue,gold].entries()){
+    for(const [i,c] of [color('#8c3ee8',.41,.7),blue,gold].entries()){
       const z=-61-i*44;
       loft(c,B,127,z,[[43,0],[47,11],[53,16],[61,18],[69,16],[76,11],[79,0]],16);
       for(const [a,b] of [[-4,2],[4,2],[0,8]])drum(frame,B,127+a,76,z+b,1.9,b===8?1.1:2.5,8);
