@@ -4,16 +4,21 @@ const W=400,H=600,CX=W/2,CY=H/2, PAD=27, PUCK=15, GOAL=81;
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const disc=(x,y)=>({x,y,vx:0,vy:0});
 
-export function newMatch(){
+const levels={
+  Chill:{guard:170,rush:216,lead:.025,error:34},
+  Arcade:{guard:255,rush:315,lead:.078,error:19},
+  Pro:{guard:340,rush:425,lead:.118,error:8}
+};
+export function newMatch(level='Arcade'){
   return { player:disc(CX,506), cpu:disc(CX,94), puck:disc(CX,CY),
     you:0, them:0, target:{x:CX,y:506}, phase:'ready', hold:0, slow:0, clock:0,
-    jam:0, serve:1, event:'' };
+    jam:0, serve:1, event:'',level, rally:0, longest:0, banked:false, bankGoal:false };
 }
 
 export function serve(m){
   if(m.phase!=='ready') return;
   const p=m.puck;
-  p.x=CX;p.y=CY;
+  p.x=CX;p.y=CY;m.rally=0;m.banked=m.bankGoal=false;
   p.vx=Math.sin((m.you+m.them)*2.4+.47+m.clock*.08)*140;
   p.vy=260*m.serve;
   m.phase='live';m.slow=0;m.jam=0;m.event='';
@@ -50,17 +55,22 @@ export function tick(m){
   const p=m.puck, a=m.cpu;
   move(m.player,clamp(m.target.x,PAD,W-PAD),clamp(m.target.y,CY+PAD,H-PAD),980);
   // The keeper tracks a moving shot, then commits to a return on its own half.
+  const opponent=levels[m.level];
   const retreat=p.y>CY+20 || (p.vy>145 && p.y>170);
-  const aim=retreat ? CX+(p.x-CX)*.38 : p.x+clamp(p.vx*.078,-42,42);
+  const aim=retreat ? CX+(p.x-CX)*.38 : p.x+clamp(p.vx*opponent.lead,-42,42);
   const reach=retreat ? 83 : p.y-23;
   const behind = p.y<a.y && Math.abs(p.x-a.x)<56;
-  const target = behind ? (p.x>CX ? p.x-70 : p.x+70) : aim+Math.sin(m.clock*4.2)*19;
-  move(a,clamp(target,PAD,W-PAD),clamp(reach,PAD,CY-PAD),retreat?255:315);
+  const target = behind ? (p.x>CX ? p.x-70 : p.x+70) : aim+Math.sin(m.clock*4.2)*opponent.error;
+  move(a,clamp(target,PAD,W-PAD),clamp(reach,PAD,CY-PAD),retreat?opponent.guard:opponent.rush);
   p.x+=p.vx*STEP;p.y+=p.vy*STEP;
   p.vx*=.99935;p.vy*=.99935;
-  for(const pad of [m.player,a]) if(knock(p,pad,PAD+PUCK,1.86))m.event='hit';
+  for(const pad of [m.player,a]) if(knock(p,pad,PAD+PUCK,1.86)){
+    m.event='hit';m.banked=false;
+    m.longest=Math.max(m.longest,++m.rally);
+  }
   for(const post of posts) if(knock(p,post,PUCK+4,1.94))m.event='rail';
   if(p.x<PUCK || p.x>W-PUCK){
+    m.banked=true;
     p.x=clamp(p.x,PUCK,W-PUCK);
     p.vx=(p.x===PUCK?1:-1)*Math.abs(p.vx)*.96;m.event='rail';
   }
@@ -69,7 +79,7 @@ export function tick(m){
     p.vy=(p.y===PUCK?1:-1)*Math.abs(p.vy)*.96;m.event='rail';
   }
   if(p.y< -PUCK || p.y>H+PUCK){
-    const win=p.y<0;
+    const win=p.y<0;m.bankGoal=m.banked&&m.rally>0;
     if(win)m.you++;else m.them++;
     m.serve=win?-1:1;
     m.phase=Math.max(m.you,m.them)>=5?'over':'point';m.hold=1.08;
@@ -149,7 +159,7 @@ function paint(c,base,m,paused,trail){
     trail.forEach(([u,v],i)=>circle(u,v,5+i*1.35,'#eea91940'));
     circle(x+1,y+4,PUCK+1,'#07172533');circle(x,y,PUCK,ink);circle(x,y-1,9,'#ffbf31');circle(x,y-2,6,'#ffe688');
   }
-  let title=paused?'PAUSED':m.phase==='ready'?'TAP TO SERVE':m.phase==='over'?(m.you>m.them?'YOU WIN':'CPU WINS'):m.phase==='point'?(m.serve<0?'GOAL!':'CPU SCORES'):'';
+  let title=paused?'PAUSED':m.phase==='ready'?'TAP TO SERVE':m.phase==='over'?(m.you>m.them?'YOU WIN':'CPU WINS'):m.phase==='point'?(m.serve<0?(m.bankGoal?'BANK SHOT!':'GOAL!'):'CPU SCORES'):'';
   if(!title)return;
   c.fillStyle=ink;c.fillRect(54,CY-34,292,68);c.fillStyle='#ffcb41';c.fillRect(54,CY+31,292,3);
   c.font='26px Bungee, sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(title,CX,CY+2);
@@ -164,6 +174,10 @@ export function mountHockey(root,cues,done,onStart){
     .ice .pts{display:flex;gap:10px;text-align:center;justify-content:space-around;line-height:2}
     .ice .pts span{flex:1;background:#3e1524;border-bottom:3px solid #ff4164;padding:6px}
     .ice .pts span+span{background:#13203b;border-color:#50ddff}
+    .ice .levels{display:flex;gap:3px;grid-column:1/-1;margin:6px 0}
+    .ice .levels button{flex:1;font:12px var(--big);padding:7px 0;cursor:pointer;border-radius:5px;background:#15162b;color:#eee;border:1px solid #654653}
+    .ice .levels [aria-pressed=true]{background:#ffd24c;color:#1e0f12}
+    .ice .rallies{font:13px var(--big);color:#89e7fc;text-align:center;grid-column:1/-1}
     .ice .btn{width:100%;min-height:40px;margin:4px 0}.ice .hint{font:600 15px/1.35 system-ui,sans-serif;margin:12px 0}
     @media(max-width:590px) and (orientation:portrait){
       .ice{flex-direction:column;gap:10px}.ice canvas{width:min(100%,36dvh)}
@@ -175,6 +189,8 @@ export function mountHockey(root,cues,done,onStart){
   </style>
   <div class="ice"><canvas tabindex="0" width="880" height="1280" aria-label="Air hockey. Defend the lower, red goal. Drag or use the arrow keys."></canvas>
   <aside><div class="pts" aria-live="polite"><span>YOU <strong>0</strong></span><span>CPU <strong>0</strong></span></div>
+  <div class="levels" role="group" aria-label="CPU skill"><button>Chill</button><button>Arcade</button><button>Pro</button></div>
+  <div class="rallies"></div>
   <p class="hint">First to 5. Defend red with a drag, arrow keys or the left stick. Hit the puck toward blue.</p>
   <button class="btn go" data-play>SERVE</button><button class="btn" data-classic>CLASSIC</button><button class="btn" data-vs>CHALLENGE A PLAYER</button>
   </aside></div>`;
@@ -185,15 +201,26 @@ export function mountHockey(root,cues,done,onStart){
   const keys=new Set(), ctl=new AbortController(), opt={signal:ctl.signal};
   const trail=[], reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
   let m=newMatch(), paused=false, finger=null, raf=0, last=0, acc=0, padDown=false, soundAt=0;
+  const settings=root.querySelectorAll('.levels button'),stats=root.querySelector('.rallies');
+  function rally(){
+    const line='Rally '+m.rally+'  ·  Longest '+m.longest;
+    if(stats.textContent!==line)stats.textContent=line;
+  }
   const sync=()=>{
+    rally();
+    for(const btn of settings){
+      btn.disabled=m.phase!=='ready'&&m.phase!=='over';
+      btn.setAttribute('aria-pressed',String(m.level===btn.textContent))
+    }
     pts[0].textContent=m.you;pts[1].textContent=m.them;
     run.textContent=paused?'RESUME':m.phase==='over'?'REMATCH':m.phase==='ready'?'SERVE':'PAUSE';
   };
   function toggle(){
-    if(m.phase==='over'){m=newMatch();trail.length=0;acc=0}
+    if(m.phase==='over'){m=newMatch(m.level);trail.length=0;acc=0}
     if(m.phase==='ready'){serve(m);onStart?.()}else paused=!paused;
     last=0;sync();
   }
+  for(const btn of settings)btn.onclick=()=>{m.level=btn.textContent;sync()};
   run.onclick=toggle;
   function target(e){
     const r=cv.getBoundingClientRect();
@@ -252,7 +279,7 @@ export function mountHockey(root,cues,done,onStart){
       }
       if(!reduced&&m.phase==='live'){trail.push([m.puck.x,m.puck.y]);if(trail.length>7)trail.shift()}
     }
-    paint(ctx,base,m,paused,trail);
+    rally();paint(ctx,base,m,paused,trail);
     raf=requestAnimationFrame(frame);
   }
   sync();raf=requestAnimationFrame(frame);

@@ -1,4 +1,4 @@
-import { createLobbySounds } from './lobby-sounds.js?v=arcade-physics-1';
+import { createLobbySounds } from './lobby-sounds.js?v=hall-1';
 import { GAMES, SONGS, MUSIC_PAGES, DONATE, SOCIALS, CLAIM_HELP, BGM, SOON, MACHINES, VAULT, SOCIAL_AUTH, JUKEBOX_PLAYLIST, WALL_VIDEO, WALL_SONG } from './config.js?v=picks-1';
 import { PRIZES, REWARDS, REAL_PRIZES_LIVE, BAR, TOKEN_PACK, WEAR, SLOTS, JEWELRY, DEFAULT_FIT, MOVES, UPGRADES } from './prizes.js?v=crew-2';
 import { TITLES,reactions,beatCopy,challenge } from './encore.js?v=encore-1';
@@ -1198,7 +1198,7 @@ async function openAirHockey() {
   lobbyPaused = true;
   cleanup = () => { closed = true; lobbyPaused = false; destroy?.(); };
   try {
-    const { mountHockey } = await import('./air-hockey.js?v=picks-1');
+    const { mountHockey } = await import('./air-hockey.js?v=hall-1');
     if (closed) return;
     destroy = mountHockey(root, cues, (you, cpu) => hub('hockey_done', you), () => myPicks().played('hockey'));
     root.querySelector('[data-classic]').onclick = () => openMini('hockey', true);
@@ -1215,7 +1215,9 @@ async function openPhysics(kind) {
   lobbyPaused = true;
   cleanup = () => { closed = true; lobbyPaused = false; destroy?.(); };
   try {
-    const { mount } = await import('./physics/play.js?v=picks-1');
+    const mount = kind === 'pool'
+      ? (await import('./physics/pool-hall.js?v=hall-1')).mountPool
+      : (await import('./physics/play.js?v=hall-1')).mount;
     if (closed) return;
     destroy = mount(root, kind, {
       store, cues, onStart: () => myPicks().played(kind), finish: score => hub(kind + '_done', score),

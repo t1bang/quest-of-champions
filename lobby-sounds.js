@@ -32,7 +32,17 @@ export function createLobbySounds() {
   }
   function play(cue) {
     if (!enabled || audio?.state !== 'running' || document.hidden) return;
-    if (['pins','rail','clack','tick'].includes(cue)) {
+    if(cue==='ivory'||cue==='cue'||cue==='pocket'){
+      if(cue==='ivory' && audio.currentTime-lastHit<.03)return;
+      lastHit=audio.currentTime;
+      if(cue==='pocket'){
+        [210,145,94].forEach((f,i)=>tone(f,f*.8,.12,.15,i*.053));
+      }else{
+        const f=cue==='cue'?540:1030;
+        tone(f,f*.81,.05,.14);tone(f*2.7,f*2,.022,.068);
+        tone(f*.47,f*.32,.081,.065,.003,'sine');
+      }
+    } else if (['pins','rail','clack','tick'].includes(cue)) {
       if (audio.currentTime-lastHit < .05) return;
       lastHit=audio.currentTime;
       if(cue==='pins') [480,720,530,810].forEach((f,i)=>tone(f,130,.11,.075,i*.042));

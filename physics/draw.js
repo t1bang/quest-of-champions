@@ -1,6 +1,6 @@
-import { guide, holes, laneAt, plush, rings, releaseSpeed } from './simulation.js';
+import { laneAt, litRing, plush, rings, releaseSpeed } from './simulation.js?v=hall-1';
 
-export const sizes={bowling:[480,740],pool:[462,746],roller:[460,820],claw:[500,560]};
+export const sizes={bowling:[480,740],roller:[460,820],claw:[500,560]};
 const gold='#ffd24a', ink='#180f23', milk='#fff6d6', cyan='#59edff', rose='#ff3769';
 function rect(c,x,y,w,h,col,r=0){
   c.fillStyle=col;
@@ -87,6 +87,10 @@ function pin(c,p){
 }
 function bowling(c,m){
   if(m.phase==='aim'){
+    for(const side of [-1,1]){
+      const x=bx(side*17,291),y=by(291);
+      path(c,[x-6,y+11,x,y,x+6,y+11],'#b8283c',3);
+    }
     for(let y=954;y>=245;y-=38){
       const x=laneAt(m,y);
       if(Math.abs(x)<137){disc(c,bx(x,y),by(y),4,ink);disc(c,bx(x,y),by(y),2.5,cyan)}
@@ -116,50 +120,6 @@ function bowling(c,m){
       start=!start||n===10;return v;
     });
     label(c,marks.join('  ')||'·',x+93,716,22,color);
-  }
-}
-
-function table(c){
-  rect(c,0,0,462,746,ink,34);
-  rect(c,4,4,454,738,grad(c,0,0,462,746,'#fab969','#692219','#cb693b','#451525'),32);
-  rect(c,23,23,416,700,'#00383a',27);
-  rect(c,27,27,408,692,'#249978',24);
-  rect(c,42,42,378,662,'#003735',12);
-  rect(c,44,44,374,658,grad(c,44,44,360,663,'#0a725f','#189577','#086357'),10);
-  for(let i=47;i<702;i+=4)path(c,[47,i,415,i],'#fff1',.35);
-  for(const x of [14,448])for(let n=1;n<8;n++)if(n!==4)star(c,x,44+82.25*n,5,milk);
-  for(const y of [14,732])for(let n=1;n<4;n++)star(c,44+93.5*n,y,5,milk);
-  for(const [x,y] of holes){
-    disc(c,x,y,30,'#d19547');disc(c,x,y,27,'#49192b');disc(c,x,y+1,23,'#0c0814');
-  }
-  path(c,[44,549,418,549],'#fff4',1);
-  label(c,'BIG BANG',231,357,33,'#06493455');
-  label(c,'POOL CLUB',231,388,17,'#fff3');
-}
-const billiard=['#fcfcff','#ffcb23','#2856de','#f52a40','#9444d2','#ff7a18','#18ad73','#b7354c','#1b1425','#ffe9bc'];
-function pool(c,m){
-  const b=m.balls[0];
-  if(m.phase==='aim'){
-    const a=guide(m);
-    c.save();c.setLineDash([7,6]);path(c,[b.x,b.y,a.x,a.y],milk,2);c.restore();
-    c.beginPath();c.arc(a.x,a.y,16,0,Math.PI*2);c.strokeStyle='#fff9';c.lineWidth=2;c.stroke();
-    if(a.target){
-      const {x,y}=a.target;
-      path(c,[x,y,x+2.8*(x-a.x),y+2.8*(y-a.y)],gold,3);
-    }
-    c.save();c.translate(b.x,b.y);c.rotate(m.aim);
-    const k=22+m.power*26;
-    path(c,[-3,k,3,k,7,k+152,-7,k+152],'#f7ca8e');
-    rect(c,-3,k,6,5,cyan);rect(c,-6,k+108,12,48,'#611b2b');rect(c,-6,k+116,12,5,gold);c.restore();
-  }
-  for(const p of m.balls){
-    if(p.gone)continue;
-    marble(c,p.x,p.y,16,billiard[p.id||0],p.id?'#261020':'#9ca4b7');
-    if(p.id){
-      if(p.id===9)disc(c,p.x,p.y,15,'#efac13',10);
-      disc(c,p.x,p.y,9,milk);
-      label(c,p.id,p.x,p.y+.5,12,ink);
-    }
   }
 }
 
@@ -201,7 +161,18 @@ function ramp(c){
   label(c,'ROLL',230,614,57,'#a02d227a');label(c,'UP THE RAMP',230,660,18,'#a02d228a');
   rect(c,58,702,344,5,'#ab322a');
 }
+function ctxRing(c,x,y,r,color,width){
+  c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.strokeStyle=color;c.lineWidth=width;c.stroke()
+}
 function roller(c,m){
+  const ring=litRing(m);
+  if(ring){
+    const x=230+ring.x;
+    c.save();c.shadowBlur=19;c.shadowColor='#4aff9f';
+    ctxRing(c,x,ring.y,ring.r+4,'#45ff9b',7);
+    ctxRing(c,x,ring.y,ring.r+5,'#efffe8',2);
+    c.restore();
+  }
   if(m.phase==='aim'){
     const k=206*m.aim/releaseSpeed(m.power);
     for(let y=710;y>=380;y-=26){
@@ -278,7 +249,7 @@ function claw(c,m){
   rect(c,x-19,y-20,38,35,ink,9);rect(c,x-16,y-17,32,29,rose,7);
   star(c,x,y-3,11,milk);
 }
-const art={bowling:[alley,bowling],pool:[table,pool],roller:[ramp,roller],claw:[booth,claw]};
+const art={bowling:[alley,bowling],roller:[ramp,roller],claw:[booth,claw]};
 export function renderer(canvas,kind){
   const [w,h]=sizes[kind], back=document.createElement('canvas');
   back.width=canvas.width=w*2;back.height=canvas.height=h*2;
