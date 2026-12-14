@@ -212,7 +212,7 @@ export function buildRoom(canvas, GAMES, PRIZES, handlers, MACHINES = [], opts =
     }
     span(screen, [124, 274], [99.5, 391], -97, 97);
     span(dark, OUT[5], OUT[6]); span(marq, OUT[6], OUT[7]); span(dark, OUT[7], OUT[8]); span(dark, OUT[8], OUT[9]);
-    for (const jx of (g.singleStick ? [-59] : [-80, 33])) { box(solid('#16161c', 0, 1), T, jx - 3, jx + 3, 250, 280, 160, 166); sphere(solid(c && !g.singleStick ? trimC : '#ff2a3c', 0.35, 1), T, jx, 287, 163, 11); }
+    for (const jx of (g.singleStick ? [-59] : [-80, 33])) { box(solid('#16161c', 0, 1), T, jx - 3, jx + 3, 250, 280, 160, 166); sphere(solid(g.stickColor || (c && !g.singleStick ? trimC : '#ff2a3c'), 0.35, 1), T, jx, 287, 163, 11); }
     if (g.singleStick) {
       for (const [x, color, radius] of [[6, '#ffb422', 10], [41, '#ff1b88', 10], [79, '#fff4de', 7]]) {
         sphere(metal, T, x, 246, 165, radius + 2);
@@ -243,6 +243,10 @@ export function buildRoom(canvas, GAMES, PRIZES, handlers, MACHINES = [], opts =
   const takeWing = g => { // the golf bay is two slots wide: it takes the middle pair on the wing's back wall
     const i = WING.findIndex(s => s.x === 1830 && !s.th), j = WING.findIndex(s => s.x === 2170 && !s.th);
     if (g.style === 'golf' && i >= 0 && j > i) { WING.splice(j, 1); WING.splice(i, 1); return { x: 2000, z: WZ0 + 2, th: 0 }; }
+    if (g.wingBackRight) {
+      const slot = WING.findIndex(s => s.x === 2500 && !s.th);
+      if (slot >= 0) return WING.splice(slot, 1)[0];
+    }
     return WING.shift();
   };
   const place = g => g.hallSlot != null ? hallPosition(g.hallSlot) : (g.room !== 'east' && (g.backRight ? BACK.pop() : BACK.shift())) || takeWing(g) || hallPosition(0);
