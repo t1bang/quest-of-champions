@@ -1,5 +1,5 @@
 import {laneStroke} from './touch.js?v=touch-1';
-import {bowling,roller,claw,launch,step,clamp,dt,plush,swipe,clawRead,litRing} from './simulation.js?v=hall-1';
+import {bowling,roller,claw,launch,step,clamp,dt,plush,swipe,clawRead,litRing} from './simulation.js?v=party-1';
 import {renderer,sizes,toy} from './draw.js?v=touch-1';
 
 const games={
@@ -102,6 +102,7 @@ export function mount(root,kind,{store,cues,finish,classic,versus,onStart}){
   function fire(){
     if(paused||gesture)return;
     cues.unlock();
+    if(!m.count&&!isClaw)m.record=[];
     if(m.phase==='over'){m=kind==='roller'?roller(m.spotlight):game.make();shelf();reported=false}
     else if(!launch(m))return;
     else if(m.count===1)onStart?.(m);

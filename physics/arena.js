@@ -209,7 +209,7 @@ export function arenaPainter(scale, invalidate) {
         spot(c, 200, flash.y < 300 ? 0 : 600, 250, 240, flash.y < 300 ? '#38e9ff9a' : '#ff165b9a');
       sparks(c, flash.x, flash.y, flash.age, gold, flash.goal ? 170 : 56, flash.goal ? 32 : 12);
     }
-    const title = paused
+    const title = m.remote ? '' : paused
       ? 'PAUSED'
       : m.phase === 'ready'
         ? 'TAP TO SERVE'

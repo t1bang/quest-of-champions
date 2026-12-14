@@ -56,14 +56,18 @@ export function tick(m){
   m.clock+=STEP;
   const p=m.puck, a=m.cpu;
   move(m.player,clamp(m.target.x,PAD,W-PAD),clamp(m.target.y,CY+PAD,H-PAD),980);
-  // The keeper tracks a moving shot, then commits to a return on its own half.
-  const opponent=levels[m.level];
-  const retreat=p.y>CY+20 || (p.vy>145 && p.y>170);
-  const aim=retreat ? CX+(p.x-CX)*.38 : p.x+clamp(p.vx*opponent.lead,-42,42);
-  const reach=retreat ? 83 : p.y-23;
-  const behind = p.y<a.y && Math.abs(p.x-a.x)<56;
-  const target = behind ? (p.x>CX ? p.x-70 : p.x+70) : aim+Math.sin(m.clock*4.2)*opponent.error;
-  move(a,clamp(target,PAD,W-PAD),clamp(reach,PAD,CY-PAD),retreat?opponent.guard:opponent.rush);
+  if(m.remote){
+    move(a,clamp(m.remote.x,PAD,W-PAD),clamp(m.remote.y,PAD,CY-PAD),980);
+  }else{
+    // The keeper tracks a moving shot, then commits to a return on its own half.
+    const opponent=levels[m.level];
+    const retreat=p.y>CY+20 || (p.vy>145 && p.y>170);
+    const aim=retreat ? CX+(p.x-CX)*.38 : p.x+clamp(p.vx*opponent.lead,-42,42);
+    const reach=retreat ? 83 : p.y-23;
+    const behind = p.y<a.y && Math.abs(p.x-a.x)<56;
+    const target = behind ? (p.x>CX ? p.x-70 : p.x+70) : aim+Math.sin(m.clock*4.2)*opponent.error;
+    move(a,clamp(target,PAD,W-PAD),clamp(reach,PAD,CY-PAD),retreat?opponent.guard:opponent.rush);
+  }
   p.x+=p.vx*STEP;p.y+=p.vy*STEP;
   p.vx*=.99935;p.vy*=.99935;
   for(const pad of [m.player,a]) if(knock(p,pad,PAD+PUCK,1.86)){

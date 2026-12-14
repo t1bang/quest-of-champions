@@ -1,6 +1,6 @@
 import { renderScale } from './touch.js?v=touch-1';
 import { texture, spot } from './sports-art.js?v=art-1';
-import { guide, trace, holes, lowest } from './simulation.js?v=hall-1';
+import { guide, trace, holes, lowest, legalBall } from './simulation.js?v=party-1';
 const colors = [
   '#fffdf4',
   '#ffc527',
@@ -200,12 +200,12 @@ function ball(c, b, wide) {
   if (wide) c.rotate(-Math.PI / 2);
   circle(c, 0, 3, 16.8, '#00110e4a');
   circle(c, 0, 1.9, 16, '#00110e9e');
-  circle(c, 0, 0, 16, b.id === 9 ? '#fff8e5' : colors[b.id || 0]);
+  circle(c, 0, 0, 16, b.id >= 9 ? '#fff8e5' : colors[b.id || 0]);
   c.clip();
-  if (b.id === 9) {
+  if (b.id >= 9) {
     c.save();
     c.rotate(-0.35 + b.spin * 0.45);
-    rect(c, -18, -9, 36, 18, 0, colors[9]);
+    rect(c, -18, -9, 36, 18, 0, colors[b.id-8]);
     c.restore();
   }
   if (b.id) {
@@ -244,7 +244,7 @@ function aim(c, m) {
   const a = guide(m),
     b = m.balls[0],
     t = a.target;
-  const wrong = m.duel && t && t.id !== lowest(m);
+  const wrong = m.duel && t && !legalBall(m,t.id);
   function ray(from, to, color, dashes = []) {
     c.save();
     c.setLineDash(dashes);
@@ -336,7 +336,7 @@ export function poolPainter(canvas, wide, invalidate) {
     ctx.save();
     setup(ctx);
     if (m.phase === 'aim') {
-      if (m.duel) {
+      if (m.duel && !m.eight) {
         const p = m.balls.find((p) => p.id === lowest(m));
         if (p) circle(ctx, p.x, p.y, 20, '#ffe88b', 2);
       }

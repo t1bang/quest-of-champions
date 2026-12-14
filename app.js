@@ -141,7 +141,7 @@ const physicsTitles = {hockey:'AIR HOCKEY',bowling:'BOWLING',pool:'POOL',roller:
 const cabinets = new Map(GAMES.map(g => [g.id, g]));
 function sportsHeading(kind) {
   if (!['pool','bowling','hockey'].includes(kind)) return `<h2>${physicsTitles[kind]}</h2>`;
-  return `<h2 class="sports-banner art-${kind}"><span>${physicsTitles[kind]}</span></h2>`;
+  return `<h2 class="sports-banner art-${kind}"><span>${physicsTitles[kind]}</span></h2><button class="pt-link" id="pt-play">Play online · Party</button>`;
 }
 for (const [id,title] of Object.entries(physicsTitles)) cabinets.set(id,{id,title,color:'#ffc93a'});
 for (const [id,title] of Object.entries(TITLES)) if(stations[id]) cabinets.set(id,{id,title,color:'#45f6de'});
@@ -1239,6 +1239,7 @@ async function openDarts() {
 // Keep the legacy turn-based challenge and timing mode alongside solo physics.
 async function openAirHockey() {
   show(sportsHeading('hockey')+'<div id="icegame">SETTING UP THE TABLE…</div>', '#ffcf41');
+  partyLinks('hockey');
   const root = $('#icegame');
   let closed = false, destroy;
   lobbyPaused = true;
@@ -1257,24 +1258,27 @@ async function openAirHockey() {
   }
 }
 // Simple timing games: stop the marker as close to the centre as you can.
-async function openPhysics(kind) {
-  show(`${sportsHeading(kind)}<div id="physics">SETTING UP…</div>`, '#ffc93a');
+async function openPhysics(kind,challengeMode) {
+  if(!challengeMode)parties.resetAttempt();
+  show(`${sportsHeading(kind)}<div id="pt-result" hidden></div><div id="physics">SETTING UP…</div>`, '#ffc93a');
+  partyLinks(kind);
   const root = $('#physics');
   let closed = false, destroy;
   lobbyPaused = true;
   cleanup = () => { closed = true; lobbyPaused = false; destroy?.(); };
   try {
     const mount = kind === 'pool'
-      ? (await import('./physics/pool-hall.js?v=stats-1')).mountPool
-      : (await import('./physics/play.js?v=stats-1')).mount;
+      ? (await import('./physics/pool-hall.js?v=party-1')).mountPool
+      : (await import('./physics/play.js?v=party-1')).mount;
     if (closed) return;
     destroy = mount(root, kind, {
       store, cues,
-      onStart: m => {myPicks().played(kind);stats.start(kind,m.duel?'duel':m.spotlight?'spotlight':'solo');},
-      finish: (score,m) => {if(!m.duel)hub(kind+'_done',score);stats.physicsEnd(kind,score,m);},
+      onStart: m => {$('#pt-result').hidden=true;myPicks().played(kind);stats.start(kind,m.duel?'duel':m.spotlight?'spotlight':'solo');},
+      finish: (score,m) => {if(!m.duel)hub(kind+'_done',score);stats.physicsEnd(kind,score,m);parties.finish(kind,m);},
       classic: MINI[kind] ? () => openMini(kind, true) : null,
       versus: () => { if (needMe()) versus.pick(kind); }
     });
+    if(challengeMode==='classicRoll')root.querySelector('[data-original]')?.click();
   } catch (error) {
     if (closed) return;
     console.error('Arcade Physics', error);
@@ -1597,7 +1601,7 @@ supabase.auth.onAuthStateChange((event) => {
       if (!$('#gf').hidden) $('#exitGame').click();
       clearDeviceSaves();
       for (const key of ['bba-auth','bba-av','bba-guest-name']) localStorage.removeItem(key);
-      auth={};myAv=cleanAv({});setMe(null);gname.hidden=false;gname.value='';closePanel();
+      parties.clear();store.set('bba-challenge-v1',null);auth={};myAv=cleanAv({});setMe(null);gname.hidden=false;gname.value='';closePanel();
     }
   }
 });
@@ -1607,7 +1611,7 @@ async function signOutPlayer() {
   if (error) return toast('SIGN OUT FAILED. PLEASE TRY AGAIN.');
   clearDeviceSaves();
       for (const key of ['bba-auth','bba-av','bba-guest-name']) localStorage.removeItem(key);
-  auth = {}; accountSession = null; accountOwner = false; me = null; myAv = cleanAv({});
+  parties.clear(); store.set('bba-challenge-v1',null); auth = {}; accountSession = null; accountOwner = false; me = null; myAv = cleanAv({});
   const gf = $('#gf'); if (!gf.hidden) $('#exitGame').click();
   gname.hidden = false; gname.value = ''; setMe(null); openProfile(); toast('SIGNED OUT ON THIS DEVICE');
 }
@@ -1840,14 +1844,39 @@ setInterval(() => {
   if (hit) { prox.src = hit.file; prox.play().catch(() => {}); pauseBgm(true); toast('NOW PLAYING: ' + hit.song.toUpperCase()); } else { prox.pause(); pauseBgm(false); }
 }, 500);
 
+// Party rooms share the existing identity and panel lifecycle. The 3D lobby
+// remains available between matches and closing a game never forfeits a seat.
+import { partyClient, invitation as partyInvitation } from './party/client.js?v=1';
+const parties=partyClient({
+  supabase, credentials:()=>auth, name:()=>me?.name||gname.value.trim(),
+  join, store, toast, stats, hub, cues,
+  show(html,dispose){
+    show(html,'#7fffea');lobbyPaused=true;
+    cleanup=()=>{lobbyPaused=false;dispose();parties.onClose()};
+  },
+  free:()=>panel.hidden&&$('#gf').hidden&&gate.hidden&&!xr&&!x2?.laser.state.on,
+  openGame:(kind,mode)=>openPhysics(kind,mode)
+});
+function partyLinks(kind){
+  const host=$('#pt-play');
+  if(host)host.onclick=()=>parties.open(kind);
+}
 // ---------------- entrance ----------------
 const gate = $('#gate'), gname = $('#gname');
+const partyInvite=partyInvitation(location.hash);
+if(partyInvite)$('#genter').textContent=partyInvite.challenge?'VIEW CHALLENGE':'JOIN PARTY';
 const enter = async () => {
   startBgm();
   const name = gname.value.trim();
   // A shared cabinet link walks to the preview. PLAY still requires a separate press.
   const cabinet = cabinets.get(new URLSearchParams(location.search).get('cabinet'));
   gate.hidden = true;
+  if(partyInvite){
+    await restored;
+    await parties.enter(partyInvite);
+    history.replaceState(null,'',location.pathname+location.search);
+    startPresence();return;
+  }
   if (!auth.pid && name) { try { await join(name); toast('WELCOME, ' + me.name.toUpperCase()); if (!cabinet && !store.get('bba-av')) openAvatar(); } catch (err) { toast(err.message.toUpperCase()); } }
   startPresence(); nudgeSoon();
   if (cabinet && panel.hidden) goTo(cabinet.id);
@@ -1855,6 +1884,6 @@ const enter = async () => {
 $('#genter').onclick = enter; gname.addEventListener('keydown', e => { if (e.key === 'Enter') enter(); });
 setMe(null);
 payReturn();
-restoreAccount();
+const restored=restoreAccount();
 
 if ($('#featured')) $('#featured').onclick = openMyArcade;
