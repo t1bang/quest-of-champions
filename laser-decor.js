@@ -1,4 +1,4 @@
-import { barriers, pads, teams, centerX } from './laser-arena.js?v=crew-1';
+import { barriers, pads, teams, centerX } from './laser-arena.js?v=crew-2';
 
 export function decorateArena({ R, flat, box, solid, quad, O, N, S, W, E, glow, light, sign, fitText, CH }) {
   const { x0, x1, z0, z1 } = R.laser;

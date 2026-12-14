@@ -3,9 +3,9 @@
 // prize wall (prizes.js MOVES / UPGRADES) and live in the player's closet like any other item.
 // Hits are for show: they stagger an avatar and shake the view of the player who was hit, and never move anyone.
 // A sparring bot on the main floor gives you something to hit when the room is empty.
-import { EMOTES } from './avatar.js?v=crew-1';
-import { MOVES, UPGRADES } from './prizes.js?v=crew-1';
-import { shade as shadeC } from './avatar.js?v=crew-1';
+import { EMOTES } from './avatar.js?v=crew-2';
+import { MOVES, UPGRADES } from './prizes.js?v=crew-2';
+import { shade as shadeC } from './avatar.js?v=crew-2';
 
 const TW = 256, TH = 256;                      // avatar texture size (wider than the body so limbs can reach out)
 export const SPRITE = { w: 300, h: 300 };      // its size in the room

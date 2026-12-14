@@ -93,7 +93,8 @@ body.tag-live #act:active{transform:translateY(4px);box-shadow:0 1px #c96014}
 @media(max-width:620px){
  #tag-map{top:calc(var(--top) + 52px)}
  #tag-tip{top:calc(var(--top) + 118px)}
- #tag-id{font-size:11px;max-width:40%;padding:5px 8px}
+ body.tag-live #stick{width:clamp(72px,24vw,115px);height:clamp(72px,24vw,115px);left:12px}
+ #tag-id{font-size:11px;max-width:39%;padding:5px 8px}
  #tag-id span{font-size:12px}
  body.tag-live #act{width:70px;height:70px;right:14px;font-size:16px}
 }
@@ -156,3 +157,13 @@ body.tag-live #act:active{transform:translateY(4px);box-shadow:0 1px #c96014}
  .fit-lockers canvas{width:48px}
 }
 @media(max-height:490px){.fit-preview{position:static}}
+
+@media(max-width:360px){
+ .fit-tabs button{font-size:11px}
+ .fit-controls .btn{font-size:11px;padding:6px 4px}
+ .quick-kits span{font-size:12px}
+ .tag-eyebrow{font-size:7px}
+ .room-key strong{font-size:14px;letter-spacing:.6px}
+ .tag-menu .btn{font-size:12px}
+ .tag-menu p{font-size:13px}
+}

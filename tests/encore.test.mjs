@@ -76,16 +76,20 @@ test('the three rooms have walkable entries, usable stations and clear approache
 test('laser relay scores a visible disc once, pauses and clears when leaving',()=>{
   const {P,x,c}=fixture();Object.assign(P,{x:-1700,z:-2820,yaw:Math.PI});
   const old=globalThis.document;
+  const hidden=new Map();
+  c.room.hideFb=(id,hide)=>hidden.set(id,hide);
   const el={remove(){},querySelectorAll:()=>[{},{}],querySelector:()=>({}),getContext:()=>new Proxy({},{get:()=>()=>{}})};
   globalThis.document={createElement:()=>el,querySelector:()=>el,body:{append(){},classList:{add(){},remove(){}}}};
   try{
     x.laser.relay();const lz=x.dbg.LZ;
     assert.ok(lz.on);assert.equal(PLAN.targets.length,15);
+    assert.equal(hidden.get('relay-discs'),false);assert.equal(hidden.get('power-0'),true);
     const [a,b,d]=PLAN.targets[lz.target];
     P.yaw=Math.atan2(a-P.x,P.z-d);P.pitch=Math.atan2(b-P.eye,Math.hypot(a-P.x,d-P.z));
     x.override().open();x.override().open();assert.equal(lz.score,1);
     c.frozen=true;x.update(.25,[]);assert.equal(lz.t,45);
     c.frozen=false;x.update(.25,[]);assert.equal(lz.t,44.75);
     P.x=0;P.z=0;x.update(.01,[]);assert.equal(lz.on,false);assert.equal(lz.target,-1);
+    assert.equal(hidden.get('relay-discs'),true);assert.equal(hidden.get('power-0'),false);
   }finally{globalThis.document=old}
 });

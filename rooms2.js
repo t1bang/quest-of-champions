@@ -3,8 +3,8 @@
 // PLAN is plain data shared with app.js (walking, doors); buildExtra() draws the rooms with room.js's own tools.
 
 import { buildEncore } from './encore-rooms.js?v=encore-1';
-import {bounds as laserBounds,barriers as laserBarriers,targets as laserTargets} from './laser-arena.js?v=crew-1';
-import {decorateArena} from './laser-decor.js?v=crew-1';
+import {bounds as laserBounds,barriers as laserBarriers,targets as laserTargets} from './laser-arena.js?v=crew-2';
+import {decorateArena} from './laser-decor.js?v=crew-2';
 const room = (x0, x1, z0, z1, entry, anchor, label) => ({ x0, x1, z0, z1, entry, anchor, label });
 const popcornX = -1330;
 const seatRows = [-445, -335, -20, 83];
@@ -232,9 +232,9 @@ export function buildExtra(k) {
     const dark = flat(256, 256, (x, w) => { x.fillStyle = '#07080f'; x.fillRect(0, 0, w, w); x.fillStyle = MG; x.fillRect(0, 60, w, 4); x.fillStyle = CY; x.fillRect(0, 70, w, 2); x.fillStyle = '#10142a'; for (let i = 0; i < 4; i++) x.fillRect(i * 64 + 4, 100, 56, 140); }, { repeat: true, spec: 0.2, emis: 0.25 });
     shell(r, dark, grid, solid('#020308', 0, 0), { n: true, s: true, w: true });
     decorateArena({...k,R,flat,sign,N,S,W,E,O});
-    // targets: a dull disc always, a bright one for the target that is live
+    // Relay targets stay out of team sightlines. Only the current target lights up.
     const disc = (col, on) => flat(128, 128, (x, w) => { x.clearRect(0, 0, w, w); for (const [rr, c] of [[60, on ? col : '#1c2238'], [42, on ? '#ffffff' : '#10142a'], [22, on ? col : '#1c2238']]) { x.fillStyle = c; x.beginPath(); x.arc(64, 64, rr, 0, 7); x.fill(); } }, { emis: on ? 1 : 0.4, spec: 0, blend: true });
-    const off = disc(CY, false);
+    const off = disc(CY, false); off.fb = 'relay-discs'; off.hide = true;
     PLAN.targets.forEach(([tx, ty, tz], i) => { for (const th of [0, Math.PI / 2]) { const T = { x: tx, z: tz, th }; quad(off, T, [-52, ty + 52, 0], [52, ty + 52, 0], [52, ty - 52, 0], [-52, ty - 52, 0]); }
       const on = disc(i % 2 ? '#ffc93a' : '#35e06f', true); on.fb = 'lt' + i; on.hide = true; for (const th of [0, Math.PI / 2]) quad(on, { x: tx, z: tz, th }, [-56, ty + 56, 0.5], [56, ty + 56, 0.5], [56, ty - 56, 0.5], [-56, ty - 56, 0.5]); });
     light(O, [-2400, 480, -2250], '#3a4cff', 0.45); light(O, [-2900, 300, -1700], MG, 0.6); light(O, [-1900, 300, -2800], CY, 0.6);

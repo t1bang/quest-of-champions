@@ -1,17 +1,17 @@
 import { createLobbySounds } from './lobby-sounds.js?v=arcade-physics-1';
 import { GAMES, SONGS, MUSIC_PAGES, DONATE, SOCIALS, CLAIM_HELP, BGM, SOON, MACHINES, VAULT, SOCIAL_AUTH, JUKEBOX_PLAYLIST, WALL_VIDEO, WALL_SONG } from './config.js?v=picks-1';
-import { PRIZES, REWARDS, REAL_PRIZES_LIVE, BAR, TOKEN_PACK, WEAR, SLOTS, JEWELRY, DEFAULT_FIT, MOVES, UPGRADES } from './prizes.js?v=crew-1';
+import { PRIZES, REWARDS, REAL_PRIZES_LIVE, BAR, TOKEN_PACK, WEAR, SLOTS, JEWELRY, DEFAULT_FIT, MOVES, UPGRADES } from './prizes.js?v=crew-2';
 import { TITLES,reactions,beatCopy,challenge } from './encore.js?v=encore-1';
-import { createMoves, SPRITE } from './moves.js?v=crew-1';
+import { createMoves, SPRITE } from './moves.js?v=crew-2';
 import { createLive } from './live.js';
 import { createAlerts } from './alerts.js';
 import { openBartender, BARTENDER } from './bartender.js';
 import { createVoice } from './voice.js';
 import { createVersus } from './versus.js';
-import { EMOTES,drawAvatar as artAvatar, paintIcons, iconTag } from './avatar.js?v=crew-1';
+import { EMOTES,drawAvatar as artAvatar, paintIcons, iconTag } from './avatar.js?v=crew-2';
 import { COVERS, playTrailer } from './art.js';
-import { buildRoom, DIMS } from './room.js?v=crew-1';
-import { createX2 } from './x2.js?v=crew-1';
+import { buildRoom, DIMS } from './room.js?v=crew-2';
+import { createX2 } from './x2.js?v=crew-2';
 import { supabase, authHeaders, playerCall, enabledProviders, escapeHtml, createActivityTracker } from './player-services.js';
 import { GAME_SERVICES, saveFor, createSiteTracker } from './game-services.js?v=picks-1';
 
@@ -345,7 +345,7 @@ function frame(now, xf) {
     goal.t += dt;
     if ((lastLeg && d <= step && Math.abs(angDiff(goal.yaw, P.yaw)) < 0.05) || goal.t > 16) { const id = goal.id; P.pitch = goal.pitch; goal = null; stations[id].open(); }
   } else if (f || st) {
-    const sp = (xr ? 300 : 430) * (x2?.laser.multiplier ?? 1) * dt / Math.max(1, Math.hypot(f, st)) * (1 - (drunk || 0) * 0.17), s = Math.sin(look), c = Math.cos(look);
+    const sp = (xr ? 300 : 430) * (x2?.laser.multiplier ?? 1) * dt / Math.max(1, Math.hypot(f, st)) * (x2?.laser.state.on ? 1 : 1 - (drunk || 0) * 0.17), s = Math.sin(look), c = Math.cos(look);
     P.x += (s * f + c * st) * sp; P.z += (-c * f + s * st) * sp; collide();
   }
   // Count actual travel, so a blocked stick cannot play footsteps against a wall.
@@ -363,7 +363,7 @@ function frame(now, xf) {
   else if (room && !window.__skip && !lobbyPaused) {
     const t = now / 1000, spr = peerSprites(dt), mv = moves && !x2?.laser.state.on ? moves.update(dt, spr) : null; if (live && !x2?.laser.state.on) live.update(dt, spr); const xo = x2 ? x2.update(dt, spr) : null;      // moves add blasts, sparks and the sparring bot, and lift or shake the view
     const V = mv && (mv.lift || mv.shakeX || mv.shakeY || mv.spin) ? { ...P, eye: P.eye + mv.lift + mv.shakeY, yaw: P.yaw + mv.shakeX + mv.spin } : P;
-    room.render(drunk ? { ...V, yaw: V.yaw + Math.sin(t * 1.3) * 0.03 * drunk, pitch: V.pitch + Math.sin(t * 0.9) * 0.018 * drunk } : V, t, spr, xo && xo.beams, goal?.id ?? near?.id); placeWall();
+    room.render(drunk && !x2?.laser.state.on ? { ...V, yaw: V.yaw + Math.sin(t * 1.3) * 0.03 * drunk, pitch: V.pitch + Math.sin(t * 0.9) * 0.018 * drunk } : V, t, spr, xo && xo.beams, goal?.id ?? near?.id); placeWall();
   }
   let best = null, bd = 1e9;
   if (room) for (const s of Object.values(stations)) {
@@ -964,7 +964,7 @@ function openCloset() {
     </div></div></div>
     ${songs.length ? `<h3>MY SONG DOWNLOADS</h3><div class="grid">${songs.map(p => `<div class="card"><div class="ico">${p.icon}</div><span>${p.name}</span><a class="btn go" href="${p.file}" download="${p.name}.mp3">⬇ DOWNLOAD</a></div>`).join('')}</div>` : ''}
     ${me && me.claims && me.claims.length ? `<h3>REAL LIFE ITEMS: CLAIM CODES</h3><p>${CLAIM_HELP}</p>${me.claims.map(c => `<div><span class="code">${c.code}</span> ${c.name || (PRIZES.find(p => p.id === c.id) || {}).name || ''}${c.link ? ` <a class="btn go" href="${c.link}" target="_blank" rel="noopener">GET YOUR TICKETS</a>` : ''}</div>`).join('')}` : ''}`, '#3ea8ff');
-  const poses=['breathe','walk','run','salute','skate','cheer',...EMOTES.slice(0,6)];
+  const poses=['breathe','walk','run',...EMOTES.slice(6),...EMOTES.slice(0,6)];
   const canvas=$('#clav'), saved=$('#clsaved');
   let tick=0, poseIndex=0;
   const paint = () => {
@@ -1322,7 +1322,21 @@ let live = null; // who's here, daily quests and the lobby bosses (live.js)
 const moves = room ? createMoves({ room, P, peers, sid, closet: () => (me && me.closet) || [], skin: () => AV.skin[myAv.skin] || '#c68642', drawMine: (c, W, H, pose, tint) => drawAvatar(c, W, H, myAv, me ? me.name : '', myFit, null, pose, tint),
   blocked: () => !$('#gf').hidden || !panel.hidden || !$('#gate').hidden || !!xr || !!x2?.laser.state.on, stand: () => { standUp(); }, collide, toast, hub, event: (type, n) => { if (live) live.event(type, n); }, send: payload => { try { window.__bbaAct && window.__bbaAct(payload); } catch {} }, name: () => (me ? me.name : 'Player') }) : null;
 // The expansion rooms: doors, mirrors, books, basketballs, laser tag (x2.js)
-let mirrorTex = null, mirrorKey = '';
+let mirrorTex=null,mirrorKey='',mirrorPose='idle',mirrorNext=0;
+function mirrorAvatar(){
+  const now=performance.now(), key=JSON.stringify([myAv,myFit,me?.name]);
+  if(mirrorTex&&key===mirrorKey&&now<mirrorNext)return mirrorTex;
+  const emote=moves?.myPose();
+  const pose=quietMotion()?'idle':EMOTES.includes(emote)?emote+':'+Math.floor(now/78)%12:
+    stride>0?'run:'+Math.floor(walkT*2.6)%12:now%4200<140?'blink':'breathe:'+Math.floor(now/250)%12;
+  if(!mirrorTex||key!==mirrorKey||pose!==mirrorPose){
+    mirrorPose=pose;mirrorKey=key;
+    if(mirrorTex)mirrorTex.redraw();
+    else mirrorTex=room.tex(256,256,(ctx,w,h)=>drawAvatar(ctx,w,h,myAv,me?.name||'',myFit,null,mirrorPose));
+  }
+  mirrorNext=now+68;
+  return mirrorTex;
+}
 if (room) x2 = createX2({
   sid, sb:supabase, profile:()=>({name:me?.name||'Player',av:myAv,fit:myFit}),
   onClose:fn=>{ cleanup=fn; },quiet:quietMotion,muted:()=>muted,closet:openCloset,
@@ -1330,7 +1344,7 @@ if (room) x2 = createX2({
   paused:()=>!panel.hidden||!$('#gf').hidden||document.hidden, P, room, stations, peers, store, toast, show, closePanel, legacyCollide: collideOld, setGoal: g => { goal = g; }, sprite: SPRITE, hub, openGame: g => openGame(g),
   emote: m => { try { if (moves) moves.doMove(m); } catch {} },
   swordArt: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400"><defs><radialGradient id="g" cx=".5" cy=".4" r=".7"><stop offset="0" stop-color="#6a2ad0"/><stop offset="1" stop-color="#0c0418"/></radialGradient></defs><rect width="400" height="400" fill="url(#g)"/><path d="M200 50l14 30v170h-28V80z" fill="#e6ecff"/><rect x="150" y="250" width="100" height="16" rx="6" fill="#ffc93a"/><rect x="190" y="266" width="20" height="56" fill="#5a3282"/><circle cx="200" cy="330" r="14" fill="#ffc93a"/><path d="M110 400l30-90 50-24 60 10 40 60 10 44z" fill="#46425a"/></svg>'),
-  selfTex: () => { const key = JSON.stringify(myAv) + JSON.stringify(myFit) + (me ? me.name : ''); if (key !== mirrorKey) { if (mirrorTex) room.freeTex(mirrorTex); mirrorKey = key; mirrorTex = room.tex(256, 256, (c2, W, H) => drawAvatar(c2, W, H, myAv, me ? me.name : '', myFit)); } return mirrorTex; } });
+  selfTex: mirrorAvatar });
 window.__bbaMoves = moves; window.__P = P; window.__x2 = x2; window.__bbaSid = sid; window.__bbaOpen = (id, arg) => handlers[id] && handlers[id](arg);
 const alerts = createAlerts({ toast, hub, call: async (action, body) => { const { data, error } = await supabase.rpc('bba_push', { p_action: action, p_body: { ...auth, ...body } }); if (error) throw new Error(error.message); return data; } });
 live = createLive({ room, P, peers, moves, toast, hub, collide, show, closePanel, pbody, onClose: fn => { cleanup = fn; }, alertsHtml: () => alerts.html(), alerts: want => alerts.toggle(want), alertsOn: () => alerts.on || !alerts.can,

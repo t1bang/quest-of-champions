@@ -14,8 +14,8 @@ import {
   barriers,
   spawns,
   visible,
-} from './laser-arena.js?v=crew-1';
-import { connectTeam, cleanCode, validCode, codeFor } from './laser-room.js?v=crew-1';
+} from './laser-arena.js?v=crew-2';
+import { connectTeam, cleanCode, validCode, codeFor } from './laser-room.js?v=crew-2';
 
 const $ = (s) => document.querySelector(s);
 const pad2 = (n) => String(n).padStart(2, '0');
@@ -255,6 +255,8 @@ export function createLaser(c, roomOf) {
       beams: [],
       paused: false,
     });
+    room.hideFb('relay-discs', mode !== 'relay');
+    for(const i of pads.keys())room.hideFb('power-'+i, mode === 'relay');
     c.started?.();
     life = -1;
     lastEvent = 0;
@@ -307,6 +309,7 @@ export function createLaser(c, roomOf) {
     if (!keepLink) closeLink();
     if (!state.on) return;
     state.on = false;
+    room.hideFb('relay-discs', true);
     state.paused = false;
     document.body.classList.remove('tag-live');
     hud?.remove();
@@ -413,7 +416,7 @@ export function createLaser(c, roomOf) {
       t = v.reduce((n, u, j) => n + u * d[j], 0);
     const err = v.reduce((n, u, j) => n + (u - d[j] * t) ** 2, 0);
     const limit = wallDistance([P.x, P.eye, P.z], d);
-    const hit = t > 0 && t < limit + 5 && err < 58 ** 2;
+    const hit = t > 0 && t < limit + 5 && err < 58 ** 2 && visible(P,{x,z},P.eye,y);
     if (hit) {
       state.longest = Math.max(state.longest, ++state.chain);
       const gain = Math.min(5, state.chain) * wave();

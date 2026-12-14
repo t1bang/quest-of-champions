@@ -9,7 +9,7 @@ import {
   seconds,
   winScore,
   pads,
-} from './laser-arena.js?v=crew-1';
+} from './laser-arena.js?v=crew-2';
 
 const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export const codeFor = () =>
