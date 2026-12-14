@@ -221,9 +221,34 @@
     width: min(100%, calc(max(210px, 100dvh - 411px) * var(--ratio)));
   }
 }
-@media (orientation: landscape) and (max-height: 680px) {
+/* The compact pool toolbar also runs on shorter laptops. Put it below the artwork. */
+@media (orientation: landscape) and (min-height: 521px) and (max-height: 680px) {
+  #panel #pbody .sports-banner {
+    height: clamp(60px, 12dvh, 86px);
+    font-size: clamp(21px, 3.2vw, 33px);
+  }
+  #panel #pbody .sports-banner::after {
+    width: min(72%, 445px);
+  }
+  #physics.hall .match-bar {
+    margin: 0;
+  }
+  #physics.hall .hall-table canvas {
+    width: min(100%, calc((88dvh - 103px) * 746 / 462));
+  }
+  #physics[data-machine='bowling'] .phy-board canvas {
+    width: min(100%, calc((88dvh - 58px) * var(--ratio)));
+  }
+  #icegame .ice canvas {
+    width: min(48dvh, calc((88dvh - 58px) * 11 / 16));
+  }
+}
+@media (orientation: landscape) and (max-height: 520px) {
   #panel #pbody .sports-banner {
     height: 36px;
+  }
+  #panel #pbody .sports-banner::after {
+    width: min(55%, 298px);
   }
   .sports-banner span::before {
     display: none;
