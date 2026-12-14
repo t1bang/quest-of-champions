@@ -2634,6 +2634,70 @@ const Motion=(()=>{
 })()
 
 // Small orthographic scene of the actual Blender meshes. Both backends consume the same joint transforms.
+// Only the main raid needs to finish loading before the arcade can accept a token.
+const raidBoot=(()=>{
+ const required=[0,33,36,37,38,39,40,41,42]
+ const total=required.length+3 // title image, crew and machines
+ let count=0,finished=false
+ function report(state){
+  if(finished)return
+  const progress=Math.min(99,Math.floor(100*count/total))
+  if(parent!==window&&location.origin!=='null')
+   parent.postMessage({game:'cacheout',bba:'boot',v:1,state,progress},location.origin)
+  if(state==='load'||state==='retry')document.getElementById('enter').textContent=(state==='retry'?'RETRYING':'LOADING')+' '+progress+'%'
+  else finished=true
+ }
+ function complete(){count++;report('load')}
+ async function retry(url,request){
+  for(let attempt=0;attempt<2;attempt++){
+   const src=attempt?url+'?recover=1':url
+   try{return await request(src)}catch(e){
+    if(attempt)throw e
+    report('retry')
+    await new Promise(resolve=>setTimeout(resolve,320))
+   }
+  }
+ }
+ function picture(im,url){
+  return retry(url,src=>new Promise((resolve,reject)=>{
+   const done=ok=>{
+    clearTimeout(timer);im.onload=im.onerror=null
+    if(ok&&im.naturalWidth)resolve()
+    else reject(new Error('Image unavailable '+url))
+   }
+   const timer=setTimeout(()=>done(false),20000)
+   im.onload=()=>done(true);im.onerror=()=>done(false);im.src=src
+  }))
+ }
+ async function model(url,expected){
+  const data=await retry(url,async src=>{
+   const controller=new AbortController()
+   const timer=setTimeout(()=>controller.abort(),30000)
+   try{
+    const response=await fetch(src,{signal:controller.signal})
+    if(!response.ok)throw Error('Model unavailable '+url)
+    const body=await response.arrayBuffer()
+    const bytes=new Uint8Array(body)
+    if(body.byteLength===expected)return body
+    if(bytes[0]!==31||bytes[1]!==139)throw Error('Incomplete model '+url)
+    let result
+    try{
+     const stream=new Response(body).body.pipeThrough(new DecompressionStream('gzip'))
+     result=await new Response(stream).arrayBuffer()
+    }catch{
+     const {ungzip}=await import('./inflate.js')
+     result=ungzip(bytes).buffer
+    }
+    if(result.byteLength!==expected)throw Error('Incorrect model size '+url)
+    return result
+   }finally{clearTimeout(timer)}
+  })
+  complete()
+  return data
+ }
+ report('load')
+ return {required,picture,model,complete,report}
+})()
 const Studio=(()=>{
  const atlas={"runner0":[0,28467,80376],"runner1":[776976,24737,74604],"runner2":[1471184,28024,79128],"runner3":[2236080,20797,60720],"runner4":[2811712,28411,81870],"runner5":[3593768,16670,45852],"runner6":[4043896,30166,103734],"Barrier2":[4941488,3784,5910],"Grips2":[5025672,2240,3600],"Pack2":[5075912,1848,3396],"Plate2":[5119064,2132,3300],"Reactor2":[5166376,1768,3048],"Runners2":[5206856,1400,2676],"Shoulder2":[5239960,896,1440],"Barrier1":[5260056,3330,5208],"Grips1":[5334168,2128,3420],"Pack1":[5381896,1624,3036],"Plate1":[5420024,1908,2940],"Reactor1":[5462312,1552,2712],"Runners1":[5497992,1288,2496],"Shoulder1":[5528584,784,1260],"Barrier3":[5546168,4248,6612],"Grips3":[5640584,2352,3780],"Pack3":[5693336,2360,4212],"Plate3":[5747944,2356,3660],"Reactor3":[5800280,2002,3384],"Runners3":[5845848,1512,2856],"Shoulder3":[5881464,1008,1620],"Barrier5":[5904072,5148,8016],"Grips5":[6018504,2576,4140],"Pack5":[6076280,2808,4932],"Plate5":[6140936,2804,4380],"Reactor5":[6203320,2416,4056],"Runners5":[6258200,1736,3216],"Shoulder5":[6298840,1520,2436],"Barrier4":[6332904,4698,7314],"Grips4":[6437328,2464,3960],"Pack4":[6492592,2584,4572],"Plate4":[6552224,2580,4020],"Reactor4":[6609584,2200,3720],"Runners4":[6659664,1624,3036],"Shoulder4":[6697792,1408,2256],"orb7":[6729344,5104,10032],"orb8":[6851136,20876,34056],"orb6":[7321376,4872,8520],"orb0":[7433408,6092,10920],"orb1":[7574560,6936,13548],"orb2":[7739728,7292,12816],"orb3":[7907664,13320,23652],"orb4":[8215392,13676,22920],"orb5":[8525888,14464,25548],"cargo0":[8859504,1776,2664],"cargo1":[8898576,2304,3456],"cargo2":[8949264,5352,9612]},raw="./media/geometry.bin"
  const bots={"projection0":[0.6560590290242818,0.7547095801934123,0.6451613101701217,0],"unit0_0":[0,2080,7668],"unit0_1":[63952,2080,7668],"unit0_2":[127904,2080,7668],"unit0_3":[191856,2080,7668],"unit0_4":[255808,2080,7668],"unit0_5":[319760,2080,7668],"unit0_6":[383712,2080,7668],"unit0_7":[447664,2080,7668],"projection1":[0.6560590290242818,0.7547095801934123,0.7547169539715406,0],"unit1_0":[511616,3948,15828],"unit1_1":[638096,3948,15828],"unit1_2":[764576,3948,15828],"unit1_3":[891056,3948,15828],"unit1_4":[1017536,3948,15828],"unit1_5":[1144016,3948,15828],"unit1_6":[1270496,3948,15828],"unit1_7":[1396976,3948,15828],"projection2":[0.6560590290242818,0.7547095801934123,0.7547169539715406,0],"unit2_0":[1523456,1140,3780],"unit2_1":[1556816,1140,3780],"unit2_2":[1590176,1140,3780],"unit2_3":[1623536,1140,3780],"unit2_4":[1656896,1140,3780],"unit2_5":[1690256,1140,3780],"unit2_6":[1723616,1140,3780],"unit2_7":[1756976,1140,3780],"projection3":[0.6560590290242818,0.7547095801934123,0.7547169539715406,0],"unit3_0":[1790336,2092,8232],"unit3_1":[1856736,2092,8232],"unit3_2":[1923136,2092,8232],"unit3_3":[1989536,2092,8232],"unit3_4":[2055936,2092,8232],"unit3_5":[2122336,2092,8232],"unit3_6":[2188736,2092,8232],"unit3_7":[2255136,2092,8232],"projection4":[0.6560590290242818,0.7547095801934123,0.5952381138223105,0],"unit4_0":[2321536,5196,19860],"unit4_1":[2484112,5196,19860],"unit4_2":[2646688,5196,19860],"unit4_3":[2809264,5196,19860],"unit4_4":[2971840,5196,19860],"unit4_5":[3134416,5196,19860],"unit4_6":[3296992,5196,19860],"unit4_7":[3459568,5196,19860],"projection5":[0.6560590290242818,0.7547095801934123,0.5952381138223105,0],"unit5_0":[3622144,6100,24468],"unit5_1":[3817616,6100,24468],"unit5_2":[4013088,6100,24468],"unit5_3":[4208560,6100,24468],"unit5_4":[4404032,6100,24468],"unit5_5":[4599504,6100,24468],"unit5_6":[4794976,6100,24468],"unit5_7":[4990448,6100,24468],"projection6":[0.8191520368187817,0.5735764470196116,0.6578947450975964,0],"unit6_0":[5185920,3520,5592],"unit6_1":[5264608,3520,5592],"unit6_2":[5343296,3520,5592],"unit6_3":[5421984,3520,5592],"unit6_4":[5500672,3520,5592],"unit6_5":[5579360,3520,5592],"unit6_6":[5658048,3520,5592],"unit6_7":[5736736,3520,5592],"projection7":[0.8191520368187817,0.5735764470196116,0.6578947450975964,0],"unit7_0":[5815424,2448,4212],"unit7_1":[5871440,2448,4212],"unit7_2":[5927456,2448,4212],"unit7_3":[5983472,2448,4212],"unit7_4":[6039488,2448,4212],"unit7_5":[6095504,2448,4212],"unit7_6":[6151520,2448,4212],"unit7_7":[6207536,2448,4212]},packedBots="./media/machines.bin"
@@ -2648,17 +2712,16 @@ const Studio=(()=>{
   return colors
  }
  async function init(){
-  const unpack=async encoded=>{
-   if(encoded.startsWith('./media/')){
-    const response=await fetch(encoded)
-    if(!response.ok||!response.body)throw Error('Could not load model')
-    return new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
-   }
-   const bytes=atob(encoded),data=new Uint8Array(bytes.length)
-   for(let i=0;i<data.length;i++)data[i]=bytes.charCodeAt(i)
-   return new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
-  }
-  const [crew,enemy]=await Promise.all([unpack(raw),unpack(packedBots)])
+  // All eight machines have a mesh for each pose. The old sprite sheets
+  // are useful only if the machine asset cannot be decoded.
+  const [crew,enemy]=await Promise.all([
+   raidBoot.model(raw,9073344),
+   raidBoot.model(packedBots,6263552).catch(async()=>{
+    await Promise.all(unitSlots.map(i=>raidBoot.picture(pictures[i],files[i])))
+    raidBoot.complete()
+    return null
+   })
+  ])
   geometry=crew
   if(enemy){
    // One vertex/index upload for all runners, equipment and Blender machine poses.
@@ -2945,12 +3008,35 @@ let loaded=false,activeSeat=0,introDir=5;const current=()=>activeSeat?secondSkin
 let deck=0,secondary=1;const c=document.querySelector('canvas'),g=c.getContext('2d'),$=id=>document.getElementById(id),menu=document.querySelector('main')
 let couch=false,p2=null,secondSkin=1,coop=true,ended=0,W,H,scale,sim,s,me,skin=0,kit=0,playing=false,net=false,token='',keys={},pointer={},aim=0,fire=false,audio,cash=0,best=0,last=0,acc=0,prev={},serial=0
 const names=['TONE DA BOSS','ZAYA','DACHAMAN','STREET GUY','IKE MIDAS','TONY T','JORY JAMES']
-const files=["./media/0.jpeg", "./media/1.jpeg", "./media/2.jpeg", "./media/3.jpeg", "./media/4.jpeg", "./media/5.jpeg", "./media/6.jpeg", "./media/7.jpeg", "data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=", "data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=", "data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=", "data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=", "data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=", "data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=", "data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=", "./media/15.webp", "./media/16.webp", "./media/17.webp", "./media/18.webp", "./media/19.webp", "./media/20.webp", "data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=", "data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=", "data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=", "data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=", "data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=", "data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=", "data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=", "data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=", "data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=", "data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=", "./media/31.webp", "data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=", "./media/33.jpeg", "./media/34.webp", "./media/35.webp", "./media/36.webp", "./media/37.webp", "./media/38.webp", "./media/39.webp", "./media/Equipment.webp", "./media/Echoes.webp", "./media/Cast.webp"],pictures=files.map(src=>{let im=new Image();im.src=src;return im}),map=pictures[0],faces=pictures.slice(1,8),runs=pictures.slice(8,15),units=pictures.slice(15,21).concat(pictures.slice(34,36)),masks=pictures.slice(21,28),showroom=pictures[28],showMask=pictures[29],closeArt=pictures[30],heads=pictures[31],closeID=pictures[32]
+const files={
+ 0:"./media/0.jpeg",
+ 15:"./media/15.webp",
+ 16:"./media/16.webp",
+ 17:"./media/17.webp",
+ 18:"./media/18.webp",
+ 19:"./media/19.webp",
+ 20:"./media/20.webp",
+ 33:"./media/33.jpeg",
+ 34:"./media/34.webp",
+ 35:"./media/35.webp",
+ 36:"./media/36.webp",
+ 37:"./media/37.webp",
+ 38:"./media/38.webp",
+ 39:"./media/39.webp",
+ 40:"./media/Equipment.webp",
+ 41:"./media/Echoes.webp",
+ 42:"./media/Cast.webp"
+}
+const pictures=Array.from({length:43},()=>new Image())
+const unitSlots=[15,16,17,18,19,20,34,35]
+const map=pictures[0],units=unitSlots.map(i=>pictures[i])
 const equipment=pictures[40],echoes=pictures[41],cast=pictures[42]
 $('mode').onclick=()=>{coop=!coop;$('mode').textContent=coop?'CO-OP':'RIVALS'}
-const backdrop=new Image()
-backdrop.src='./media/Storm.webp'
-window.cacheoutReady=Promise.all([Studio.ready,backdrop.decode(),...pictures.map(im=>im.complete&&im.naturalWidth?Promise.resolve():new Promise((ok,fail)=>{im.onload=ok;im.onerror=fail}))]).then(async()=>{await new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(ok)));loaded=true;$('enter').disabled=false;$('enter').innerHTML='START GAME <i>›</i>';$('go').disabled=$('join').disabled=$('duo').disabled=false;$('go').textContent='DEPLOY SOLO  ›';return true}).catch(()=>{$('enter').textContent='Reload to retry';$('go').textContent='Reload to retry loading the floor';return false})
+const launchAssets=[
+ Studio.ready,
+ raidBoot.picture(new Image(),'./media/Storm.webp').then(raidBoot.complete),
+ ...raidBoot.required.map(i=>raidBoot.picture(pictures[i],files[i]).then(raidBoot.complete))
+]
 function drawRelic(ctx,k,x,y,w,h,crop=false){
  const im=k>=6?echoes:pictures[36]
  if(!im.naturalWidth)return
@@ -5692,7 +5778,7 @@ function guideView(t,W,H){
   txt(String(i+1).padStart(2,'0')+'   '+info[i][0],16,28,co,13,'left',false)
   txt([36,54,105,44,440,330,48,84,470,510][i]+' HP',cw-16,28,'#afc4d4',13,'right',false)
   let dir=(Math.floor(t*.88)+3)%16,f=Math.floor(t*10)%8,im=units[i],cell=im?im.width/16:0
-  if(i>=8)drawAI(i,cw/2,cy,46,t,{});else if(im.width){let z=[180,179,203,186,222,237,206,204][i]
+  if(i>=8)drawAI(i,cw/2,cy,46,t,{});else {let z=[180,179,203,186,222,237,206,204][i]
    const bot=Studio.machine({id:-i-1,angle:t*.31+i*.2+1.15},t,i,dir,f,66)
    if(bot)g.drawImage(bot,cw*.5-z*.5,cy-z*.5,z,z)
    else g.drawImage(im,dir*cell,cell*f,cell,cell,cw*.5-z*.5,cy-z*.5,z,z)}
@@ -6221,6 +6307,23 @@ viewMenu('titlePage')
  requestAnimationFrame(frame)
 })()
 
+// Install the ready promise once input, menus and the simulation are initialized.
+// The embedded frame may have animation frames suspended until the overlay is gone.
+window.cacheoutReady=Promise.all(launchAssets).then(()=>{
+ loaded=true
+ $('enter').disabled=$('go').disabled=$('join').disabled=$('duo').disabled=false
+ $('enter').innerHTML='START GAME <i>›</i>'
+ $('go').textContent='DEPLOY SOLO  ›'
+ raidBoot.report('ready')
+ return true
+}).catch(error=>{
+ console.warn('Cache Out startup failed',error.message)
+ $('enter').textContent='RETRY LOAD'
+ $('enter').disabled=parent!==window
+ $('enter').onclick=()=>location.reload()
+ raidBoot.report('error')
+ return false
+})
 </script><style>
 #cabinet{--tone:#71f7ff;position:fixed;z-index:101;inset:0;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 75% 40%,#10476965,transparent 55%),radial-gradient(ellipse at 20% 68%,#81210d54,transparent 46%),linear-gradient(165deg,#050912 3%,#0e1525 57%,#060c14 100%);color:#eef5f8;font:600 12px/1.24 Arial,sans-serif;letter-spacing:1.2px;--pad:max(2vw,22px)}
 #cabinet canvas{width:100%;height:100%;cursor:grab;touch-action:none;outline:none}
@@ -6263,4 +6366,19 @@ main h1{margin:12px 0 14px}
 <section>SOLO　/　LOCAL CO-OP</section>
 <button id="runGame"><svg viewBox="0 0 20 20"><path d="M3 2 18 10 3 18Z"/></svg>Play Cache Out</button>
 </aside>
-<script defer src="./viewer.js"></script></html>
+<script>
+// The optional 3D cabinet viewer should never hold up a raid.
+const cabinetLink=document.getElementById('toCab')
+cabinetLink.onclick=function loadCabinet(){
+ const script=document.createElement('script')
+ const original=cabinetLink.innerHTML
+ cabinetLink.disabled=true;cabinetLink.textContent='LOADING…'
+ script.onload=()=>{
+  cabinetLink.disabled=false;cabinetLink.innerHTML=original
+  if(cabinetLink.onclick!==loadCabinet&&document.getElementById('titlePage').getClientRects().length)cabinetLink.click()
+ }
+ script.onerror=()=>{cabinetLink.disabled=false;cabinetLink.textContent='RETRY CABINET'}
+ script.src='./viewer.js'
+ document.head.appendChild(script)
+}
+</script></html>

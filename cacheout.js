@@ -5,7 +5,7 @@ export const CACHEOUT = {
   genre: 'Extraction',
   color: '#55f8f1',
   trim: '#ff702d',
-  play: 'games/cache-out/',
+  play: 'games/cache-out/?v=launch-2',
   trailer: 'games/cache-out/preview.mp4',
   cab: 'assets/cabs/cacheout',
   frontArt: 'assets/cabs/cacheout-front.jpg',

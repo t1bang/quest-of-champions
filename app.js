@@ -21,7 +21,7 @@ import { gameShelf } from './game-shelf.js?v=cedar-1';
 import { CEDAR } from './cedar-cabinet.js?v=cedar-1';
 
 import { BBVS } from './bbvs.js?v=bbvs-1';
-import { CACHEOUT } from './cacheout.js?v=blackout-1';
+import { CACHEOUT } from './cacheout.js?v=launch-2';
 const GAMES = [...baseGames, CEDAR, BBVS, CACHEOUT];
 const $ = s => document.querySelector(s);
 // anonymous activity counts for the admin hub (hub.js loads after this file, so early calls wait for it)
@@ -263,11 +263,13 @@ function enterClub() { closePanel(); goal = null; standUp(); P.x = CXA + 120; P.
 // The DJ booth plays the same music as the jukebox; stepping up to it also gets you dancing.
 function openDj() { try { if (moves && moves.myPose() !== 'dance') moves.doEmote('dance'); } catch {} hub('dj_booth'); openJukebox(); toast('YOU ARE ON THE DECKS: PICK A TRACK'); }
 function enterArena() { closePanel(); goal = null; standUp(); P.x = AXB - 120; P.z = ADZ; P.yaw = -Math.PI / 2; P.pitch = 0; collide(); toast('THE ARENA: THE BIG BOSSES FIGHT HERE'); hub('arena'); }
-function goTo(id) {
+function goTo(id, approach) {
   const s = stations[id]; if (!s) return;
   if (cabinets.has(id) && !xr) cues.play('select');
   closePanel(); $('#hint').style.opacity = 0; standUp();
-  if (!room) return s.open();
+  // The game map and shared link go directly to this cabinet. In-room walks
+  // keep the camera move, with a real-time limit on slow 3D renderers.
+  if (!room || (id === 'cacheout' && !xr && (approach === 'direct' || motion.matches))) return s.open();
   if (x2 && x2.goTo(id)) return;      // something in one of the new rooms
   const d = (s.depth || 0) + Math.max(190, Math.min(410, Math.max((s.w / 2) / Math.tan(room.hfov() / 2) * 1.15, (s.max[1] / 2) / Math.tan(room.vfov() / 2))));
   let to = { x: s.x + Math.sin(s.T.th) * d, z: s.z + Math.cos(s.T.th) * d };
@@ -305,6 +307,12 @@ function goTo(id) {
   else if (tz === 'wing') { if (pz !== 'wing') path.push(...route(cur, doorW), inW); path.push(to); }
   else { if (pz !== 'lounge') path.push(...route(cur, doorL)); if (dest) path.push({ x: 0, z: 1020 }, { x: to.x, z: 1020 }, to, ...(inside ? [SIDE[dest].in, inside] : [])); else path.push({ x: 0, z: to.z }, to); }
   goal = { path, yaw: id === 'roller' ? -.21 : -s.T.th, pitch: id === 'roller' ? -.32 : s.pitch || 0, id, t: 0 };
+  if (id === 'cacheout' && !xr) {
+    const walk = goal;
+    setTimeout(() => {
+      if (goal === walk && panel.hidden && !launch && !xr) useStation();
+    }, 2000);
+  }
 }
 let last = performance.now();
 // Standard Xbox / PlayStation layout. Read the pad only in the room or map.
@@ -647,16 +655,44 @@ function openGame(g) {
     stop = playTrailer(stage.firstChild, g.id, g.title, () => { if (!paid) { paid = true; earn('trailer', g.id); } }, g.shots);
   };
   timer = setTimeout(trailer, 2600);
-  cleanup = () => { clearTimeout(timer); if (stop) stop(); };
+  if (g.id === 'cacheout') lobbyPaused = true;
+  cleanup = () => {
+    if (g.id === 'cacheout') lobbyPaused = false;
+    clearTimeout(timer);
+    if (stop) stop();
+  };
   $('#gtrail').onclick = () => { clearTimeout(timer); if (stop) stop(); stop = null; stage.innerHTML = cover(g); timer = setTimeout(trailer, 1200); };
   if (g.cabinetPhoto) $('#gcabinet').onclick = () => {
     clearTimeout(timer); if (stop) stop(); stop = null;
     stage.innerHTML = `<img src="${g.cabinetPhoto}" alt="${g.title} arcade cabinet">`;
   };
-  $('#gplay').onclick = () => {
+  // Keep a new guest on the cabinet they chose. Joining never spends a token.
+  const play = $('#gplay');
+  if (g.id === 'cacheout' && !auth.pid) {
+    const form = el('form', 'cf', '<input maxlength="16" required aria-label="Guest nickname" placeholder="YOUR NICKNAME"><button class="btn go">PLAY AS GUEST</button>');
+    const note = el('p', 'dim', 'Choose a nickname to continue. Your player stays on this browser.');
+    play.before(note, form);
+    play.hidden = true;
+    form.onsubmit = async event => {
+      event.preventDefault();
+      const button = form.querySelector('button');
+      if (button.disabled) return;
+      button.disabled = true;
+      try {
+        if (!auth.pid) await join(form.querySelector('input').value);
+        if (!form.isConnected) return;
+        if (!auth.pid) { note.textContent = 'Guest service unavailable. Please try again.'; return; }
+        form.remove(); play.hidden = false;
+        note.textContent = 'Ready. Press Play to start for one token.';
+        play.focus();
+      } catch (err) { note.textContent = err.message; }
+      finally { button.disabled = false; }
+    };
+  }
+  play.onclick = () => {
     if (!g.play) return toast('PLAYABLE BUILD COMING SOON');
     if (!auth.pid) { openProfile(); toast('PICK A PLAYER NAME: GAMES COST 1 TOKEN'); return; }
-    if (!me?.local && me?.tokens === 0) return toast('YOU NEED 1 TOKEN TO PLAY');
+    if (!me?.local && me?.tokens === 0) return toast(g.id === 'cacheout' ? 'ONE TOKEN NEEDED · CHECK YOUR BALANCE OR DAILY BONUS' : 'YOU NEED 1 TOKEN TO PLAY');
     launchGame(g);
   };
   board(g.id).then(r => { const o = $('#grank'); if (o) { o.innerHTML = rows(r.rows, ''); paintMinis(o); } }).catch(() => { const o = $('#grank'); if (o) o.innerHTML = '<li class="dim">Leaderboard is offline.</li>'; });
@@ -741,11 +777,18 @@ function launchGame(g) {
   const fail = () => {
     if (launch !== current || current.pending || current.active) return;
     exitGame();
+    if (g.id === 'cacheout') {
+      openGame(g);
+      $('#gplay').textContent = '↻ RETRY · 🪙 1';
+      const reason = el('p', 'dim', 'Cache Out couldn’t finish loading. No token was spent. Please retry.');
+      reason.setAttribute('role', 'alert');
+      $('#gplay').before(reason);
+    }
     toast('GAME DID NOT LOAD · NO TOKEN SPENT');
   };
   current.timeout = setTimeout(fail, (g.id === 'bbvs' || g.id === 'cacheout') ? 90000 : 30000);
   frame.onerror = fail;
-  frame.onload = async () => {
+  const readyToPlay = async () => {
     if (launch !== current || current.pending || current.active) return;
     // A cross-origin load can also be an error page. Wait for the game and artwork.
     if (g.id === 'cedar') {
@@ -756,8 +799,15 @@ function launchGame(g) {
       if (launch !== current || current.pending || current.active) return;
     }
     if (g.id === 'cacheout') {
-      // Don't spend a token if the rig, environment or menu couldn't load.
-      try { if (await frame.contentWindow.cacheoutReady !== true) return fail(); } catch { return fail(); }
+      // A postMessage can arrive before the iframe load event. Use a single
+      // confirmed ready promise and a live Start button for either path.
+      if (current.checking) return;
+      try {
+        if (frame.contentWindow.location.href === 'about:blank') return;
+        current.checking = true;
+        if (await frame.contentWindow.cacheoutReady !== true ||
+            !frame.contentDocument.querySelector('#enter:enabled')) return fail();
+      } catch { return fail(); }
       if (launch !== current || current.pending || current.active) return;
     }
     if (g.id === 'bbvs') {
@@ -802,6 +852,14 @@ function launchGame(g) {
     frame.focus(); passport();
     playTimer = setInterval(() => { if (!gf.hidden && !document.hidden) earn('minute', g.id); }, 60000);
   };
+  frame.onload = readyToPlay;
+  if (g.id === 'cacheout') current.boot = data => {
+    if (launch !== current || current.pending || current.active) return;
+    if (data.state === 'error') return fail();
+    if (data.state === 'ready') return readyToPlay();
+    if (!['load','retry'].includes(data.state) || !Number.isInteger(data.progress) || data.progress < 0 || data.progress > 99) return;
+    loading.querySelector('span').textContent = (data.state === 'retry' ? 'RETRYING' : 'LOADING') + ' CACHE OUT · ' + data.progress + '%';
+  };
   frame.src = g.play;
   old.replaceWith(frame);
 }
@@ -811,6 +869,10 @@ function launchGame(g) {
 addEventListener('message', e => {
   const gf = $('#gf'), d = e.data, frame = gf.querySelector('iframe');
   if (!launch || gf.hidden || !d || e.source !== frame.contentWindow || e.origin !== new URL(frame.src, location.href).origin || (d.game && d.game !== gf.dataset.game)) return;
+  if (gf.dataset.game === 'cacheout' && d.game === 'cacheout' && d.v === 1 && d.bba === 'boot') {
+    launch.boot?.(d);
+    return;
+  }
   if (gf.dataset.game === 'cedar') {
     if (d.game !== 'cedar' || d.v !== 1) return;
     if (!launch.active && !launch.pending && (d.bba === 'ready' || d.bba === 'unavailable')) {
@@ -1196,7 +1258,7 @@ function openMap() {
     }).join('');
     pbody.querySelector('.found').textContent=count ? count+' '+(count===1?'stop':'stops')+' · Choose a spot to walk there.' : 'No stops found. Try a game or room name.';
   }, closePanel);
-  pbody.onclick = e => { const b = e.target.closest('[data-go]'); if (b) goTo(b.dataset.go); };
+  pbody.onclick = e => { const b = e.target.closest('[data-go]'); if (b) goTo(b.dataset.go, 'direct'); };
   cleanup = () => { release();pbody.onclick = null; };
 }
 // ---------------- the lounge: couches, bar, table games ----------------
@@ -1881,7 +1943,7 @@ const enter = async () => {
   gate.hidden = true;
   if (!auth.pid && name) { try { await join(name); toast('WELCOME, ' + me.name.toUpperCase()); if (!cabinet && !store.get('bba-av')) openAvatar(); } catch (err) { toast(err.message.toUpperCase()); } }
   startPresence(); nudgeSoon();
-  if (cabinet && panel.hidden) goTo(cabinet.id);
+  if (cabinet && panel.hidden) goTo(cabinet.id, 'direct');
 };
 $('#genter').onclick = enter; gname.addEventListener('keydown', e => { if (e.key === 'Enter') enter(); });
 setMe(null);
