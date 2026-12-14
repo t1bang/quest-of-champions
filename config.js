@@ -117,13 +117,14 @@ export const MUSIC_PAGES = [
   ['SoundCloud', 'https://m.soundcloud.com/tonedaboss'],
 ];
 
-// Donate buttons — paste the full link for each.
-export const DONATE = [
-  ['Cash App', ''],   // https://cash.app/$yourtag
-  ['Apple Pay', ''],  // a payment link that accepts Apple Pay
-  ['PayPal', ''],     // https://paypal.me/yourname
-  ['Venmo', ''],      // https://venmo.com/u/yourname
-];
+// Voluntary support is independent of the token store. Donors enter the amount on PayPal.
+const donateParams = new URLSearchParams({
+  cmd: '_donations',
+  business: 'chuckgptx@gmail.com',
+  item_name: 'Big Bang Arcade',
+  currency_code: 'USD',
+});
+export const DONATE = [['DONATE WITH PAYPAL', 'https://www.paypal.com/cgi-bin/webscr?' + donateParams]];
 
 export const SOCIALS = {
   'T1 Entertainment': [
