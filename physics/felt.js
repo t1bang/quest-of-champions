@@ -1,3 +1,4 @@
+import { texture, spot } from './sports-art.js?v=art-1';
 import { guide, trace, holes, lowest } from './simulation.js?v=hall-1';
 const colors = [
   '#fffdf4',
@@ -48,7 +49,7 @@ function mix(g, colors) {
   return g;
 }
 const brass = ['#815523', '#f2bc63', '#fff4ba', '#cb8e3e', '#6c411f', '#ffdd82'];
-function bed(c, wide) {
+function bed(c, wide, wood) {
   const metal = mix(c.createLinearGradient(0, 0, 460, 690), brass);
   rect(c, 0, 0, 462, 746, 38, '#100907');
   rect(c, 2, 2, 458, 742, 36, metal);
@@ -70,6 +71,15 @@ function bed(c, wide) {
   );
   c.save();
   c.clip();
+  if (wood) {
+    c.save();
+    c.globalAlpha = 0.92;
+    c.translate(462, 0);
+    c.rotate(Math.PI / 2);
+    c.drawImage(wood, 0, 0, 746, 462);
+    c.restore();
+    c.globalAlpha = 0.32;
+  }
   for (let i = 0; i < 110; i++) {
     const x = i * 0.22;
     c.lineWidth = 0.52;
@@ -96,6 +106,19 @@ function bed(c, wide) {
       '#062d2c',
     ]),
   );
+  // Two pendant lights spill across the felt. Keep the cushion edges in shade.
+  c.save();
+  c.clip();
+  for (const y of [200, 546]) spot(c, 231, y, 215, 217, '#92ffb633');
+  for (let i = 0; i < 4; i++) {
+    const w = i % 2 ? 746 : 462;
+    const h = i % 2 ? 462 : 746;
+    c.fillStyle = mix(c.createLinearGradient(0, 43, 0, 98), ['#001816b8','#02252431','#06131300']);
+    c.fillRect(44, 43, w - 88, 55);
+    c.translate(w, 0);
+    c.rotate(Math.PI / 2);
+  }
+  c.restore();
   // Stable cloth grain, painted once per orientation.
   let seed = 73;
   function rand() {
@@ -135,7 +158,9 @@ function bed(c, wide) {
     path(c, [13, 18, length - 13, 18], '#021e1eb8', 3);
     for (let i = 1; i < 4; i++) {
       const u = length / 2 + (i - 2) * (length > 300 ? 92 : 78);
-      path(c, [u - 6, -12, u, -16, u + 6, -12, u, -8], '#fbe9b8');
+      path(c, [u - 8, -12, u, -18, u + 8, -12, u, -6], '#391f11');
+      path(c, [u - 7, -12, u, -17, u + 7, -12, u, -7], mix(c.createLinearGradient(u-6,-16,u+6,-8),brass));
+      path(c, [u - 4, -12, u, -15, u + 4, -12, u, -9], '#fff2c4');
     }
     c.restore();
   }
@@ -148,7 +173,11 @@ function bed(c, wide) {
   for (const [x, y] of holes) {
     circle(c, x, y, 32, mix(c.createLinearGradient(x - 24, y - 24, x + 24, y + 24), brass));
     circle(c, x, y, 29, '#1a0d0c');
-    circle(c, x, y, 26, '#623627', 2);
+    circle(c, x, y, 27, mix(c.createLinearGradient(x,y-29,x,y+29),['#351410','#b86a43','#371716']), 2);
+    for (let j = 0; j < 32; j++) {
+      const a = j * tau / 32;
+      circle(c, x + 28 * Math.cos(a), y + 28 * Math.sin(a), .62, '#e1b575');
+    }
     circle(c, x, y, 24, mix(c.createRadialGradient(x, y, 6, x, y, 24), ['#020609', '#090708', '#2c1f1e']));
     circle(c, x, y, 23, '#080509', 2);
   }
@@ -192,6 +221,11 @@ function ball(c, b, wide) {
   c.ellipse(-6, -10, 5, 2.1, -0.5, 0, tau);
   c.fill();
   circle(c, 8, -9, 1.7, '#fffb');
+  c.beginPath();
+  c.arc(0, 0, 14, 0.5, 1.25);
+  c.strokeStyle = '#ffe3aa83';
+  c.lineWidth = 1;
+  c.stroke();
   c.restore();
 }
 function aim(c, m) {
@@ -262,7 +296,7 @@ function aim(c, m) {
   for (const y of [147, 153, 199, 205]) rect(c, -6.7, y, 13.4, 3, 0, '#edc072');
   c.restore();
 }
-export function poolPainter(canvas, wide) {
+export function poolPainter(canvas, wide, invalidate) {
   const base = document.createElement('canvas'),
     w = wide ? 746 : 462,
     h = wide ? 462 : 746;
@@ -279,6 +313,10 @@ export function poolPainter(canvas, wide) {
   }
   setup(back);
   bed(back, wide);
+  texture('walnut', img => {
+    bed(back, wide, img);
+    invalidate?.();
+  });
   return (m) => {
     ctx.clearRect(0, 0, w * 2, h * 2);
     ctx.drawImage(base, 0, 0);

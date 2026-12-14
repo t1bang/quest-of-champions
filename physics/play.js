@@ -1,5 +1,5 @@
 import {bowling,roller,claw,launch,step,clamp,dt,plush,swipe,clawRead,litRing} from './simulation.js?v=hall-1';
-import {renderer,sizes,toy} from './draw.js?v=hall-1';
+import {renderer,sizes,toy} from './draw.js?v=art-1';
 
 const games={
   bowling:{make:bowling,action:'BOWL',status:m=>'FRAME '+m.frames.length+' / 3',
@@ -39,7 +39,7 @@ export function mount(root,kind,{store,cues,finish,classic,versus,onStart}){
       <p>Best scores${isClaw?' and plush toys':''} stay on this device. Free play, no tokens.</p></details>
       ${classic?'<div class="phy-legacy"><button class="btn" data-classic>CLASSIC</button><button class="btn" data-vs>CHALLENGE A PLAYER</button></div>':''}
     </div>`;
-  const $=s=>root.querySelector(s), canvas=$('canvas'), draw=renderer(canvas,kind);
+  const $=s=>root.querySelector(s), canvas=$('canvas'), draw=renderer(canvas,kind,()=>{dirty=true});
   const controls=[...root.querySelectorAll('input')], action=$('[data-action]'), pause=$('[data-pause]');
   const light=$('.machine-light');
   const score=$('[data-score]'), high=$('[data-best]'), round=$('[data-round]'), msg=$('.phy-msg');

@@ -1,5 +1,5 @@
 import { pool, step, launch, dt, clamp, lowest, placeCue } from './simulation.js?v=hall-1';
-import { poolPainter, rackColor } from './felt.js?v=hall-1';
+import { poolPainter, rackColor } from './felt.js?v=art-1';
 
 export function mountPool(root, kind, { store, cues, classic, versus, onStart, finish }) {
   const key = 'bba-physics-v1-pool';
@@ -84,7 +84,7 @@ export function mountPool(root, kind, { store, cues, classic, versus, onStart, f
     if (landscape !== wide) {
       wide = landscape;
       cancelDrag();
-      draw = poolPainter(canvas, wide);
+      draw = poolPainter(canvas, wide, () => { dirty = true });
       dirty = true;
     }
   };

@@ -1,3 +1,4 @@
+import {arenaPainter} from './physics/arena.js?v=art-1';
 // Arcade Physics • solo air hockey. All motion is in rink units, independent of screen size.
 export const STEP = 1/120;
 const W=400,H=600,CX=W/2,CY=H/2, PAD=27, PUCK=15, GOAL=81;
@@ -108,63 +109,6 @@ export function tick(m){
   if(m.slow>2.4||m.jam>1.25){m.serve=p.y>CY?1:-1;m.phase='ready';serve(m)}
 }
 
-const red='#ec2049',blue='#1064c8',ink='#111530';
-function rink(){
-  const base=document.createElement('canvas');
-  base.width=880;base.height=1280;
-  const c=base.getContext('2d');c.scale(2,2);c.translate(20,20);
-  c.fillStyle='#101226';c.fillRect(-20,-20,440,640);
-  c.fillStyle='#e9f7fc';c.fillRect(0,0,W,H);
-  c.fillStyle='#b1cbd8';
-  for(let x=5;x<W;x+=10)for(let y=5;y<H;y+=10)c.fillRect(x,y,1.25,1.25);
-  c.lineWidth=3;
-  function ring(x,y,r){c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.stroke()}
-  c.save();c.beginPath();c.rect(0,0,W,H);c.clip();
-  for(const [y,color] of [[0,blue],[H,red]]){
-    c.strokeStyle=color;c.fillStyle=color;c.globalAlpha=.7;ring(CX,y,113);
-    for(const x of [73,327]){const v=y?H-169:169;ring(x,v,22);c.fillRect(x-3,v-3,6,6)}
-  }
-  c.strokeStyle='#304770';c.fillStyle=ink;
-  c.fillRect(0,CY-1,400,2);ring(CX,CY,70);ring(CX,CY,62);
-  c.fillRect(149,281,102,38);c.fillStyle='#fff';c.textAlign='center';c.textBaseline='middle';
-  c.font='25px Bungee, sans-serif';c.fillText('BBA',CX,CY+2);
-  c.restore();
-  for(const [y,color,led] of [[-16,blue,'#55eaff'],[CY,red,'#ff9aae']]){
-    for(const x of [-16,W+3]){
-      c.fillStyle=color;c.fillRect(x,y,13,316);
-      c.fillStyle=led;c.fillRect(x+5,y+5,3,306);
-    }
-    const z=y<0?-16:H+3;
-    c.fillStyle=color;c.fillRect(-4,z,125,13);c.fillRect(279,z,125,13);
-    c.fillStyle=led;
-    for(let i=0;i<15;i++)c.fillRect(128+10*i,z+3,5,7);
-    for(const x of [CX-GOAL,CX+GOAL]){c.beginPath();c.arc(x,y<0?0:H,5,0,Math.PI*2);c.fill()}
-  }
-  return base;
-}
-
-function paint(c,base,m,paused,trail){
-  c.drawImage(base,-20,-20,440,640);
-  const circle=(x,y,r,col)=>{
-    c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill();
-  };
-  for(const [d,col,rim] of [[m.player,red,'#ff90aa'],[m.cpu,blue,'#72ebff']]){
-    const {x,y}=d;
-    circle(x+1,y+5,PAD+2,'#07172528');circle(x,y,PAD,ink);circle(x,y-2,24,col);
-    circle(x,y-3,20,rim);circle(x,y-3,18,col);circle(x,y-2,12,'#080e2555');
-    circle(x,y-6,11,rim);circle(x,y-5,10,col);
-  }
-  if(m.phase!=='over'&&m.phase!=='point'){
-    const {x,y}=m.puck;
-    trail.forEach(([u,v],i)=>circle(u,v,5+i*1.35,'#eea91940'));
-    circle(x+1,y+4,PUCK+1,'#07172533');circle(x,y,PUCK,ink);circle(x,y-1,9,'#ffbf31');circle(x,y-2,6,'#ffe688');
-  }
-  let title=paused?'PAUSED':m.phase==='ready'?'TAP TO SERVE':m.phase==='over'?(m.you>m.them?'YOU WIN':'CPU WINS'):m.phase==='point'?(m.serve<0?(m.bankGoal?'BANK SHOT!':'GOAL!'):'CPU SCORES'):'';
-  if(!title)return;
-  c.fillStyle=ink;c.fillRect(54,CY-34,292,68);c.fillStyle='#ffcb41';c.fillRect(54,CY+31,292,3);
-  c.font='26px Bungee, sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(title,CX,CY+2);
-}
-
 // Single mount per panel. No listeners, timers or game state survive a close.
 export function mountHockey(root,cues,done,onStart){
   root.innerHTML=`<style>
@@ -197,10 +141,10 @@ export function mountHockey(root,cues,done,onStart){
   const cv=root.querySelector('canvas'), ctx=cv.getContext('2d');
   if(!ctx)throw Error('No 2D canvas');
   ctx.scale(2,2);ctx.translate(20,20);
-  const base=rink(), run=root.querySelector('[data-play]'), pts=root.querySelectorAll('strong');
+  const paint=arenaPainter(), run=root.querySelector('[data-play]'), pts=root.querySelectorAll('strong');
   const keys=new Set(), ctl=new AbortController(), opt={signal:ctl.signal};
   const trail=[], reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let m=newMatch(), paused=false, finger=null, raf=0, last=0, acc=0, padDown=false, soundAt=0;
+  let flash=null, m=newMatch(), paused=false, finger=null, raf=0, last=0, acc=0, padDown=false, soundAt=0;
   const settings=root.querySelectorAll('.levels button'),stats=root.querySelector('.rallies');
   function rally(){
     const line='Rally '+m.rally+'  ·  Longest '+m.longest;
@@ -216,7 +160,7 @@ export function mountHockey(root,cues,done,onStart){
     run.textContent=paused?'RESUME':m.phase==='over'?'REMATCH':m.phase==='ready'?'SERVE':'PAUSE';
   };
   function toggle(){
-    if(m.phase==='over'){m=newMatch(m.level);trail.length=0;acc=0}
+    if(m.phase==='over'){m=newMatch(m.level);trail.length=0;flash=null;acc=0}
     if(m.phase==='ready'){serve(m);onStart?.()}else paused=!paused;
     last=0;sync();
   }
@@ -272,6 +216,7 @@ export function mountHockey(root,cues,done,onStart){
       acc+=dt;
       while(acc>=STEP){
         tick(m);acc-=STEP;
+        if(!reduced && m.event)flash={x:m.puck.x,y:m.puck.y,goal:m.event==='goal'||m.event==='against',age:0};
         if(m.event==='goal'||m.event==='against'){
           trail.length=0;sync();cues.play(m.event==='goal'?'cabinet':'return');
           if(m.phase==='over')done(m.you,m.them);
@@ -279,7 +224,8 @@ export function mountHockey(root,cues,done,onStart){
       }
       if(!reduced&&m.phase==='live'){trail.push([m.puck.x,m.puck.y]);if(trail.length>7)trail.shift()}
     }
-    rally();paint(ctx,base,m,paused,trail);
+    if(flash&&!paused&&(flash.age+=dt/(flash.goal ? .48 : .20))>=1)flash=null;
+    rally();paint(ctx,m,paused,trail,flash);
     raf=requestAnimationFrame(frame);
   }
   sync();raf=requestAnimationFrame(frame);
