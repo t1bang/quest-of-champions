@@ -14,7 +14,7 @@
 
 The Ross collection includes Asheboro and Tryon from the simulator builds in addition to its 306 listed entries. The two Asheville models DR250 and DR252 share the same hole lines. Only DR252 is indexed and its identity needs verification. The [Cedar Rapids Country Club tour](https://crcc.chuckcrawley.com/) and the Ross simulator share a single entry for DR097.
 
-Local coordinates were converted to whole yards. We simplified surface boundaries with a tolerance of about 1.1 yards. The five Cedar Rapids area models include approximate elevation change from local USGS 3DEP terrain grids. The game uses a constant average grade on these holes. Other holes use flat ground. The engine fills gaps with a playable green and, where needed, a simplified fairway. Decorative scenery is generated at runtime.
+Local coordinates were converted to whole yards. We simplified surface boundaries with a tolerance of about 1.1 yards. All 356 bundled layouts use separate [landscape data](../terrain/README.md) for the terrain view, elevation and approximate green break. The course JSON alone retains a simpler rise value where available. The engine fills gaps with a playable green and, where needed, a simplified fairway. The game builds decorative scenery from thinned samples and generated details at runtime.
 
 The launch set has 331 eighteen-hole layouts, 23 nines, one 15-hole layout and the 17-hole Sandbox short course. The index flags automatic routing, historical nines, partial models and previews where known. Names and architect labels follow the source collections. The models are approximations for play. They have no standing as official yardage guides, current scorecards, endorsements or navigation aids.
 

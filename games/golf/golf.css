@@ -1060,3 +1060,320 @@ th {
   padding: 7px 10px;
   border-radius: 3px;
 }
+
+#fairway3d,
+#links {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+#fairway3d {
+  pointer-events: none;
+}
+#tools {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  display: flex;
+  gap: 5px;
+}
+#tools button,
+#caddie,
+#turn {
+  background: #052625e8;
+  color: var(--paper);
+  border-radius: 5px;
+  box-shadow: 0 3px #0726284d;
+  font: 12px var(--head);
+  padding: 8px 10px;
+}
+#tools button {
+  min-height: 36px;
+}
+#caddie {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  pointer-events: none;
+  line-height: 20px;
+  color: var(--mint);
+}
+#caddie.warn {
+  color: #ffda69;
+}
+#turn {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  color: var(--gold);
+  text-align: center;
+  max-width: 55%;
+}
+#feedback {
+  top: 14%;
+  max-width: 80%;
+  white-space: nowrap;
+}
+#shape {
+  width: 113px;
+  padding: 9px 7px;
+  font-size: 13px;
+}
+#vsCourse {
+  font-size: 12px;
+  min-height: 34px;
+  padding: 6px;
+}
+.demo #tools,
+.demo #caddie {
+  display: none;
+}
+@media (max-width: 1024px) {
+  .deck {
+    gap: 10px;
+  }
+  .deck label {
+    display: none;
+  }
+  #shape {
+    width: 91px;
+    font-size: 11px;
+  }
+  .club {
+    gap: 4px;
+  }
+}
+@media (max-width: 860px) {
+  #club {
+    width: 117px;
+    font-size: 11px;
+    padding: 6px;
+  }
+  #shape {
+    width: 75px;
+    font-size: 10px;
+    padding: 3px;
+  }
+  .aim button {
+    padding: 5px 6px;
+  }
+  #reset {
+    min-width: 43px;
+  }
+  #instructions {
+    font-size: 8px;
+  }
+}
+@media (max-width: 680px) and (orientation: portrait) {
+  #home nav {
+    gap: 8px;
+  }
+  #home .menu {
+    padding: 10px 0;
+    margin-bottom: 1.4vh;
+  }
+  #home nav button {
+    min-height: 43px;
+    font-size: 14px;
+  }
+  #home h1 {
+    font-size: min(23vw, 12vh);
+  }
+  .catalog {
+    height: 34%;
+  }
+  .deck {
+    grid-template-columns: minmax(0, 1fr) 114px;
+    gap: 6px;
+  }
+  .club {
+    min-width: 0;
+  }
+  .club #club {
+    flex: 1;
+    min-width: 0;
+    font-size: 10px;
+  }
+  #shape {
+    width: 34%;
+    font-size: 9px;
+    min-width: 60px;
+  }
+  #tools {
+    left: 6px;
+    bottom: 6px;
+  }
+  #tools button {
+    font-size: 10px;
+    padding: 5px 8px;
+  }
+  #caddie {
+    right: 6px;
+    bottom: 6px;
+    font-size: 10px;
+    padding: 6px;
+  }
+  #feedback {
+    white-space: normal;
+    top: 18%;
+    font-size: 11px;
+  }
+  #turn {
+    top: 64px;
+    font-size: 11px;
+    white-space: nowrap;
+    max-width: 95%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+@media (max-height: 560px) and (orientation: landscape) {
+  #shape {
+    min-height: 33px;
+  }
+  #tools {
+    left: 5px;
+    bottom: 5px;
+  }
+  #tools button,
+  #caddie {
+    font-size: 10px;
+    padding: 5px;
+    min-height: 31px;
+  }
+  #caddie {
+    right: 5px;
+    bottom: 5px;
+  }
+  #turn {
+    padding: 6px;
+    font-size: 10px;
+  }
+  #feedback {
+    font-size: 10px;
+    top: 23%;
+  }
+}
+.roomCode {
+  user-select: all;
+  font: 18px var(--mono);
+  letter-spacing: 1px;
+  color: var(--mint);
+}
+#inside > *,
+#inside input {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#liveCam {
+  position: absolute;
+  right: 12px;
+  bottom: 60px;
+  width: clamp(144px, 20vw, 255px);
+  box-shadow: 0 5px 18px #001a24a8;
+  background: #042725;
+  border: 2px solid var(--mint);
+  border-radius: 8px;
+  overflow: hidden;
+}
+#liveCam video,
+#liveCam canvas {
+  transform: scaleX(-1);
+  width: 100%;
+  display: block;
+  aspect-ratio: 4/3;
+  object-fit: fill;
+}
+#liveCam canvas {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+#liveCam strong {
+  display: block;
+  font: 600 13px/1.2 system-ui;
+  min-height: 40px;
+  color: white;
+  padding: 6px;
+}
+#arm {
+  width: 100%;
+  background: var(--gold);
+  color: var(--ink);
+  min-height: 36px;
+  padding: 6px;
+}
+#camOff {
+  position: absolute;
+  right: 1px;
+  top: 1px;
+  padding: 2px;
+  min-height: 31px;
+  min-width: 31px;
+  background: #092d2ee6;
+}
+#turn {
+  pointer-events: none;
+}
+@media (max-height: 550px) and (orientation: landscape) {
+  #liveCam {
+    bottom: 44px;
+    right: 4px;
+    width: min(150px, 32dvh);
+  }
+  #liveCam strong {
+    min-height: 31px;
+    font-size: 10px;
+    padding: 3px;
+  }
+  #arm {
+    min-height: 29px;
+    font-size: 10px;
+    padding: 4px;
+  }
+}
+@media (max-width: 680px) and (orientation: portrait) {
+  #liveCam {
+    right: 5px;
+    bottom: 50px;
+  }
+  #turn:not([hidden]) ~ #caddie {
+    font-size: 9px;
+  }
+  #feedback:has(+ #turn:not([hidden])) {
+    top: 24%;
+  }
+  .roomCode {
+    font-size: 14px;
+  }
+}
+#tools.scouting button:not(#scout),
+.field:has(.scouting) #caddie {
+  display: none;
+}
+#tools.scouting #scout {
+  color: var(--ink);
+  background: var(--gold);
+}
+@media (max-width: 520px) {
+  #tools {
+    flex-wrap: wrap;
+    width: 141px;
+  }
+  #tools #scout {
+    order: 3;
+  }
+  #tools button {
+    min-height: 30px;
+  }
+  #liveCam {
+    width: min(40vw, 144px);
+  }
+  #caddie {
+    max-width: calc(100% - 154px);
+    line-height: 15px;
+    text-align: right;
+  }
+}

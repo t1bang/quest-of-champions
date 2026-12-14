@@ -52,7 +52,7 @@ export const GAMES = [
     shots: ['assets/cabs/midas-cover.jpg', 'assets/cabs/midas-screen.jpg'] },
   { room: 'east', style: 'golf', id: 'golf', title: 'Big Bang Golf', color: '#35e06f', genre: 'Sports',
     play: 'games/golf/', trailer: '', art: 'games/golf/cover.jpg', shots: ['games/golf/cover.jpg'],
-    blurb: 'Tee off on the Cedar Rapids Tour, play a mapped course, or post your Daily Three score. Tap or press Space for power and accuracy.' },
+    blurb: 'Play the Cedar Rapids Tour in 3D, invite up to three friends or take on Daily Three. Swing with a tap, Space or an optional webcam.' },
 ];
 
 // Coming-soon games in the hallway. "file" = the song that plays when a player walks up

@@ -140,6 +140,9 @@ export function buildHole(c, i, id = 'local', seed = 'open') {
     id,
     i,
     name: c.name,
+    place: c.place,
+    terrain: c.terrain,
+    rise: c.terrain ? Math.round(3 * (c.terrain.height(pin) - c.terrain.height(tee))) : info.rise,
     wind: { speed: Math.floor(rnd() * 11), angle: rnd() * Math.PI * 2 },
   };
 }
@@ -159,11 +162,20 @@ export function lieAt(h, p) {
 export function start(h) {
   return { ball: h.tee, lie: 'Tee', strokes: 0, done: false };
 }
+export function remainingRise(h, s) {
+  const d = dist(s.ball, h.pin);
+  if (!h.terrain) return h.rise * Math.min(1, d / h.length);
+  return 3 * (h.terrain.height(h.pin) - h.terrain.height(s.ball)) * clamp((d - 5) / 16, 0, 1);
+}
 export function capacity(h, s, k) {
   const yards = clubs[k][1];
-  if (k === 8) return Math.max(3, Math.min(yards, dist(s.ball, h.pin) * 1.38));
+  if (k === 8) return Math.max(1.25, Math.min(yards, dist(s.ball, h.pin) * 1.38)) * greenRead(h, s).pace;
   const penalty = s.lie === 'Sand' ? (k >= 6 ? 0.88 : 0.6) : s.lie === 'Rough' ? 0.87 : 1;
-  return clamp(1 - (h.rise / 3 / h.length) * 0.85, 0.76, 1.24) * penalty * yards;
+  return (
+    clamp(1 - (remainingRise(h, s) / (3 * Math.max(20, dist(s.ball, h.pin)))) * 0.85, 0.76, 1.24) *
+    penalty *
+    yards
+  );
 }
 // Use the next bend on long doglegs, direct aim for approaches.
 export function setup(h, s) {
@@ -179,31 +191,69 @@ export function setup(h, s) {
   if (d > capacity(h, s, k) * 1.08) {
     target = h.line.slice(1).find((p) => dist(p, h.pin) < d - 50 && dist(p, s.ball) > 80) || h.pin;
   }
-  return { k, angle: bearing(s.ball, target) };
+  const breakAngle = k === 8 ? Math.asin(clamp(greenRead(h, s).breakYards / Math.max(0.1, d), -0.2, 0.2)) : 0;
+  return { k, angle: norm(bearing(s.ball, target) - breakAngle) };
 }
-export function plan(h, s, k) {
-  const max = capacity(h, s, k);
+// Estimate green break from the local cross grade. The grid resolves a
+// hillside, not individual bumps on the green. Cap the arcade effect.
+export function greenRead(h, s) {
+  if (!h.terrain) return { breakYards: 0, pace: 1 };
+  const a = bearing(s.ball, h.pin),
+    d = dist(s.ball, h.pin),
+    center = mix(s.ball, h.pin, 0.5);
+  const grade = (dir) => {
+    const z = (v) => h.terrain.height(move(center, v, dir));
+    return clamp((z(7) - z(-7)) / 14, -0.04, 0.04);
+  };
+  return { breakYards: -grade(a + Math.PI / 2) * Math.min(24, d) ** 1.55 * 0.47, pace: 1 - grade(a) * 2.45 };
+}
+// A low punch cuts the wind, a lofted pitch lands softly.
+export const styles = {
+  normal: { factor: 1, loft: 1, wind: 1, roll: 1 },
+  punch: { factor: 0.82, loft: 0.48, wind: 0.48, roll: 1.8 },
+  loft: { factor: 0.78, loft: 1.38, wind: 1.23, roll: 0.32 },
+};
+export function plan(h, s, k, style = 'normal') {
+  const max = capacity(h, s, k) * (k === 8 ? 1 : styles[style].factor);
   return { max, goal: Math.min(1, dist(s.ball, h.pin) / max) };
 }
-export function shot(h, s, k, angle, power, error = 0) {
+export function shot(h, s, k, angle, power, error = 0, style = 'normal') {
   if (s.done) throw new Error('Hole is complete.');
   const putt = k === 8,
-    distance = capacity(h, s, k) * clamp(power, 0.035, 1);
+    type = styles[putt ? 'normal' : style],
+    distance = capacity(h, s, k) * type.factor * clamp(power, 0.035, 1);
   const bend = clamp(error, -1, 1) * (putt ? 0.12 : 0.23);
   const a = angle + bend,
-    wind = putt ? 0 : h.wind.speed * (distance / 245) ** 1.42 * 1.32;
+    wind = putt ? 0 : h.wind.speed * (distance / 245) ** 1.42 * 1.32 * type.wind;
   const forward = wind * Math.cos(h.wind.angle - a),
     across = wind * Math.sin(h.wind.angle - a);
+  const drift = putt
+    ? greenRead(h, s).breakYards * (distance / Math.max(0.5, dist(s.ball, h.pin))) ** 1.55
+    : 0;
   const aim = move(s.ball, distance + forward, a);
-  let end = move(aim, across, a + Math.PI / 2);
-  const land = mix(s.ball, end, putt ? 0 : k > 4 ? 0.97 : 0.917);
+  let end = move(aim, across + drift, a + Math.PI / 2);
+  const land = mix(s.ball, end, putt ? 0 : 1 - (k > 4 ? 0.03 : 0.083) * type.roll);
   const landLie = lieAt(h, land);
   if (!putt && ['Sand', 'Rough', 'Water'].includes(landLie))
     end = mix(land, end, landLie === 'Rough' ? 0.5 : 0);
+  // A pond between the landing point and the end of a roll still counts.
+  if (h.ground.water.length) {
+    const steps = Math.ceil(dist(land, end));
+    for (let i = 1; i < steps; i++) {
+      const q = rollPoint(land, end, i / steps, a, drift);
+      if (lieAt(h, q) === 'Water') {
+        end = q;
+        break;
+      }
+    }
+  }
   const d = dist(s.ball, h.pin),
     travel = dist(s.ball, end);
   // A putt can cross the cup but lip out at high speed.
-  const cups = putt && travel <= d + Math.max(1.25, d * 0.18) && offLine(h.pin, [s.ball, end]) <= 0.39;
+  const cups =
+    putt &&
+    travel <= d + Math.max(1.25, d * 0.18) &&
+    dist(h.pin, rollPoint(land, end, Math.min(1, d / Math.max(0.001, travel)), a, drift)) <= 0.39;
   const holed = cups || dist(end, h.pin) < (putt ? 0.47 : 0.85);
   if (holed) end = h.pin;
   const lie = lieAt(h, end),
@@ -221,19 +271,32 @@ export function shot(h, s, k, angle, power, error = 0) {
     holed,
     lie,
     travel: dist(s.ball, end),
-    height: putt ? 0 : Math.max(3, Math.min(36, distance * (k >= 5 ? 0.24 : 0.15))),
+    height: putt ? 0 : Math.max(0.65, Math.min(39, distance * (k >= 5 ? 0.24 : 0.15)) * type.loft),
+    drift,
+    curve: putt ? 0 : clamp(error, -1, 1) * distance * 0.049,
+    direction: a,
   };
+}
+function rollPoint(from, to, t, angle, drift = 0) {
+  return move(mix(from, to, t), -drift * t * (1 - t), angle + Math.PI / 2);
 }
 export function frameAt(r, t) {
   const flight = r.putt ? 0 : 0.76;
   if (t < flight) {
     const x = t / flight;
-    return { p: mix(r.from, r.land, x), z: r.height * 4 * x * (1 - x) };
+    return {
+      p: move(
+        mix(r.from, r.land, x),
+        -Math.sin(Math.PI * x) * (r.curve || 0),
+        (r.direction || 0) + Math.PI / 2,
+      ),
+      z: r.height * 4 * x * (1 - x),
+    };
   }
   const u = (t - flight) / (1 - flight),
     k = 1 - (1 - u) ** 2;
   return {
-    p: mix(r.land, r.end, k),
+    p: rollPoint(r.land, r.end, k, r.direction, r.drift),
     z: r.putt || r.drop ? 0 : Math.abs(Math.sin(u * 6.28)) * r.height * 0.075 * (1 - u),
   };
 }

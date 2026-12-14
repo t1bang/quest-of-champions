@@ -7,7 +7,7 @@
     <meta name="theme-color" content="#072c2b" />
     <meta
       name="description"
-      content="An open-source golf cabinet. Play a five-hole Cedar Rapids tour, today's three-hole challenge or a full round on a mapped course."
+      content="Play 3D golf across 356 layouts, take on Daily Three or invite up to three friends. Optional webcam swing and a course designer."
     />
     <link
       rel="icon"
@@ -30,6 +30,7 @@
           <button id="resume" hidden>Continue round <small></small></button>
           <button class="gold" id="tour">Cedar Rapids Tour <small>5 holes</small></button>
           <button id="browse">Choose course <small>All courses</small></button>
+          <button id="multi">Multiplayer <small>2–4 players</small></button>
           <button id="daily">Daily three <small>3 holes</small></button>
         </nav>
         <div id="record"></div>
@@ -87,6 +88,7 @@
             ><select id="length" aria-label="Round length"></select>
             <button class="gold" id="start">Tee off ▶</button>
           </div>
+          <button id="vsCourse">Play with friends</button>
           <div id="extras"></div>
           <p id="notes"></p>
         </section>
@@ -147,6 +149,7 @@
         <button id="score" title="Scorecard"></button><button id="map">Map</button>
       </header>
       <section class="field">
+        <canvas id="fairway3d" aria-hidden="true" hidden></canvas>
         <canvas
           id="links"
           aria-label="Golf hole. Tap the fairway to aim or use left and right arrows."
@@ -154,11 +157,28 @@
         <div class="pinData"><b id="distance"></b> <span id="lie"></span></div>
         <div id="wind"><b>➜</b> <span></span></div>
         <div id="feedback" role="status"></div>
+        <div id="turn" aria-live="polite" hidden></div>
+        <div id="tools">
+          <button id="scout" hidden>Flyover</button>
+          <button id="camera" aria-label="Webcam swing">Webcam</button>
+          <button id="perspective" title="Change view">3D</button>
+        </div>
+        <div id="caddie" aria-live="polite"></div>
+        <section id="liveCam" hidden>
+          <video muted playsinline></video><canvas width="320" height="240"></canvas>
+          <strong id="phase" role="status"></strong><button id="camOff" aria-label="Stop camera">✕</button>
+          <button id="arm">Arm swing</button>
+        </section>
       </section>
       <section class="deck">
         <div class="club">
           <label for="club">Club</label>
           <select id="club" aria-label="Select club"></select>
+          <select id="shape" aria-label="Shot type">
+            <option value="normal">Normal</option>
+            <option value="punch">Punch</option>
+            <option value="loft">Loft</option>
+          </select>
         </div>
         <div class="aim">
           <button id="left" aria-label="Aim left">◀</button
@@ -179,7 +199,14 @@
       <a target="_blank" rel="noopener" href="https://www.openstreetmap.org/copyright"
         >© OpenStreetMap contributors</a
       >
-      · <a target="_blank" rel="noopener" href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a>
+      · <a target="_blank" rel="noopener" href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a> ·
+      <a
+        id="landCredit"
+        target="_blank"
+        rel="noopener"
+        href="https://github.com/t1bang/quest-of-champions/tree/main/games/golf/terrain"
+        >Terrain</a
+      >
     </aside>
     <dialog id="dialog"><div id="inside"></div></dialog>
     <div id="notice" role="status" hidden></div>

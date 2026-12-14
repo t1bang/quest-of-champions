@@ -18,6 +18,7 @@ import {
   frameAt,
   lieAt,
 } from '../games/golf/engine.js';
+import { decodeTerrain } from '../games/golf/landscape.js';
 import { validSave, hint, scoreRound } from '../games/golf/round.js';
 import { exportDraft, validDraft, newDraft } from '../games/golf/course-maker.js';
 
@@ -58,6 +59,7 @@ test('all indexed courses have distinct routes, correct scorecards and a winnabl
     assert.match(r.id, /^[A-Z0-9-]+$/);
     const raw = read('courses/' + r.id),
       c = readCourse(raw);
+    if (!r.id.startsWith('COMM-')) c.terrain = decodeTerrain(read('terrain/' + r.id));
     for (const key of ['id', 'name', 'architect', 'place', 'notes', 'sim', 'tour'])
       assert.deepEqual(raw[key], r[key]);
     assert.equal(c.holes.length, r.holes);
@@ -82,6 +84,7 @@ test('all indexed courses have distinct routes, correct scorecards and a winnabl
     seen.add(key);
     for (let i = 0; i < r.holes; i++) {
       const h = buildHole(c, i, r.id);
+      assert.ok(Number.isFinite(h.rise));
       let s = start(h),
         last;
       for (let j = 0; j < h.par + 5 && !s.done; j++) {

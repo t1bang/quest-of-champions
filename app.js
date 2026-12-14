@@ -675,6 +675,8 @@ function launchGame(g) {
   $('#cancelGame').disabled = false;
   frame.inert = true;
   frame.title = g.title;
+  if (g.id === 'golf') frame.allow = "autoplay; fullscreen; gamepad; camera 'self'";
+  else frame.allow = 'autoplay; fullscreen; gamepad';
   const fail = () => {
     if (launch !== current || current.pending || current.active) return;
     exitGame();

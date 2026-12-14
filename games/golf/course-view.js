@@ -1,19 +1,7 @@
 // An oblique, pixel-art view. Project the same local yards used in the lie tests.
-import {
-  clamp,
-  random,
-  hash,
-  bearing,
-  dist,
-  move,
-  mix,
-  norm,
-  offLine,
-  lieAt,
-  frameAt,
-  plan,
-} from './engine.js';
+import { clamp, random, hash, bearing, dist, move, mix, norm, frameAt, shot } from './engine.js';
 
+import { forest } from './landscape.js';
 const tau = 2 * Math.PI;
 function paint(c, color) {
   c.fillStyle = color;
@@ -194,7 +182,7 @@ function golfer(c, bx, by, phase, left = false) {
 export class CourseView {
   constructor(canvas) {
     this.cv = canvas;
-    this.ctx = canvas.getContext('2d', { alpha: false });
+    this.ctx = canvas.getContext('2d');
     this.back = document.createElement('canvas');
     this.bg = this.back.getContext('2d', { alpha: false });
     this.map = false;
@@ -327,32 +315,20 @@ export class CourseView {
         draw([x - 16, y + i], [x + 16, y + i]);
       }
     }
-    // Decorative woodland stays off mapped playing surfaces and the central sightline.
     const trees = [];
-    if (d >= 35 || map)
-      for (let j = 0; j < 680; j++) {
-        const i = Math.floor(rand() * (h.line.length - 1)),
-          a = h.line[i],
-          b = h.line[i + 1];
-        const p = move(
-          mix(a, b, rand()),
-          (rand() < 0.5 ? -1 : 1) * (27 + rand() * 77),
-          bearing(a, b) + Math.PI / 2,
-        );
+    if (d >= 35 || map) {
+      if (h !== this.woodlandHole) {
+        this.woodland = forest(h);
+        this.woodlandHole = h;
+      }
+      for (const { p, height, shade, kind } of this.woodland) {
         const [x, y] = P(p),
           [l, f] = local(p);
-        if (
-          x < -35 ||
-          x > W + 35 ||
-          y < 0 ||
-          y > H + 32 ||
-          (!map && (f < 0 || Math.abs(l) < 20)) ||
-          offLine(p, h.line) < 23
-        )
-          continue;
-        const size = clamp(this.scale(f) * (8 + rand() * 8), 4, map ? 19 : 73);
-        if (lieAt(h, p) === 'Rough') trees.push([x, y, size, rand(), rand() > 0.72, map ? 0.88 : 1]);
+        if (x < -35 || x > W + 35 || y < 0 || y > H + 32 || (!map && (f < 0 || Math.abs(l) < 18))) continue;
+        const size = clamp(this.scale(f) * height, 4, map ? 18 : 73);
+        trees.push([x, y, size, shade, kind === 'pine', map ? 0.88 : 1]);
       }
+    }
     trees.sort((a, b) => a[1] - b[1]);
     for (const t of trees) tree(c, ...t);
     if (!map) {
@@ -364,7 +340,7 @@ export class CourseView {
     }
     c.restore();
   }
-  render(h, s, k, angle, flight, phase) {
+  render(h, s, k, angle, flight, phase, style, goal) {
     const { ctx: c, W, H, project: P, map } = this;
     c.drawImage(this.back, 0, 0);
     const [fx, fy] = P(h.pin),
@@ -418,16 +394,13 @@ export class CourseView {
       c.fillText(left ? '◀ PIN' : 'PIN ▶', left ? 8 : W - 8, H * 0.43);
     }
     if (!flight) {
-      const { max, goal } = plan(h, s, k);
-      const target = move(s.ball, max * goal, angle),
+      const prediction = shot(h, s, k, angle, goal, 0, style),
+        target = prediction.end,
         [tx, ty] = P(target);
       c.setLineDash([3, 4]);
       path(
         c,
-        [
-          [x, y],
-          [tx, ty],
-        ],
+        Array.from({ length: 23 }, (_, i) => P(frameAt(prediction, i / 22).p)),
         '#183938bb',
         2,
       );
