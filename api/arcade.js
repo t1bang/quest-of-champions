@@ -26,7 +26,7 @@ async function supabaseAction(action, body, game, authorization) {
   return data;
 }
 
-const GAMES = ['quest', 'vendetta', 'guerilla', 'gamerboy', 'blankman', 'cruizin', 'tiny', 'bslam', 'midas', 'golf', 'strays'];
+const GAMES = ['quest', 'vendetta', 'guerilla', 'gamerboy', 'blankman', 'cruizin', 'tiny', 'bslam', 'midas', 'golf', 'strays', 'bbvs'];
 const R_URL = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
 const R_TOK = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
 
@@ -229,6 +229,8 @@ export default async function handler(req, res) {
         (!Number.isInteger(b.score) || b.score < 500 || b.score > 1600)) throw fail(400, 'Invalid golf score');
     if (q.a === 'earn' && b.game === 'strays' && b.why === 'score' &&
         (!Number.isInteger(b.score) || b.score < 100 || b.score > 2000)) throw fail(400, 'Invalid district score');
+    if (q.a === 'earn' && b.game === 'bbvs' && b.why === 'score' &&
+        (!Number.isInteger(b.score) || b.score < 1 || b.score > 1000000)) throw fail(400, 'Invalid match score');
     const fn = actions[q.a];
     if (!fn) throw fail(404, 'Unknown action');
     res.setHeader('Cache-Control', 'no-store');

@@ -229,10 +229,19 @@ export function buildRoom(canvas, GAMES, PRIZES, handlers, MACHINES = [], opts =
     glow(g.color, T, 0, 330, 135, 420, 330); glow(g.color, T, 0, 438, 160, 420, 150);
     if (soon === 'open') return;
     if (soon) { quad(neon('COMING SOON', '#ffffff', 512, 128), T, [-96, 390, 102], [96, 390, 102], [96, 344, 111.5], [-96, 344, 111.5]); add(g.id, 'COMING SOON: ' + g.title.toUpperCase(), T, 250, 205, 470, () => handlers.soon(g)); return; }
-    quad(neon(g.genre.toUpperCase(), g.color), T, [-150, 550, 5], [150, 550, 5], [150, 488, 5], [-150, 488, 5]);
-    glow(g.color, T, 0, 518, 12, 460, 150);
+    const showcase = g.id === 'bbvs';
+    if (showcase) {
+      // Mount the genre sign above the marquee so the sign stays visible on approach.
+      box(dark, T, -87, 87, 470, 504, 118, 149);
+      quad(neon(g.genre.toUpperCase(), g.color), T, [-84, 503, 150], [84, 503, 150], [84, 471, 150], [-84, 471, 150]);
+      glow(g.color, T, 0, 487, 152, 204, 56);
+    } else {
+      quad(neon(g.genre.toUpperCase(), g.color), T, [-150, 550, 5], [150, 550, 5], [150, 488, 5], [-150, 488, 5]);
+      glow(g.color, T, 0, 518, 12, 460, 150);
+    }
     light(T, [0, 290, 270], g.color, 1.15);
-    add(g.id, 'PLAY ' + g.title.toUpperCase(), T, 250, 205, 470, () => handlers.game(g));
+    add(g.id, 'PLAY ' + g.title.toUpperCase(), T, 250, 205, showcase ? 504 : 470, () => handlers.game(g));
+    if (showcase) stations[g.id].pitch = -.094;
   }
   // Back room slots: 0-5 on the side walls (three a side, front to back), 6 and 7 on the end wall either side of the vault.
   const hallPosition = i => i > 5 ? { x: i % 2 ? 520 : -520, z: CZ + 2, th: 0 } : { x: i % 2 ? CW - 2 : 2 - CW, z: -HD - [350, 800, 1250][i >> 1], th: i % 2 ? -Math.PI / 2 : Math.PI / 2 };
@@ -255,7 +264,11 @@ export function buildRoom(canvas, GAMES, PRIZES, handlers, MACHINES = [], opts =
     }
     return WING.shift();
   };
-  const place = g => g.hallSlot != null ? hallPosition(g.hallSlot) : (g.room !== 'east' && (g.backRight ? BACK.pop() : BACK.shift())) || takeWing(g) || hallPosition(0);
+  const place = g => {
+    // Main floor, between Credits and High Scores. Keep the lounge doors and all existing slots free.
+    if (g.id === 'bbvs') return { x: 815, z: ZF - 2, th: Math.PI };
+    return g.hallSlot != null ? hallPosition(g.hallSlot) : (g.room !== 'east' && (g.backRight ? BACK.pop() : BACK.shift())) || takeWing(g) || hallPosition(0);
+  };
   GAMES.forEach(g => cabinet(g, place(g)));
   MACHINES.forEach((g, i) => cabinet(g, g.room === 'east' ? place(g) : (g.floor && BACK.shift()) || hallPosition(g.hallSlot ?? i), !g.physics));
   // hallway banner + vault door

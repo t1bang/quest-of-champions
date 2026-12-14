@@ -55,3 +55,26 @@ test('game and circuit bridges reject arbitrary events, names, cross-game data a
   assert.deepEqual(log.at(-1),['golf','hole',4]);
   assert.doesNotThrow(()=>createGameStats(()=>{throw Error()}).start('darts'));
 });
+test('Big Bang Vs. counts one finish per live CPU match and ignores practice and score echoes',()=>{
+  const {stats,frame,log}=capture();
+  stats.ready('bbvs',321.2);
+  frame('bbvs','start',{mode:'practice'});
+  frame('bbvs','finish',{score:900});
+  frame('bbvs','start',{mode:'solo',game:'bslam'});
+  frame('bbvs','start',{mode:'solo',v:2});
+  frame('bbvs','start',{mode:'solo'});
+  for(const score of [Infinity,-1,10.5,'1000',1000001]) frame('bbvs','finish',{score});
+  frame('bbvs','finish',{score:8500,won:true});
+  frame('bbvs','finish',{score:8500,won:true});
+  stats.cabinet('bbvs',{bba:'score',game:'bbvs',v:1,score:8500});
+  frame('bbvs','start',{mode:'solo'});
+  frame('bbvs','finish',{score:0,won:false});
+  frame('bbvs','start',{mode:'solo'});
+  stats.exit('bbvs');frame('bbvs','finish',{score:8500});
+  assert.deepEqual(log,[
+    ['bbvs','ready',321],
+    ['bbvs','play',undefined],['bbvs','mode:solo',undefined],['bbvs','round_end',8500],['bbvs','wins',1],
+    ['bbvs','play',undefined],['bbvs','mode:solo',undefined],['bbvs','round_end',0],['bbvs','wins',0],
+    ['bbvs','play',undefined],['bbvs','mode:solo',undefined]
+  ]);
+});

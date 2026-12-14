@@ -71,6 +71,27 @@ test('configured Redis still uses the existing Redis storage path', async () => 
   assert.deepEqual(JSON.parse(result.requests[0].options.body), ['GET', 'bba:scores/guerilla']);
 });
 
+test('Big Bang Vs. validates scores before storage and keeps a separate leaderboard', async () => {
+  const request = score => ({ method: 'POST', query: { a: 'earn' }, body: { game: 'bbvs', why: 'score', score } });
+  for (const score of [null, 0, -1, 2.5, '500', 1000001]) {
+    const result = await call({ request: request(score) });
+    assert.equal(result.code, 400);
+    assert.equal(result.requests.length, 0);
+  }
+  for (const score of [1, 1000000]) {
+    const result = await call({ request: request(score) });
+    assert.equal(result.code, 200);
+    assert.deepEqual(JSON.parse(result.requests[0].options.body).p_body, request(score).body);
+  }
+  const board = await call({
+    env: { KV_REST_API_URL: 'https://redis.example', KV_REST_API_TOKEN: 'test-only' },
+    request: { method: 'GET', query: { a: 'board', game: 'bbvs' } },
+    response: { result: '[]' }
+  });
+  assert.equal(board.code, 200);
+  assert.deepEqual(JSON.parse(board.requests[0].options.body), ['GET', 'bba:scores/bbvs']);
+});
+
 test('configured Blob retains legacy action guards rather than routing to Supabase', async () => {
   const result = await call({ env: { BLOB_READ_WRITE_TOKEN: 'test-only' }, request: { method: 'POST', query: { a: 'uncomment' }, body: {} } });
   assert.equal(result.code, 403);

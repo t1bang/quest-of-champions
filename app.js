@@ -10,20 +10,21 @@ import { createVoice } from './voice.js';
 import { createVersus } from './versus.js';
 import { EMOTES,drawAvatar as artAvatar, paintIcons, iconTag } from './avatar.js?v=crew-2';
 import { COVERS, playTrailer } from './art.js';
-import { buildRoom, DIMS } from './room.js?v=cedar-1';
+import { buildRoom, DIMS } from './room.js?v=bbvs-1';
 import { createX2 } from './x2.js?v=stats-1';
 import { supabase, authHeaders, playerCall, enabledProviders, escapeHtml, createActivityTracker } from './player-services.js';
-import { GAME_SERVICES, saveFor, createSiteTracker } from './game-services.js?v=cedar-1';
+import { GAME_SERVICES, saveFor, createSiteTracker } from './game-services.js?v=bbvs-1';
 
 import { matches, selections, searchBox, bindSearch } from './discovery.js?v=cedar-1';
 import { gameShelf } from './game-shelf.js?v=cedar-1';
 
 import { CEDAR } from './cedar-cabinet.js?v=cedar-1';
 
-const GAMES = [...baseGames, CEDAR];
+import { BBVS } from './bbvs.js?v=bbvs-1';
+const GAMES = [...baseGames, CEDAR, BBVS];
 const $ = s => document.querySelector(s);
 // anonymous activity counts for the admin hub (hub.js loads after this file, so early calls wait for it)
-import { createGameStats } from './arcade-stats.js?v=1';
+import { createGameStats } from './arcade-stats.js?v=bbvs-1';
 const stats = createGameStats(function publish(id,kind,value,tries=0){
   if (window.bbHubAs) window.bbHubAs(id,kind,value);
   else if (tries<5) setTimeout(()=>publish(id,kind,value,tries+1),500);
@@ -221,6 +222,11 @@ function collideOld() {
   // Keep the camera clear of the two deep machines wrapping the back-left corner.
   if (P.x < -895 && P.z < -732) P.z = -732;
   if (P.z > -595 && P.z < -265 && P.x < -1006) P.x = -1006;
+  // South-wall machine with clearance for the player's camera.
+  if (P.z > 663 && P.x > 660 && P.x < 970) {
+    if (P.z - 663 < 155 - Math.abs(P.x - 815)) P.z = 663;
+    else P.x = P.x < 815 ? 660 : 970;
+  }
   const dx = P.x, dz = P.z - BZ;
   if (Math.abs(dx) < BR && Math.abs(dz) < BR) { if (Math.abs(dx) > Math.abs(dz)) P.x = Math.sign(dx || 1) * BR; else P.z = Math.sign(dz || 1) * BR + BZ; }
 }
@@ -234,6 +240,14 @@ function blocked(a, b) {
   return t0 < t1;
 }
 function route(from, to) {
+  // An assisted walk may start or finish beside the cabinet. Clear its front corners.
+  const flank = (a, b) => {
+    if (a.z <= 663) return null;
+    const x = b.z >= 663 ? b.x : a.x + (b.x - a.x) * (a.z - 663) / (a.z - b.z);
+    return a.x <= 660 && x > 660 ? { x: 654, z: 657 } : a.x >= 970 && x < 970 ? { x: 976, z: 657 } : null;
+  };
+  const first = flank(from, to), last = flank(to, from);
+  if (first || last) return [...(first ? [first] : []), ...route(first || from, last || to), ...(last ? [to] : [])];
   const K = BR + 12, C = [[-K, BZ - K], [K, BZ - K], [K, BZ + K], [-K, BZ + K]].map(([x, z]) => ({ x, z }));
   if (!blocked(from, to)) return [to];
   let best = null, bl = 1e9; const len = (...p) => p.slice(1).reduce((s, q, i) => s + Math.hypot(q.x - p[i].x, q.z - p[i].z), 0);
@@ -597,7 +611,7 @@ function openGame(g) {
   show(`<span class="tag" style="--c:${g.color}">${g.genre.toUpperCase()}</span><h2>${g.title}</h2>
     <div class="stage" style="--c:${g.color}">${cover(g)}</div>
     <p>${g.blurb}</p>
-    ${g.id === 'quest' || g.id === 'cruizin' ? '<p class="rotateTip">↻ Turn your phone sideways for this game.</p>' : ''}
+    ${g.id === 'quest' || g.id === 'cruizin' || g.id === 'bbvs' ? '<p class="rotateTip">↻ Turn your phone sideways for this game.</p>' : ''}
     <button class="btn go" id="gplay">▶ PLAY · 🪙 1</button><button class="btn" id="gtrail">↻ TRAILER</button>
     ${g.cabinetPhoto ? '<button class="btn" id="gcabinet">CABINET</button>' : ''}
     <div class="cols"><section><h3>HIGH SCORES</h3><ol class="rank" id="grank"><li class="dim">Loading…</li></ol></section>
@@ -609,6 +623,7 @@ function openGame(g) {
       stage.innerHTML = `<video muted autoplay playsinline loop aria-label="${g.title} gameplay" poster="${g.art}" src="${g.trailer}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain"></video>`;
       const video = stage.firstChild;
       video.muted = true;
+      if (g.id === 'bbvs') { video.controls = true; video.style.pointerEvents = 'auto'; }
       video.play().catch(() => { video.controls = true; });
       video.onerror = () => { if (video.isConnected) stage.innerHTML = cover(g); };
       stop = () => { video.pause(); video.onerror = null; };
@@ -724,7 +739,7 @@ function launchGame(g) {
     exitGame();
     toast('GAME DID NOT LOAD · NO TOKEN SPENT');
   };
-  current.timeout = setTimeout(fail, 30000);
+  current.timeout = setTimeout(fail, g.id === 'bbvs' ? 90000 : 30000);
   frame.onerror = fail;
   frame.onload = async () => {
     if (launch !== current || current.pending || current.active) return;
@@ -734,6 +749,11 @@ function launchGame(g) {
       const ready = new Promise(resolve => { current.confirmCedar = resolve; });
       frame.contentWindow.postMessage({ bba: 'check-ready', game: 'cedar', v: 1 }, new URL(g.play).origin);
       if (!await ready) return fail();
+      if (launch !== current || current.pending || current.active) return;
+    }
+    if (g.id === 'bbvs') {
+      // Require a real rendered frame and decoded game textures before the token step.
+      try { if (await frame.contentWindow.bbvsReady !== true) return fail(); } catch { return fail(); }
       if (launch !== current || current.pending || current.active) return;
     }
     if (g.id === 'strays') {
@@ -793,6 +813,7 @@ addEventListener('message', e => {
   if (!launch.active) return;
   if (d.bba === 'hello') { passport(); return; }     // a game asking who is playing
   if (d.bba === 'score' && (!Number.isFinite(d.score) || d.score < 0 || d.score > 1e9)) return;
+  if (d.bba === 'score' && gf.dataset.game === 'bbvs' && (d.game !== 'bbvs' || d.v !== 1 || !Number.isInteger(d.score) || d.score < 1 || d.score > 1000000)) return;
   if (d.bba === 'score' && gf.dataset.game === 'strays' && (d.game !== 'strays' || d.v !== 1 || !Number.isInteger(d.score) || d.score < 100 || d.score > 2000)) return;
   if (d.bba === 'score' && gf.dataset.game === 'golf' && (d.game !== 'golf' || d.v !== 1 || !Number.isInteger(d.score) || d.score < 500 || d.score > 1600)) return;
   if (launch.active) stats.cabinet(gf.dataset.game,d);

@@ -1,6 +1,6 @@
 // Fixed, numeric events only. The host tracker handles consent, identity and transport.
 // Existing standalone games already send play events. Only bridge the newer games here.
-const cabinets = new Set(['midas','strays','bslam','nameless','golf','cedar']);
+const cabinets = new Set(['midas','strays','bslam','nameless','golf','cedar','bbvs']);
 const circuit = new Set(['bot','pilot','peg']);
 const modes = new Set(['duel','solo','rack','classic','spotlight','relay','bots','friends',
   'arcade','chill','pro','practice','daily','local','online']);
@@ -43,6 +43,14 @@ export function createGameStats(emit) {
       }
     }
     if (d.bba!=='stats') return;
+    if (id==='bbvs') {
+      // One play per CPU match. The score message is for the leaderboard only.
+      if (d.action==='start' && d.mode==='solo') start(id,'solo');
+      if (d.action==='finish' && valid(d.score) && d.score<=1000000) {
+        finish(id,d.score,typeof d.won==='boolean' ? {wins:Number(d.won)} : {});
+      }
+      return;
+    }
     if (id==='golf') {
       if (d.action==='start') start(id,d.mode);
       if (!active.has(id)) return;
