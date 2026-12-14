@@ -1,19 +1,22 @@
 import { createLobbySounds } from './lobby-sounds.js?v=arcade-physics-1';
-import { GAMES, SONGS, MUSIC_PAGES, DONATE, SOCIALS, CLAIM_HELP, BGM, SOON, MACHINES, VAULT, SOCIAL_AUTH, JUKEBOX_PLAYLIST, WALL_VIDEO, WALL_SONG } from './config.js?v=golf-1';
-import { PRIZES, REWARDS, REAL_PRIZES_LIVE, BAR, TOKEN_PACK, WEAR, SLOTS, JEWELRY, DEFAULT_FIT, MOVES, UPGRADES } from './prizes.js?v=encore-1';
+import { GAMES, SONGS, MUSIC_PAGES, DONATE, SOCIALS, CLAIM_HELP, BGM, SOON, MACHINES, VAULT, SOCIAL_AUTH, JUKEBOX_PLAYLIST, WALL_VIDEO, WALL_SONG } from './config.js?v=picks-1';
+import { PRIZES, REWARDS, REAL_PRIZES_LIVE, BAR, TOKEN_PACK, WEAR, SLOTS, JEWELRY, DEFAULT_FIT, MOVES, UPGRADES } from './prizes.js?v=crew-2';
 import { TITLES,reactions,beatCopy,challenge } from './encore.js?v=encore-1';
-import { createMoves, SPRITE } from './moves.js?v=encore-1';
+import { createMoves, SPRITE } from './moves.js?v=crew-2';
 import { createLive } from './live.js';
 import { createAlerts } from './alerts.js';
 import { openBartender, BARTENDER } from './bartender.js';
 import { createVoice } from './voice.js';
 import { createVersus } from './versus.js';
-import { EMOTES,drawAvatar as artAvatar, paintIcons, iconTag } from './avatar.js?v=encore-1';
+import { EMOTES,drawAvatar as artAvatar, paintIcons, iconTag } from './avatar.js?v=crew-2';
 import { COVERS, playTrailer } from './art.js';
-import { buildRoom, DIMS } from './room.js?v=golf-1';
-import { createX2 } from './x2.js?v=encore-1';
+import { buildRoom, DIMS } from './room.js?v=crew-2';
+import { createX2 } from './x2.js?v=crew-2';
 import { supabase, authHeaders, playerCall, enabledProviders, escapeHtml, createActivityTracker } from './player-services.js';
-import { GAME_SERVICES, saveFor, createSiteTracker } from './game-services.js?v=golf-1';
+import { GAME_SERVICES, saveFor, createSiteTracker } from './game-services.js?v=picks-1';
+
+import { matches, selections, searchBox, bindSearch } from './discovery.js?v=picks-1';
+import { gameShelf } from './game-shelf.js?v=picks-1';
 
 const $ = s => document.querySelector(s);
 // anonymous activity counts for the admin hub (hub.js loads after this file, so early calls wait for it)
@@ -130,6 +133,15 @@ const physicsTitles = {hockey:'AIR HOCKEY',bowling:'BOWLING',pool:'POOL',roller:
 const cabinets = new Map(GAMES.map(g => [g.id, g]));
 for (const [id,title] of Object.entries(physicsTitles)) cabinets.set(id,{id,title,color:'#ffc93a'});
 for (const [id,title] of Object.entries(TITLES)) if(stations[id]) cabinets.set(id,{id,title,color:'#45f6de'});
+if(stations.lasertag)cabinets.set('lasertag',{id:'lasertag',title:'Laser Tag',color:'#39ecff'});
+if(stations.closet)cabinets.set('closet',{id:'closet',title:'My Closet',color:'#ffc93a'});
+const catalog = [
+  ...GAMES.map(game=>({...game, group:'Cabinets'})),
+  ...(stations.lasertag?[{id:'lasertag',title:'Laser Tag',group:'Arcade Physics',genre:'Teams 3v3'}]:[]),
+  ...Object.entries(physicsTitles).map(([id,title])=>({id,title,group:'Arcade Physics',genre:id==='claw'?'Prizes':'Sports'})),
+  ...Object.entries(TITLES).filter(([id])=>stations[id]).map(([id,title])=>({id,title,group:'Studio + Encore',genre:'Music'}))
+];
+const myPicks = () => selections(store, auth.pid, catalog);
 function physicsLinks(){
   return `<section class="physics-links"><h3>ARCADE PHYSICS</h3>${Object.entries(physicsTitles).map(([id,title])=>`<button class="btn" data-physics="${id}">${title}</button>`).join('')}</section>`;
 }
@@ -283,7 +295,7 @@ function roomPad(dt, blocked) {
   if (blocked) {
     if (!panel.hidden && !pbody.querySelector('input:focus, textarea:focus')) {
       if (tap(1)) { closePanel(); return; }
-      if (!pbody.querySelector('.mapGroup, #gplay')) return;
+      if (!pbody.querySelector('.mapGroup, #gplay, #shelf, .tag-menu, .closet-layout')) return;
       const items = Array.from(pbody.querySelectorAll('summary, button:not(:disabled)')).filter(b => b.getClientRects().length);
       const index = items.indexOf(document.activeElement);
       const step = tap(13) || tap(15) ? 1 : tap(12) || tap(14) ? -1 : 0;
@@ -296,8 +308,11 @@ function roomPad(dt, blocked) {
     const v = pad.axes[n] || 0;
     return Math.sign(v) * Math.max(0, Math.abs(v) - 0.18) / (1 - 0.18);
   };
-  if (tap(3)) { goal = null; openMap(); return; }
-  if (tap(0) && (near || cabinets.has(goal?.id))) { useStation(); return; }
+  if (x2?.laser.state.on) {
+    if(tap(1)||tap(9)){ x2.laser.pause();return; }
+    if(tap(0)||tap(7))x2.laser.fire();
+  } else if (tap(3)) { goal = null; openMap(); return; }
+  if (!x2?.laser.state.on && tap(0) && (near || cabinets.has(goal?.id))) { useStation(); return; }
   if (axis(2) || axis(3)) goal = null;
   P.yaw += axis(2) * dt * 2.3;
   P.pitch = Math.max(-0.45, Math.min(0.45, P.pitch - axis(3) * dt * 1.4));
@@ -318,6 +333,7 @@ function frame(now, xf) {
   const padMove = !xr && roomPad(dt, inputBlocked);
   const f = (keys.w || keys.arrowup ? 1 : 0) - (keys.s || keys.arrowdown ? 1 : 0) - joy.y - (padMove?.y || 0), st = (keys.d ? 1 : 0) - (keys.a ? 1 : 0) + joy.x + (padMove?.x || 0);
   const look = xr ? xr.yaw : P.yaw;        // in VR you walk and aim where your head points
+  if (x2?.laser.state.on && (keys.i || keys.k)) P.pitch=Math.max(-.45,Math.min(.45,P.pitch+dt*((keys.i||0)-(keys.k||0))));
   if (keys.arrowleft) P.yaw -= dt * 1.8; if (keys.arrowright) P.yaw += dt * 1.8;
   if (f || st) { goal = null; standUp(); }
   const prevX = P.x, prevZ = P.z;
@@ -329,7 +345,7 @@ function frame(now, xf) {
     goal.t += dt;
     if ((lastLeg && d <= step && Math.abs(angDiff(goal.yaw, P.yaw)) < 0.05) || goal.t > 16) { const id = goal.id; P.pitch = goal.pitch; goal = null; stations[id].open(); }
   } else if (f || st) {
-    const sp = (xr ? 300 : 430) * dt / Math.max(1, Math.hypot(f, st)) * (1 - (drunk || 0) * 0.17), s = Math.sin(look), c = Math.cos(look);
+    const sp = (xr ? 300 : 430) * (x2?.laser.multiplier ?? 1) * dt / Math.max(1, Math.hypot(f, st)) * (x2?.laser.state.on ? 1 : 1 - (drunk || 0) * 0.17), s = Math.sin(look), c = Math.cos(look);
     P.x += (s * f + c * st) * sp; P.z += (-c * f + s * st) * sp; collide();
   }
   // Count actual travel, so a blocked stick cannot play footsteps against a wall.
@@ -341,13 +357,13 @@ function frame(now, xf) {
     if (stride >= 158) { stride %= 158; cues.play('step'); }
   } else stride = 0;
   bob += ((walking && !motion.matches ? 3.5 : 0) - bob) * (1 - Math.exp(-14 * dt));
-  P.eyeBase = (P.eyeBase || 300) + ((sitting ? 190 : 300) - (P.eyeBase || 300)) * Math.min(1, dt * 6);
+  P.eyeBase = (P.eyeBase || 300) + ((sitting ? 190 : x2?.laser.team ? 260 : 300) - (P.eyeBase || 300)) * Math.min(1, dt * 6);
   P.eye = P.eyeBase + Math.sin(walkT) * bob;
   if (xr) xrDraw(xf, now / 1000, dt);
   else if (room && !window.__skip && !lobbyPaused) {
-    const t = now / 1000, spr = peerSprites(dt), mv = moves ? moves.update(dt, spr) : null; if (live) live.update(dt, spr); const xo = x2 ? x2.update(dt, spr) : null;      // moves add blasts, sparks and the sparring bot, and lift or shake the view
+    const t = now / 1000, spr = peerSprites(dt), mv = moves && !x2?.laser.state.on ? moves.update(dt, spr) : null; if (live && !x2?.laser.state.on) live.update(dt, spr); const xo = x2 ? x2.update(dt, spr) : null;      // moves add blasts, sparks and the sparring bot, and lift or shake the view
     const V = mv && (mv.lift || mv.shakeX || mv.shakeY || mv.spin) ? { ...P, eye: P.eye + mv.lift + mv.shakeY, yaw: P.yaw + mv.shakeX + mv.spin } : P;
-    room.render(drunk ? { ...V, yaw: V.yaw + Math.sin(t * 1.3) * 0.03 * drunk, pitch: V.pitch + Math.sin(t * 0.9) * 0.018 * drunk } : V, t, spr, xo && xo.beams, goal?.id ?? near?.id); placeWall();
+    room.render(drunk && !x2?.laser.state.on ? { ...V, yaw: V.yaw + Math.sin(t * 1.3) * 0.03 * drunk, pitch: V.pitch + Math.sin(t * 0.9) * 0.018 * drunk } : V, t, spr, xo && xo.beams, goal?.id ?? near?.id); placeWall();
   }
   let best = null, bd = 1e9;
   if (room) for (const s of Object.values(stations)) {
@@ -462,7 +478,14 @@ function xrSelect(e) {
 
 const MOVE_KEYS = { j: 'punch', k: 'kick', ' ': 'jump', l: 'combo', f: 'blast', q: 'special' };
 addEventListener('keydown', e => { if (e.target.tagName === 'INPUT' || !$('#gf').hidden) return; keys[e.key.toLowerCase()] = 1;
-  if (moves && !e.repeat && panel.hidden && $('#gate').hidden) { const m = MOVE_KEYS[e.key.toLowerCase()]; if (m) { e.preventDefault(); moves.doMove(m); } else if (/^[1-6]$/.test(e.key)) moves.doEmote(EMOTES[Number(e.key)-1]); } if ((e.key === 'Enter' || e.key.toLowerCase() === 'e') && !e.repeat && panel.hidden && $('#gate').hidden && e.target.tagName !== 'BUTTON') useStation(); if (e.key === 'Escape') closePanel(); });
+  if (x2?.laser.state.on && panel.hidden) {
+    if ([' ','e','enter','escape','p'].includes(e.key.toLowerCase())) {
+      e.preventDefault();
+      if(!e.repeat) ['escape','p'].includes(e.key.toLowerCase()) ? x2.laser.pause() : x2.laser.fire();
+    }
+    return;
+  }
+  if (moves && !e.repeat && panel.hidden && $('#gate').hidden) { const m = MOVE_KEYS[e.key.toLowerCase()]; if (m) { e.preventDefault(); moves.doMove(m); } else if (/^[1-9]$/.test(e.key)) moves.doEmote(EMOTES[Number(e.key)-1]); } if ((e.key === 'Enter' || e.key.toLowerCase() === 'e') && !e.repeat && panel.hidden && $('#gate').hidden && e.target.tagName !== 'BUTTON') useStation(); if (e.key === 'Escape') closePanel(); });
 addEventListener('keyup', e => { keys[e.key.toLowerCase()] = 0; });
 // ---- looking and walking with a mouse or fingers ----
 // Phones and tablets work the way Roblox does: the left thumb gets a walk stick that appears wherever it lands,
@@ -479,7 +502,7 @@ function stickPush(m, x, y) {
   joy.x = ux * v * 0.85; joy.y = uy * v; knob.style.transform = `translate(${ux * lim * R * 0.58}px,${uy * lim * R * 0.58}px)`;
   if (v) { goal = null; hintOff(); }
 }
-const tapAt = e => { if (room) { const ov = x2 && x2.override(); if (ov) return ov.open(); const s = room.pick(e.clientX, e.clientY, P); if (s?.tap) { goal=null; return s.tap(); } if (s && cabinets.has(s.id) && (s === near || s.id === goal?.id)) { goal = null; s.open(); } else if (s) goTo(s.id); } };
+const tapAt = e => { if (room) { const ov = x2 && x2.override(); if (ov) return ov.open(e); const s = room.pick(e.clientX, e.clientY, P); if (s?.tap) { goal=null; return s.tap(); } if (s && cabinets.has(s.id) && (s === near || s.id === goal?.id)) { goal = null; s.open(); } else if (s) goTo(s.id); } };
 view.addEventListener('pointerdown', e => {
   const touch = e.pointerType !== 'mouse';
   try { view.setPointerCapture(e.pointerId); } catch {}
@@ -706,6 +729,7 @@ function launchGame(g) {
     if (launch !== current) return;
     if (!paid || current.owner !== auth.pid) return exitGame();
     current.active = true;
+    myPicks().played(g.id);
     current.pending = false;
     loading.hidden = true;
     gf.querySelector('.gfbar').inert = false;
@@ -830,8 +854,8 @@ function openEncore(id,invite=null){
   stopJuke();prox.pause();proxId=null;pauseBgm(true);lobbyPaused=true;playingStation=id;
   let closed=false,destroy;
   cleanup=()=>{closed=true;destroy?.();playingStation='';lobbyPaused=false;pauseBgm(false)};
-  import('./studio.js?v=encore-1').then(({mount})=>{
-    if(!closed) destroy=mount($('#console'),id,{invite,store,toast,share:broadcastEncore,muted:()=>muted});
+  import('./studio.js?v=picks-1').then(({mount})=>{
+    if(!closed) destroy=mount($('#console'),id,{invite,store,toast,onStart:()=>myPicks().played(id),share:broadcastEncore,muted:()=>muted});
   }).catch(err=>{console.error(err);if(!closed)$('#console').textContent='Could not load this station. Close and try again.'});
 }
 const quietMotion=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -902,6 +926,7 @@ function openPrizes() {
   cleanup = () => { clearInterval(previewTimer); pbody.onclick = null; };
 }
 
+let outfitTimer, outfitRevision=0, outfitQueue=Promise.resolve();
 function openCloset() {
   const closet = me?.closet || [];
   const owned = slot => WEAR.filter(w => w.slot === slot && (w.cost === 0 || closet.includes(w.id)));
@@ -910,34 +935,127 @@ function openCloset() {
   const tile = (slot, w) => `<button class="wtile ${(w ? myFit[slot] === w.id : !myFit[slot]) ? 'on' : ''}" data-fit="${slot}:${w ? w.id : ''}">${w ? iconTag(w.id) : '<b>✕</b>'}<span>${w ? w.name : 'None'}</span>${w ? `<em>${w.loot ? w.loot.toUpperCase() + ' LOOT' : w.cost ? 'BOUGHT' : 'FREE'}</em>` : ''}</button>`;
   const section = ([slot, label]) => { const list = owned(slot), must = slot === 'shirt' || slot === 'pants' || slot === 'shoes'; if (!list.length) return `<h3>${label}</h3><p class="dim">Nothing yet. Find these on the prize wall.</p>`; return `<h3>${label}</h3><div class="wgrid">${must ? '' : tile(slot, null)}${list.map(w => tile(slot, w)).join('')}</div>`; };
   const songs = PRIZES.filter(p => p.file && closet.includes(p.id));
-  show(`<h2>MY CLOSET</h2><p>Everything free and everything you bought. Tap an item to put it on.</p>
-    <div class="cols"><div><div class="stage" style="--c:#3ea8ff;aspect-ratio:3/4;max-width:240px"><canvas width="480" height="640" id="clav"></canvas></div><button class="btn" id="remix">SHUFFLE MY FIT</button><p class="dim" id="clsaved">&nbsp;</p>
-      ${sw('skin', 'SKIN', AV.skin)}${pick('hair', 'HAIR', AV.hair)}${sw('hc', 'HAIR COLOR', AV.hc)}</div>
-    <div>${SLOTS.map(section).join('')}<button class="btn go" data-go="prizes" style="margin-top:14px">GET MORE ON THE PRIZE WALL</button></div></div>
+  const bookmarkKey='bba-fits-v1.'+(auth.pid||'guest');
+  const looks=Array.from({length:3},(_,i)=>store.get(bookmarkKey)?.[i]||null);
+  const kits=['volt','pulse'].map(team=>({shirt:'tag-'+team,pants:'tag-stripe',shoes:'tag-kicks',eyes:'tag-visor'}));
+  const pages=[
+    ['Looks',`<div class="quick-kits">${kits.map((kit,i)=>`<button data-kit="${i}" style="--side:${i?'#ff74b3':'#3deaff'}">
+      <canvas width="192" height="212"></canvas><b>${i?'▲ PULSE':'◆ VOLT'}</b><span>Equip free set</span></button>`).join('')}</div>
+      <h3>SAVED LOOKS</h3><div class="fit-lockers">${looks.map((_,i)=>`<div><button data-load="${i}" aria-label="Wear look ${i+1}"><canvas width="140" height="140"></canvas><span></span></button><button data-store="${i}"></button></div>`).join('')}</div>
+      <p class="fit-help">Save up to three outfits on this device. Select a saved look to wear it again.</p>`],
+    ['Clothes',SLOTS.slice(1,4).map(section).join('')],
+    ['Gear',[SLOTS[0],...SLOTS.slice(4)].map(section).join('')],
+    ['Style',sw('skin','SKIN',AV.skin)+pick('hair','HAIR',AV.hair)+sw('hc','HAIR COLOR',AV.hc)]
+  ];
+  show(`<div class="closet-layout">
+    <div class="tag-eyebrow">BIG BANG ARCADE &nbsp; / &nbsp; PLAYER</div><h2>MY CLOSET</h2>
+    <div class="fit-columns"><div class="fit-preview">
+      <div class="fit-stage"><canvas width="480" height="640" id="clav" aria-label="Your avatar"></canvas></div>
+      <div class="fit-controls">
+        <div class="fit-poses"><button aria-label="Previous pose" data-pose="-1">‹</button><b id="pose-name"></b><button aria-label="Next pose" data-pose="1">›</button></div>
+        <button class="btn" id="remix">SHUFFLE MY FIT</button>
+        ${stations.lasertag?'<button class="btn go" id="fit-tag">LASER TAG ↗</button>':''}
+        <p class="dim" id="clsaved" role="status"></p></div>
+    </div>
+    <div class="fit-shelf">
+      <div class="fit-tabs">${pages.map(([title],i)=>`<button data-page="${i}" aria-pressed="${!i}">${title}</button>`).join('')}</div>
+      ${pages.map(([,content],i)=>`<section data-fitpage="${i}" ${i?'hidden':''}>${content}</section>`).join('')}
+      <button class="btn" data-go="prizes">SHOP THE PRIZE WALL ↗</button>
+    </div></div></div>
     ${songs.length ? `<h3>MY SONG DOWNLOADS</h3><div class="grid">${songs.map(p => `<div class="card"><div class="ico">${p.icon}</div><span>${p.name}</span><a class="btn go" href="${p.file}" download="${p.name}.mp3">⬇ DOWNLOAD</a></div>`).join('')}</div>` : ''}
     ${me && me.claims && me.claims.length ? `<h3>REAL LIFE ITEMS: CLAIM CODES</h3><p>${CLAIM_HELP}</p>${me.claims.map(c => `<div><span class="code">${c.code}</span> ${c.name || (PRIZES.find(p => p.id === c.id) || {}).name || ''}${c.link ? ` <a class="btn go" href="${c.link}" target="_blank" rel="noopener">GET YOUR TICKETS</a>` : ''}</div>`).join('')}` : ''}`, '#3ea8ff');
-  let tick=0;
-  const paint = () => drawAvatar($('#clav').getContext('2d'), 480, 640, myAv, me ? me.name : '', myFit,null,quietMotion()?'idle':tick++%60===56?'blink':'groove:'+Math.floor(tick/2)%12); paint();
-  const display=quietMotion()?null:setInterval(paint,88);
-  let saveT;
-  const save = () => { // keep the old-style avatar in step so leaderboards show the right shirt, then save both
-    const tee = WEAR.findIndex(w => w.id === myFit.shirt); if (tee > -1 && tee < 8) myAv.shirt = tee; myAv.shades = myFit.eyes === 'shades' ? 1 : 0;
-    store.set('bba-av', myAv); store.set('bba-fit', myFit); clearTimeout(saveT); $('#clsaved').textContent = 'SAVING…';
-    saveT = setTimeout(async () => { let ok = true; if (auth.pid) { try { const r = await api('avatar', { av: myAv }); if (r?.player) setMe(r.player); const w = await api('wear', { outfit: myFit }); if (w?.player) setMe(w.player); } catch { ok = false; } } const el = $('#clsaved'); if (el) el.textContent = ok ? 'SAVED' : 'SAVED ON THIS DEVICE'; }, 700);
+  const poses=['breathe','walk','run',...EMOTES.slice(6),...EMOTES.slice(0,6)];
+  const canvas=$('#clav'), saved=$('#clsaved');
+  let tick=0, poseIndex=0;
+  const paint = () => {
+    const name=poses[poseIndex];
+    const pose=quietMotion()?name+':5':name==='breathe'&&tick%52===49?'blink':name+':'+Math.floor(tick/(name==='breathe'?3:1))%12;
+    drawAvatar(canvas.getContext('2d'),480,640,myAv,'',myFit,null,pose);
+    tick++;
+  };
+  function refresh(){
+    for(const b of pbody.querySelectorAll('[data-fit]')){
+      const [k,v]=b.dataset.fit.split(':');
+      b.classList.toggle('on',(myFit[k]||'')===v);b.setAttribute('aria-pressed',b.classList.contains('on'));
+    }
+    for(const b of pbody.querySelectorAll('[data-kit]')){
+      const kit=kits[b.dataset.kit],cv=b.querySelector('canvas');
+      b.setAttribute('aria-pressed',Object.entries(kit).every(([k,v])=>myFit[k]===v));
+      drawAvatar(cv.getContext('2d'),cv.width,cv.height,myAv,'',{...myFit,...kit},null,+b.dataset.kit?'salute:4':'hype:5');
+    }
+    for(const [i,outfit] of looks.entries()){
+      const b=pbody.querySelector(`[data-load="${i}"]`),cv=b.querySelector('canvas');
+      b.disabled=!outfit;cv.hidden=!outfit;
+      b.querySelector('span').textContent=outfit?'LOOK '+(i+1):'+ '+(i+1);
+      const saveButton=pbody.querySelector(`[data-store="${i}"]`);
+      saveButton.textContent=outfit?'REPLACE':'SAVE';
+      saveButton.setAttribute('aria-label',(outfit?'Replace':'Save')+' look '+(i+1));
+      if(outfit)drawAvatar(cv.getContext('2d'),cv.width,cv.height,myAv,'',cleanFit(outfit,closet));
+    }
+    $('#pose-name').textContent=poseIndex?poses[poseIndex].toUpperCase():'IDLE';
+    paint();
+  }
+  refresh();
+  const display=quietMotion()?null:setInterval(paint,83);
+  const save = () => {
+    const tee=WEAR.findIndex(w=>w.id===myFit.shirt);
+    if(tee>=0&&tee<8)myAv.shirt=tee;
+    myAv.shades=myFit.eyes==='shades'?1:0;
+    const revision=++outfitRevision,pid=auth.pid,av={...myAv},outfit={...myFit};
+    store.set('bba-av',av);store.set('bba-fit',outfit);clearTimeout(outfitTimer);
+    saved.textContent='SAVED ON THIS DEVICE';
+    if(!pid)return;
+    outfitTimer=setTimeout(()=>{
+      outfitQueue=outfitQueue.then(async()=>{
+        if(auth.pid!==pid||revision!==outfitRevision)return;
+        try{
+          await api('avatar',{av});
+          if(auth.pid!==pid||revision!==outfitRevision)return;
+          const result=await api('wear',{outfit});
+          if(auth.pid!==pid||revision!==outfitRevision||!result?.player)return;
+          setMe(result.player);
+          if(Object.entries(outfit).every(([k,v])=>result.player.outfit?.[k]===v))saved.textContent='SAVED';
+        }catch{} // Keep the device copy even if offline.
+      });
+    },700);
   };
   pbody.onclick = e => {
+    const action=e.target.closest('button')?.dataset||{};
+    if(action.page!=null){
+      pbody.querySelectorAll('[data-page]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.page===action.page));
+      pbody.querySelectorAll('[data-fitpage]').forEach(b=>b.hidden=b.dataset.fitpage!==action.page);
+      return;
+    }
+    if(action.pose){
+      poseIndex=(poseIndex+Number(action.pose)+poses.length)%poses.length;
+      tick=0;refresh();return;
+    }
+    if(action.store!=null){
+      looks[action.store]={...myFit};store.set(bookmarkKey,looks);
+      saved.textContent=store.get(bookmarkKey)?.[action.store]?'LOOK '+(+action.store+1)+' SAVED':'STORAGE UNAVAILABLE';
+      refresh();return;
+    }
+    if(action.kit!=null||action.load!=null){
+      const choice=action.kit!=null?{...myFit,...kits[action.kit]}:looks[action.load];
+      if(choice){myFit=cleanFit(choice,closet);refresh();save()}
+      return;
+    }
+    if(e.target.closest('#fit-tag'))return goTo('lasertag');
     if(e.target.closest('#remix')){
       for(const slot of ['hat','shirt','pants','shoes','eyes']) {
         const choices=owned(slot);
         if(choices.length)myFit[slot]=choices[Math.floor(Math.random()*choices.length)].id;
       }
-      pbody.querySelectorAll('[data-fit]').forEach(b=>{const [k,v]=b.dataset.fit.split(':'); b.classList.toggle('on',(myFit[k]||'')===v)});
-      paint();save();return;
+      refresh();save();return;
     }
     if (e.target.closest('[data-go]')) return goTo('prizes');
     const c = e.target.closest('[data-sw]'), t = e.target.closest('[data-fit]');
-    if (c) { const [k, i] = c.dataset.sw.split(':'); myAv[k] = +i; myAv = cleanAv(myAv); pbody.querySelectorAll(`[data-sw^="${k}:"]`).forEach(x => x.classList.toggle('on', x === c)); paint(); save(); }
-    if (t) { const [slot, id] = t.dataset.fit.split(':'); if (id) myFit[slot] = id; else delete myFit[slot]; myFit = cleanFit(myFit, closet); pbody.querySelectorAll(`[data-fit^="${slot}:"]`).forEach(x => x.classList.toggle('on', x === t)); paint(); save(); }
+    if (c) { const [k, i] = c.dataset.sw.split(':'); myAv[k] = +i; myAv = cleanAv(myAv); pbody.querySelectorAll(`[data-sw^="${k}:"]`).forEach(x => x.classList.toggle('on', x === c)); refresh(); save(); }
+    if(t){
+      const [slot,id]=t.dataset.fit.split(':');
+      if(id)myFit[slot]=id;else delete myFit[slot];
+      myFit=cleanFit(myFit,closet);refresh();save();
+    }
   };
   cleanup = () => { clearInterval(display); pbody.onclick = null; };
 }
@@ -981,17 +1099,29 @@ function openMap() {
       : activities.has(s.id) ? 'ACTIVITIES' : 'PLACES';
     groups[group].push(s);
   }
-  const sections = Object.entries(groups).filter(([,items]) => items.length).map(([title,items]) => {
-    const buttons = items.map(s => {
-      const label = physicsTitles[s.id] || s.label.replace(/^(COMING SOON: |(PLAY|OPEN|SEE|SHOP) (THE |MY )?)/, '');
-      return `<button class="btn" data-go="${escapeHtml(s.id)}">${escapeHtml(label)}</button>`;
-    }).join('');
-    return `<details class="mapGroup" ${title === 'COMING SOON' ? '' : 'open'}><summary>${title} · ${items.length}</summary><div class="grid">${buttons}</div></details>`;
-  });
-  show(`<h2>ARCADE MAP</h2><button class="btn go" id="circuit">DAILY CIRCUIT · 3 EVENTS</button><p>Choose a spot to walk there.</p>${sections.join('')}`);
+
+  const destinations = Object.entries(groups).map(([group,items])=>[group,items.map(s=>({
+    id:s.id, group, genre:cabinets.get(s.id)?.genre,
+    title:physicsTitles[s.id] || s.label.replace(/^(COMING SOON: |(PLAY|OPEN|SEE|SHOP) (THE |MY )?)/, '')
+  }))]);
+  show(`<h2>ARCADE MAP</h2><button class="btn go" id="circuit">DAILY CIRCUIT · 3 EVENTS</button>
+    <button class="btn" id="to-games">MY ARCADE</button>${searchBox('Find a game, room or activity')}
+    <p class="found" role="status"></p><div data-search-results></div>`);
   $('#circuit').onclick = openCircuit;
+  $('#to-games').onclick = openMyArcade;
+  const release=bindSearch(pbody, query=>{
+    let count=0;
+    pbody.querySelector('[data-search-results]').innerHTML=destinations.map(([title,all])=>{
+      const items=all.filter(s=>matches(query,s));
+      if(!items.length)return '';
+      count+=items.length;
+      const buttons=items.map(s=>`<button class="btn" data-go="${escapeHtml(s.id)}">${escapeHtml(s.title)}</button>`).join('');
+      return `<details class="mapGroup" ${query.trim()||title!=='COMING SOON'?'open':''}><summary>${title} · ${items.length}</summary><div class="grid">${buttons}</div></details>`;
+    }).join('');
+    pbody.querySelector('.found').textContent=count ? count+' '+(count===1?'stop':'stops')+' · Choose a spot to walk there.' : 'No stops found. Try a game or room name.';
+  }, closePanel);
   pbody.onclick = e => { const b = e.target.closest('[data-go]'); if (b) goTo(b.dataset.go); };
-  cleanup = () => { pbody.onclick = null; };
+  cleanup = () => { release();pbody.onclick = null; };
 }
 // ---------------- the lounge: couches, bar, table games ----------------
 function sitDown(id) {
@@ -1068,9 +1198,9 @@ async function openAirHockey() {
   lobbyPaused = true;
   cleanup = () => { closed = true; lobbyPaused = false; destroy?.(); };
   try {
-    const { mountHockey } = await import('./air-hockey.js');
+    const { mountHockey } = await import('./air-hockey.js?v=picks-1');
     if (closed) return;
-    destroy = mountHockey(root, cues, (you, cpu) => hub('hockey_done', you));
+    destroy = mountHockey(root, cues, (you, cpu) => hub('hockey_done', you), () => myPicks().played('hockey'));
     root.querySelector('[data-classic]').onclick = () => openMini('hockey', true);
     root.querySelector('[data-vs]').onclick = () => { if (needMe()) versus.pick('hockey'); };
   } catch (err) {
@@ -1085,10 +1215,10 @@ async function openPhysics(kind) {
   lobbyPaused = true;
   cleanup = () => { closed = true; lobbyPaused = false; destroy?.(); };
   try {
-    const { mount } = await import('./physics/play.js');
+    const { mount } = await import('./physics/play.js?v=picks-1');
     if (closed) return;
     destroy = mount(root, kind, {
-      store, cues, finish: score => hub(kind + '_done', score),
+      store, cues, onStart: () => myPicks().played(kind), finish: score => hub(kind + '_done', score),
       classic: MINI[kind] ? () => openMini(kind, true) : null,
       versus: () => { if (needMe()) versus.pick(kind); }
     });
@@ -1118,6 +1248,7 @@ function openMini(kind, classic) {
   raf = requestAnimationFrame(draw);
   const act = () => {
     if (done || frozen != null) return;
+    if(round===0 && physicsTitles[kind])myPicks().played(kind);
     frozen = pos(performance.now()); const a = 1 - Math.abs(frozen - 0.5) * 2, pts = g.score(a, left); total += pts; if (g.pool) left -= pts; round++;
     $('#mtxt').textContent = pts ? `+${pts} ${g.unit}!` : 'MISSED!';
     setTimeout(() => { if (!$('#mcv')) return; if (round >= g.rounds || (g.pool && left <= 0)) { done = true; $('#mgo').hidden = true; $('#magain').hidden = false; $('#mtxt').textContent = `FINAL: ${total} ${g.unit}` + (g.pool && total >= 10 ? ' — STRIKE OUT!' : ''); } else { frozen = null; t0 = performance.now(); } }, 800);
@@ -1161,11 +1292,11 @@ function openMoves() {
   show(`<h2>YOUR MOVES</h2><p>Use the round buttons on screen or the keys. Other players see your avatar do every move. Hits are just for show.</p>
     <div class="cols"><div class="stage" style="--c:#31d7ff;aspect-ratio:1/1;max-width:240px"><canvas width="256" height="256" id="mvc"></canvas></div>
     <div><ul class="list movelist">${basics.map(([i, n, k]) => `<li><span>${i} ${n}<small>KEY ${k}</small></span></li>`).join('')}</ul></div></div>
-    <div class="chips">${EMOTES.map((m,i)=>`<button class="btn" data-emote="${m}">${i+1} · ${m.toUpperCase()}</button>`).join('')}</div>${socialPanel()}
+    <button class="btn" id="mvcloset">MY CLOSET</button><div class="chips">${EMOTES.map((m,i)=>`<button class="btn" data-emote="${m}">${i+1} · ${m.toUpperCase()}</button>`).join('')}</div>${socialPanel()}
     <h3>YOUR LEVELS</h3><p>💪 POWER LV ${lv('power')} · ⏱️ SPEED LV ${lv('speed')} · 🔆 BLAST LV ${lv('blast')}</p>
     <h3>SPECIAL MOVE</h3>${have.length ? `<ul class="list">${have.map(m => `<li><span>${iconTag(m.id)} ${m.name}<small style="display:block;color:var(--dim);font-size:8px">${m.about}</small></span><button class="btn ${moves.special === m.id ? 'off' : 'go'}" data-eq="${m.id}" ${moves.special === m.id ? 'disabled' : ''}>${moves.special === m.id ? 'EQUIPPED' : 'EQUIP'}</button></li>`).join('')}</ul>` : '<p class="dim">You have no special move yet.</p>'}
     <button class="btn go" id="mvshop">GET MORE MOVES + UPGRADES</button> <button class="btn" id="mvbot">WALK TO OPP-BOT</button>`, '#31d7ff');
-  const c=$('#mvc').getContext('2d'), seq=[...EMOTES,'walk','jump','punch','kick','blast'];let n=0;
+  const c=$('#mvc').getContext('2d'), seq=[...EMOTES,'walk','run','jump','punch','kick','blast'];let n=0;
   const paint=()=>{moves.preview(c,256,256,seq[Math.floor(n/24)%seq.length]+':'+n%12,moves.special);n++};
   paint();const timer=quietMotion()?null:setInterval(paint,75);
   const reply=invitation;
@@ -1179,6 +1310,7 @@ function openMoves() {
       return openEncore(reply.kind,reply);
     }
     const b = e.target.closest('[data-eq]'); if (b) { moves.setSpecial(b.dataset.eq); clearInterval(timer); openMoves(); } };
+  $('#mvcloset').onclick = openCloset;
   $('#mvshop').onclick = () => { clearInterval(timer); openPrizes(); setTimeout(() => $('#pw-moves')?.scrollIntoView({ block: 'start' }), 60); };
   $('#mvbot').onclick = () => { clearInterval(timer); closePanel(); const b = moves.bot; P.x = b.x + 20; P.z = b.z + 215; P.yaw = Math.atan2(b.x - P.x, -(b.z - P.z)); P.pitch = 0; collide(); toast('OPP-BOT IS RIGHT IN FRONT OF YOU'); };
   cleanup = () => { clearInterval(timer); pbody.onclick = null; };
@@ -1188,13 +1320,31 @@ const peers = new Map(), sid = Math.random().toString(36).slice(2, 10);
 let live = null; // who's here, daily quests and the lobby bosses (live.js)
 // Moves and animation for avatars (moves.js). Actions are shared on the same live channel as positions.
 const moves = room ? createMoves({ room, P, peers, sid, closet: () => (me && me.closet) || [], skin: () => AV.skin[myAv.skin] || '#c68642', drawMine: (c, W, H, pose, tint) => drawAvatar(c, W, H, myAv, me ? me.name : '', myFit, null, pose, tint),
-  blocked: () => !$('#gf').hidden || !panel.hidden || !$('#gate').hidden || !!xr, stand: () => { standUp(); }, collide, toast, hub, event: (type, n) => { if (live) live.event(type, n); }, send: payload => { try { window.__bbaAct && window.__bbaAct(payload); } catch {} }, name: () => (me ? me.name : 'Player') }) : null;
+  blocked: () => !$('#gf').hidden || !panel.hidden || !$('#gate').hidden || !!xr || !!x2?.laser.state.on, stand: () => { standUp(); }, collide, toast, hub, event: (type, n) => { if (live) live.event(type, n); }, send: payload => { try { window.__bbaAct && window.__bbaAct(payload); } catch {} }, name: () => (me ? me.name : 'Player') }) : null;
 // The expansion rooms: doors, mirrors, books, basketballs, laser tag (x2.js)
-let mirrorTex = null, mirrorKey = '';
-if (room) x2 = createX2({ paused:()=>!panel.hidden||!$('#gf').hidden||document.hidden, P, room, stations, peers, store, toast, show, closePanel, legacyCollide: collideOld, setGoal: g => { goal = g; }, sprite: SPRITE, hub, openGame: g => openGame(g),
+let mirrorTex=null,mirrorKey='',mirrorPose='idle',mirrorNext=0;
+function mirrorAvatar(){
+  const now=performance.now(), key=JSON.stringify([myAv,myFit,me?.name]);
+  if(mirrorTex&&key===mirrorKey&&now<mirrorNext)return mirrorTex;
+  const emote=moves?.myPose();
+  const pose=quietMotion()?'idle':EMOTES.includes(emote)?emote+':'+Math.floor(now/78)%12:
+    stride>0?'run:'+Math.floor(walkT*2.6)%12:now%4200<140?'blink':'breathe:'+Math.floor(now/250)%12;
+  if(!mirrorTex||key!==mirrorKey||pose!==mirrorPose){
+    mirrorPose=pose;mirrorKey=key;
+    if(mirrorTex)mirrorTex.redraw();
+    else mirrorTex=room.tex(256,256,(ctx,w,h)=>drawAvatar(ctx,w,h,myAv,me?.name||'',myFit,null,mirrorPose));
+  }
+  mirrorNext=now+68;
+  return mirrorTex;
+}
+if (room) x2 = createX2({
+  sid, sb:supabase, profile:()=>({name:me?.name||'Player',av:myAv,fit:myFit}),
+  onClose:fn=>{ cleanup=fn; },quiet:quietMotion,muted:()=>muted,closet:openCloset,
+  started:()=>myPicks().played('lasertag'),drawPlayer:drawAvatar,
+  paused:()=>!panel.hidden||!$('#gf').hidden||document.hidden, P, room, stations, peers, store, toast, show, closePanel, legacyCollide: collideOld, setGoal: g => { goal = g; }, sprite: SPRITE, hub, openGame: g => openGame(g),
   emote: m => { try { if (moves) moves.doMove(m); } catch {} },
   swordArt: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400"><defs><radialGradient id="g" cx=".5" cy=".4" r=".7"><stop offset="0" stop-color="#6a2ad0"/><stop offset="1" stop-color="#0c0418"/></radialGradient></defs><rect width="400" height="400" fill="url(#g)"/><path d="M200 50l14 30v170h-28V80z" fill="#e6ecff"/><rect x="150" y="250" width="100" height="16" rx="6" fill="#ffc93a"/><rect x="190" y="266" width="20" height="56" fill="#5a3282"/><circle cx="200" cy="330" r="14" fill="#ffc93a"/><path d="M110 400l30-90 50-24 60 10 40 60 10 44z" fill="#46425a"/></svg>'),
-  selfTex: () => { const key = JSON.stringify(myAv) + JSON.stringify(myFit) + (me ? me.name : ''); if (key !== mirrorKey) { if (mirrorTex) room.freeTex(mirrorTex); mirrorKey = key; mirrorTex = room.tex(256, 256, (c2, W, H) => drawAvatar(c2, W, H, myAv, me ? me.name : '', myFit)); } return mirrorTex; } });
+  selfTex: mirrorAvatar });
 window.__bbaMoves = moves; window.__P = P; window.__x2 = x2; window.__bbaSid = sid; window.__bbaOpen = (id, arg) => handlers[id] && handlers[id](arg);
 const alerts = createAlerts({ toast, hub, call: async (action, body) => { const { data, error } = await supabase.rpc('bba_push', { p_action: action, p_body: { ...auth, ...body } }); if (error) throw new Error(error.message); return data; } });
 live = createLive({ room, P, peers, moves, toast, hub, collide, show, closePanel, pbody, onClose: fn => { cleanup = fn; }, alertsHtml: () => alerts.html(), alerts: want => alerts.toggle(want), alertsOn: () => alerts.on || !alerts.can,
@@ -1202,7 +1352,7 @@ live = createLive({ room, P, peers, moves, toast, hub, collide, show, closePanel
   signedUp: () => !!(auth.pid && me && !me.local), setPlayer: ({ tokens, earned, closet }) => { if (me) { me.tokens = tokens; if (earned != null) me.earned = earned; if (Array.isArray(closet)) me.closet = closet; setMe(me); } },
   itemInfo: id => WEAR.find(w => w.id === id) || PRIZES.find(x => x.id === id) || null, itemIcon: it => it.slot ? iconTag(it.id) : it.icon || '🎁', paintIcons: root => paintIcons(root, findItem),
   equip: id => { const w = wearItem(id); if (w) { myFit[w.slot] = w.id; myFit = cleanFit(myFit, me ? me.closet : null); store.set('bba-fit', myFit); api('wear', { outfit: myFit }).then(x => x?.player && setMe(x.player)).catch(() => {}); toast(w.name.toUpperCase() + ' IS ON YOUR AVATAR'); } else if (/^move-/.test(id) && moves) { moves.setSpecial(id); toast('EQUIPPED! PRESS Q OR ★ TO USE IT'); } },
-  blocked: () => !$('#gf').hidden || !panel.hidden || !$('#gate').hidden || !!xr, inGame: () => !$('#gf').hidden,
+  blocked: () => !$('#gf').hidden || !panel.hidden || !$('#gate').hidden || !!xr || !!x2?.laser.state.on, inGame: () => !$('#gf').hidden,
   gameTitle: id => (GAMES.find(g => g.id === id) || {}).title, myName: () => (me ? me.name : 'You'), sendBoss: payload => { try { window.__bbaBoss && window.__bbaBoss(payload); } catch {} } });
 window.__bbaLive = live;
 // Voice chat (opt-in) and bar games against another player; both ride the same live channel as positions.
@@ -1217,7 +1367,7 @@ if (moves) {
   let poseFrame=0;
   setInterval(()=>{
     const m=moves.myPose();
-    dancer.hidden=!EMOTES.includes(m)||!panel.hidden||!$('#gf').hidden||!!xr||document.hidden;
+    dancer.hidden=!EMOTES.includes(m)||!panel.hidden||!$('#gf').hidden||!!xr||document.hidden||!!x2?.laser.state.on;
     if(!dancer.hidden)moves.preview(dancer.getContext('2d'),192,192,m+':'+(quietMotion()?6:poseFrame++%12));
   },78);
   const pad = $('#moves');
@@ -1234,7 +1384,7 @@ function peerSeen(d) {
   if (!d || typeof d.id !== 'string' || d.id === sid || (peers.size >= 40 && !peers.has(d.id))) return;
   const name = String(d.n || 'Player').replace(/[^A-Za-z0-9 _-]/g, '').slice(0, 16), av = cleanAv(d.av), fit = d.fit ? cleanFit(d.fit) : null, look = { goggles: !!d.d, curvy: drunk > 0 };
   const g = typeof d.g === 'string' && /^[a-z0-9-]{2,24}$/.test(d.g) ? d.g : '', away = !!d.h && !g, tag = name + (g ? ' ▶' : away ? ' …' : ''), key = tag + JSON.stringify(av) + JSON.stringify(fit) + JSON.stringify(look);
-  const x = Math.max(-4100, Math.min(4500, +d.x || 0)), z = Math.max(-4600, Math.min(2010, +d.z || 0)); // anywhere you can walk: main floor, hallway, lounge, East Wing
+  const x = Math.max(-5480, Math.min(4500, +d.x || 0)), z = Math.max(-4600, Math.min(2010, +d.z || 0)); // anywhere you can walk: main floor, hallway, lounge, East Wing
   let p = peers.get(d.id); if (!p) { p = { x, z }; peers.set(d.id, p); if (live) live.joined(name); }
   if(typeof d.em==='string')p.emote=EMOTES.includes(d.em)?d.em:null;
   p.name = name; p.g = g; p.away = away; p.v = !!d.v;
@@ -1246,6 +1396,7 @@ function peerSprites(dt) {
   const out = [], now = performance.now();
   for (const [id, p] of peers) {
     if (now - p.seen > 13000) { if (moves) moves.freePeer(p); peers.delete(id); continue; }
+    if (x2?.laser.team) continue;
     if (!p.key && p.last) { const seen = p.seen; peerSeen(p.last); p.seen = seen; } // redraw after my own drinks change how I see people
     p.x += (p.tx - p.x) * Math.min(1, dt * 5); p.z += (p.tz - p.z) * Math.min(1, dt * 5);
     const wob = p.drunk && !p.sit ? now / 260 + id.charCodeAt(0) : 0; // a stumble: sway side to side and dip
@@ -1267,7 +1418,7 @@ async function startPresence() {
     const c = await sb(), ch = c.channel('bba-arcade-room', { config: { broadcast: { self: false } } });
     ch.on('broadcast',{event:'encore'},m=>receiveEncore(m.payload));
     ch.on('broadcast', { event: 'pos' }, m => peerSeen(m.payload));
-    ch.on('broadcast', { event: 'act' }, m => moves && moves.onAct(m.payload));
+    ch.on('broadcast', { event: 'act' }, m => moves && !x2?.laser.state.on && moves.onAct(m.payload));
     ch.on('broadcast', { event: 'boss' }, m => live && live.onBoss(m.payload));
     window.__bbaBoss = payload => { if (auth.pid && me) ch.send({ type: 'broadcast', event: 'boss', payload }); };
     ch.on('broadcast', { event: 'rtc' }, m => voice.onSignal(m.payload));
@@ -1279,8 +1430,8 @@ async function startPresence() {
     ch.subscribe(st => { sendEncore=st==='SUBSCRIBED'?payload=>ch.send({type:'broadcast',event:'encore',payload}):null;clearInterval(timer); if (st === 'SUBSCRIBED') timer = setInterval(() => {
       if (!auth.pid || !me) return;
       // Players stay visible while they are inside a game or on another tab: a slow heartbeat says where they are standing and what they are doing.
-      const inGame = !$('#gf').hidden, idle = document.hidden || inGame;
-      const payload = { id:sid, n:me.name, av:myAv, fit:myFit, em: EMOTES.includes(moves?.myPose())?moves.myPose():'', d:drunk ? 1 : 0, x:Math.round(P.x), z:Math.round(P.z), s:sitting ? 1 : 0, ...(playingStation?{g:playingStation}:inGame ? { g: $('#gf').dataset.game || 'game' } : document.hidden ? { h: 1 } : {}), ...(voice.on ? { v: 1 } : {}) }, next = JSON.stringify(payload);
+      const inGame = !$('#gf').hidden || !!x2?.laser.state.on, idle = document.hidden || inGame;
+      const payload = { id:sid, n:me.name, av:myAv, fit:myFit, em: EMOTES.includes(moves?.myPose())?moves.myPose():'', d:drunk ? 1 : 0, x:Math.round(P.x), z:Math.round(P.z), s:sitting ? 1 : 0, ...(x2?.laser.state.on?{g:'lasertag'}:playingStation?{g:playingStation}:inGame ? { g: $('#gf').dataset.game || 'game' } : document.hidden ? { h: 1 } : {}), ...(voice.on ? { v: 1 } : {}) }, next = JSON.stringify(payload);
       const gap = idle ? 4000 : peers.size > 24 ? 1400 : peers.size > 12 ? 1000 : 0;   // a busy room sends positions a little less often
       if (Date.now()-sentAt < gap || (next === previous && Date.now()-sentAt < 4000)) return;
       previous = next; sentAt = Date.now(); ch.send({ type:'broadcast', event:'pos', payload });
@@ -1353,6 +1504,7 @@ async function accountBonus() {
 }
 // Guests get a pop-up about making a free account: once they have had a moment to look around, and again a few days later.
 function accountNudge(force) {
+  if(x2?.laser.state.on)return false;
   if (me?.linked || accountSession) return true;
   if (!force && Date.now() - (+store.get('bba-acct-nudge') || 0) < 3 * 864e5) return true;
   const boss = $('#bossbar');
@@ -1449,32 +1601,31 @@ function openProfile() {
     } catch(err) { toast(err.message); }
   };
 }
-async function openMyArcade() {
+function openMyArcade() {
   siteActivity.event('library_view');
-  show('<span class="tag">BIG BANG ARCADE</span><h2>MY ARCADE</h2><p>Loading your games…</p>');
-  const version=panelVersion;let stats=[];
-  if(me?.linked)try{stats=(await playerCall('library')).games;}catch{toast('Personal stats are unavailable. You can still play.');}
-  if(version!==panelVersion)return;
-  show(`<span class="tag">BIG BANG ARCADE · ONE ACCOUNT, EVERY GAME</span><h2>MY ARCADE</h2>
-    <p>All your games, scores and supported cloud saves in one place.</p>
-    ${physicsLinks()}
-    <div class="arcade-library">${GAMES.map(g=>{
-      const row=stats.find(s=>s.game===g.id)||{}, service=GAME_SERVICES[g.id], local=saveFor(g.id)?.clean(store.get(saveFor(g.id)?.key));
-      return `<article class="library-game" data-library-game="${g.id}" style="--game-color:${g.color}"><img src="${g.art}" alt="${escapeHtml(g.title)}" loading="lazy"><div>
-        <h3>${escapeHtml(g.title)}</h3><p class="dim">${row.best_score==null?'NO ONLINE SCORE YET':'BEST SCORE '+Number(row.best_score).toLocaleString()}${row.launches?' · '+row.launches+' SHARED SESSIONS':''}</p>
-        <p class="dim">${row.save_revision?'CLOUD SAVE CONNECTED':local?'PROGRESS ON THIS DEVICE':service?.save?'CLOUD SAVE AVAILABLE':'SAVES MANAGED INSIDE THE GAME'}</p>
-        <button class="btn go" data-library-play="${g.id}">PLAY</button><button class="btn" data-library-board="${g.id}">SCORES</button>
-        ${service?.save?`<button class="btn" data-library-save="${g.id}">${me?.linked?'SAVE SLOT':'CONNECT TO SAVE'}</button>`:''}</div></article>`;
-    }).join('')}</div><p class="dim">Your Big Bang Arcade account is shared across the catalog. Games hosted on separate websites still need their own progress adapter before cloud saves can sync here.</p>
-    <button class="btn" id="library-account">MY ACCOUNT</button>${me?.linked?'<button class="btn" id="library-lobbies">INVITE LOBBIES</button>':''}`, '#ffc93a');
-  pbody.onclick=e=>{
-    const play=e.target.closest('[data-library-play]'),board=e.target.closest('[data-library-board]'),save=e.target.closest('[data-library-save]');
-    if(play)openGame(GAMES.find(g=>g.id===play.dataset.libraryPlay));
-    if(board)openBoard(board.dataset.libraryBoard);
-    if(save){if(me?.linked)openCloudSave(save.dataset.librarySave);else openProfile();}
-  };
-  cleanup=()=>{pbody.onclick=null;};$('#library-account').onclick=openProfile;
-  if($('#library-lobbies'))$('#library-lobbies').onclick=()=>openLobby();
+  show('<div id="shelf"></div>', '#ffc93a');
+  const owner=auth.pid, version=panelVersion;
+  const shelf=gameShelf($('#shelf'),{
+    catalog, picks:myPicks(), linked:!!me?.linked, escapeHtml, closePanel,
+    saveStatus(id){
+      const save=saveFor(id);
+      return {supported:!!save, local:!!save?.clean(store.get(save.key))};
+    },
+    play(id){
+      if(id==='lasertag')return goTo(id);
+      if(physicsTitles[id])return openMini(id);
+      if(TITLES[id])return openEncore(id);
+      openGame(cabinets.get(id));
+    },
+    board:openBoard, save:id=>me?.linked?openCloudSave(id):openProfile(),
+    account:openProfile, invites:()=>openLobby(), map:openMap, toast
+  });
+  cleanup=shelf.destroy;
+  if(me?.linked)playerCall('library').then(({games})=>{
+    if(version===panelVersion && owner===auth.pid)shelf.update(games);
+  }).catch(()=>{
+    if(version===panelVersion && owner===auth.pid)shelf.update(null);
+  });
 }
 function cloudSlot(game){
   let slot=cloudSlots.get(game);

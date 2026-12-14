@@ -156,7 +156,7 @@ function paint(c,base,m,paused,trail){
 }
 
 // Single mount per panel. No listeners, timers or game state survive a close.
-export function mountHockey(root,cues,done){
+export function mountHockey(root,cues,done,onStart){
   root.innerHTML=`<style>
     .ice{display:flex;align-items:center;justify-content:center;gap:20px;clear:both}
     .ice canvas{display:block;width:min(100%,45dvh,406px);aspect-ratio:11/16;touch-action:none;cursor:crosshair;outline:2px solid var(--gold);border-radius:9px}
@@ -191,7 +191,7 @@ export function mountHockey(root,cues,done){
   };
   function toggle(){
     if(m.phase==='over'){m=newMatch();trail.length=0;acc=0}
-    if(m.phase==='ready')serve(m);else paused=!paused;
+    if(m.phase==='ready'){serve(m);onStart?.()}else paused=!paused;
     last=0;sync();
   }
   run.onclick=toggle;

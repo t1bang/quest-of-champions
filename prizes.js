@@ -33,6 +33,14 @@ export const WEAR = [
     ['ice','Ice Frames','eyes',25,'#252869','#4be7ff'],
     ['plum','Plum Frames','eyes',25,'#580e56','#ff8ace'],
   ].map(([design,name,slot,cost,c,accent]) => ({id:'studio-'+design,design,name,slot,cost,c,accent,icon:'🎧'})),
+  // Free laser-team gear. Match colors also work in the lobby.
+  ...[
+    ['volt','Volt Jersey','shirt','#0945a9','#48f7ff'],
+    ['pulse','Pulse Jersey','shirt','#b40c54','#ff78bc'],
+    ['stripe','Orbit Joggers','pants','#24243d','#c6bbff'],
+    ['kicks','Afterglow Highs','shoes','#5831aa','#71ffed'],
+    ['visor','Prism Visor','eyes','#151434','#39ecff'],
+  ].map(([design,name,slot,c,accent])=>({id:'tag-'+design,design,name,slot,c,accent,cost:0,icon:'⚡'})),
   // hats
   { id: 'beanie', name: 'Black Beanie', slot: 'hat', cost: 25, icon: '🧢' },
   { id: 'cap', name: 'Red Snapback', slot: 'hat', cost: 30, icon: '🧢' },

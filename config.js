@@ -44,7 +44,7 @@ export const GAMES = [
     shots: ['assets/tiny-prompters-cover.jpg', 'assets/tiny-prompters-play.jpg'] },
   { hallSlot: 1, model: 'hoops', fit: 'h', id: 'bslam', title: 'Basketball Slam', color: '#ffd23e', song: 'Slam', file: 'assets/audio/slam.mp3', art: 'assets/slam-cover.jpg',
     genre: 'Sports', play: 'games/basketball-slam/', trailer: '', shots: ['assets/slam-cover.jpg'],
-    blurb: 'Shoot for 30 seconds. Tap or press Space in the green zone. Beat your best or pass the device for a two-player showdown.' },
+    blurb: 'Race the 30-second clock, pass the court to a friend or try Rack Rush. Five racks, 25 shots and double points on every gold ball.' },
   { id: 'midas', title: 'Midas Kong', genre: 'Platformer', color: '#ff4697', trim: '#ffb634', backRight: true, singleStick: true,
     blurb: 'Climb six Iowa stages, dodge Ike’s kegs and reach the mic. Play the tour or chase a high score in Endless. Move with arrows or WASD, jump with Space and drop the mic with X. Touch and gamepad supported.',
     play: 'games/midas-kong/', trailer: 'games/midas-kong/preview.mp4',

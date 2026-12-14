@@ -14,7 +14,7 @@ const games={
 const set=(el,value)=>{if(el.textContent!==value)el.textContent=value};
 const wrap=angle=>Math.atan2(Math.sin(angle),Math.cos(angle));
 const dataKey='bba-plush-v1';
-export function mount(root,kind,{store,cues,finish,classic,versus}){
+export function mount(root,kind,{store,cues,finish,classic,versus,onStart}){
   const game=games[kind], [w,h]=sizes[kind];
   const isClaw=kind==='claw', isPool=kind==='pool', isLane=kind==='bowling';
   const previous=store.get(dataKey), collection=new Set(Array.isArray(previous)?previous.filter(id=>!!plush[id]&&Number.isInteger(id)):[]);
@@ -81,6 +81,7 @@ export function mount(root,kind,{store,cues,finish,classic,versus}){
     cues.unlock();
     if(m.phase==='over'){m=game.make();shelf();reported=false}
     else if(!launch(m))return;
+    else {onStart?.();onStart=null}
     dirty=true;update();
   }
   action.onclick=fire;pause.onclick=toggle;
