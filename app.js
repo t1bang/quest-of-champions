@@ -1,5 +1,5 @@
 import { createLobbySounds } from './lobby-sounds.js?v=arcade-physics-1';
-import { GAMES, SONGS, MUSIC_PAGES, DONATE, SOCIALS, CLAIM_HELP, BGM, SOON, MACHINES, VAULT, SOCIAL_AUTH, JUKEBOX_PLAYLIST, WALL_VIDEO, WALL_SONG } from './config.js?v=support-1';
+import { GAMES, SONGS, MUSIC_PAGES, DONATE, SOCIALS, CLAIM_HELP, BGM, SOON, MACHINES, VAULT, SOCIAL_AUTH, JUKEBOX_PLAYLIST, WALL_VIDEO, WALL_SONG } from './config.js?v=strays-1';
 import { PRIZES, REWARDS, REAL_PRIZES_LIVE, BAR, TOKEN_PACK, WEAR, SLOTS, JEWELRY, DEFAULT_FIT, MOVES, UPGRADES } from './prizes.js?v=crew-2';
 import { TITLES,reactions,beatCopy,challenge } from './encore.js?v=encore-1';
 import { createMoves, SPRITE } from './moves.js?v=crew-2';
@@ -10,12 +10,12 @@ import { createVoice } from './voice.js';
 import { createVersus } from './versus.js';
 import { EMOTES,drawAvatar as artAvatar, paintIcons, iconTag } from './avatar.js?v=crew-2';
 import { COVERS, playTrailer } from './art.js';
-import { buildRoom, DIMS } from './room.js?v=crew-2';
+import { buildRoom, DIMS } from './room.js?v=strays-1';
 import { createX2 } from './x2.js?v=crew-2';
 import { supabase, authHeaders, playerCall, enabledProviders, escapeHtml, createActivityTracker } from './player-services.js';
-import { GAME_SERVICES, saveFor, createSiteTracker } from './game-services.js?v=picks-1';
+import { GAME_SERVICES, saveFor, createSiteTracker } from './game-services.js?v=strays-1';
 
-import { matches, selections, searchBox, bindSearch } from './discovery.js?v=picks-1';
+import { matches, selections, searchBox, bindSearch } from './discovery.js?v=strays-1';
 import { gameShelf } from './game-shelf.js?v=picks-1';
 
 const $ = s => document.querySelector(s);
@@ -710,6 +710,10 @@ function launchGame(g) {
   frame.onload = async () => {
     if (launch !== current || current.pending || current.active) return;
     // Cross-origin frames expose load only. Check known local game elements as well.
+    if (g.id === 'strays') {
+      try { await frame.contentWindow.straysReady; } catch { return fail(); }
+      if (launch !== current || current.pending || current.active) return;
+    }
     if (g.id === 'midas') {
       try { await frame.contentWindow.midasReady; } catch { return fail(); }
       if (launch !== current || current.pending || current.active) return;
@@ -718,7 +722,7 @@ function launchGame(g) {
       try { await frame.contentWindow.golfReady; } catch { return fail(); }
       if (launch !== current || current.pending || current.active) return;
     }
-    const selector = { golf: 'canvas#links[data-ready="yes"]', midas: 'canvas#screen[data-ready="yes"]', quest: 'canvas#c', tiny: 'canvas#c', blankman: '#controls-panel', bslam: 'canvas#court[data-ready="yes"]' }[g.id];
+    const selector = { strays: 'canvas#stage[data-ready="yes"]', golf: 'canvas#links[data-ready="yes"]', midas: 'canvas#screen[data-ready="yes"]', quest: 'canvas#c', tiny: 'canvas#c', blankman: '#controls-panel', bslam: 'canvas#court[data-ready="yes"]' }[g.id];
     if (selector && !frame.contentDocument?.querySelector(selector)) return fail();
     if (current.owner !== auth.pid) return exitGame();
     current.pending = true;
@@ -753,6 +757,7 @@ addEventListener('message', e => {
   if (!launch?.active || gf.hidden || !d || e.source !== frame.contentWindow || e.origin !== new URL(frame.src, location.href).origin || (d.game && d.game !== gf.dataset.game)) return;
   if (d.bba === 'hello') { passport(); return; }     // a game asking who is playing
   if (d.bba === 'score' && (!Number.isFinite(d.score) || d.score < 0 || d.score > 1e9)) return;
+  if (d.bba === 'score' && gf.dataset.game === 'strays' && (d.game !== 'strays' || d.v !== 1 || !Number.isInteger(d.score) || d.score < 100 || d.score > 2000)) return;
   if (d.bba === 'score' && gf.dataset.game === 'golf' && (d.game !== 'golf' || d.v !== 1 || !Number.isInteger(d.score) || d.score < 500 || d.score > 1600)) return;
   if (d.bba === 'score') { earn('score', gf.dataset.game, d.score); activity.event({ kind:'score_reported', score:d.score }); }
   if (d.bba === 'activity' && d.v === 1 && d.game === gf.dataset.game) activity.event(d.event);

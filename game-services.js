@@ -18,6 +18,7 @@ export const GAME_SERVICES = {
   gamerboy:{build:'external',progress:false},
   cruizin:{build:'external',progress:false},
   golf:{build:'golf-1',progress:false},
+  strays:{build:'strays-1',progress:false},
   midas:{build:'midas-1',progress:false},
   bslam:{build:'slam-2',progress:false},
   tiny:{build:'local',progress:false},
