@@ -304,3 +304,16 @@ body:has(#gate:not([hidden]), #panel:not([hidden]), #gf:not([hidden])) #parties 
     max-height: calc(100dvh - 93px);
   }
 }
+
+@media (max-width: 560px) and (orientation: portrait) {
+  #pt .pt-board [data-advice],
+  #pt .pt-board [data-fire] {
+    grid-column: auto;
+  }
+  #pt .pt-board [data-fire] {
+    grid-column: 1/-1;
+  }
+  #pt .pt-board:has(canvas[aria-label='Bowling lane']) [data-fire] {
+    grid-column: auto;
+  }
+}

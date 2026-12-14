@@ -210,3 +210,21 @@ test('guest bridge refuses other origins, invalid roles and unverified identitie
   assert.deepEqual(await guest(req, res), { verified: true });
   assert.equal(status, 200);
 });
+
+test('coach simulates options without changing the table or firing a shot', async () => {
+  const { advise } = await import('../party/coach.js');
+  for (const mode of ['lanes', 'eight', 'nine']) {
+    const { play } = room(2, mode),
+      g = play();
+    const before = structuredClone(g);
+    const help = await advise(board(g));
+    assert.ok(help?.reason.includes('Power'), mode);
+    assert.deepEqual(before, g);
+    assert.equal(await advise(board(g), () => true), null);
+    const m = structuredClone(board(g));
+    shoot(m, help.plan);
+    while (m.phase === 'moving') step(m);
+    if (mode === 'lanes') assert.equal(m.frames[0][0], help.rank);
+    else assert.equal(m.inHand, false);
+  }
+});

@@ -15,7 +15,7 @@ export function mountTable(root, game, index, send, emit, cues, settled) {
     <fieldset>${control('aim', 'Aim', pool ? -Math.PI : -1, pool ? Math.PI : 1, 0.001)}
     ${control('power', 'Power', 0, 1)}
     ${pool ? control('english', 'Spin', -1, 1) : control('hook', 'Hook', -1, 1) + control('offset', 'Start', -105, 105, 1)}
-    <button data-lock>Lock white</button><button class="pt-go" data-fire>${pool ? 'Shoot' : 'Bowl'}</button></fieldset>
+    <button data-advice>Coach tip</button><button data-lock>Lock white</button><button class="pt-go" data-fire>${pool ? 'Shoot' : 'Bowl'}</button></fieldset>
     <p data-note></p></aside></div>`;
   const canvas = $('canvas'),
     inputs = [...root.querySelectorAll('[data-k]')];
@@ -48,6 +48,7 @@ export function mountTable(root, game, index, send, emit, cues, settled) {
     $('fieldset').hidden = animation ? game.last.index !== index : !mine;
     $('fieldset').style.visibility = animation ? 'hidden' : '';
     $('fieldset').disabled = busy;
+    $('[data-advice]').hidden = !locked;
     $('[data-fire]').hidden = !locked;
     $('[data-lock]').hidden = locked;
     $('[data-note]').textContent = animation
@@ -86,6 +87,25 @@ export function mountTable(root, game, index, send, emit, cues, settled) {
       m[input.dataset.k] = +input.value;
       hud();
     };
+  $('[data-advice]').onclick = async () => {
+    if (busy || animation || !locked || game.turn !== index) return;
+    const seq = game.seq;
+    const cancel = () => stopped || game.seq !== seq;
+    const button = $('[data-advice]');
+    button.disabled = true;
+    $('[data-coach]').textContent = 'Trying practice shots…';
+    try {
+      const { advise } = await import('./coach.js');
+      if (cancel()) return;
+      const result = await advise(structuredClone(m), cancel);
+      if (!cancel())
+        $('[data-coach]').textContent = result?.reason || 'No clean direct line. Try a bank off the rail.';
+    } catch {
+      if (!cancel()) hud();
+    } finally {
+      button.disabled = false;
+    }
+  };
   $('[data-lock]').onclick = () => {
     locked = true;
     m.inHand = false;
