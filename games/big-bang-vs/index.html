@@ -1872,6 +1872,14 @@ body.tonelab #photos>:not(#gate){display:none!important}
 @media(orientation:landscape) and (max-height:520px){#place{min-height:27px;top:var(--safeT);font-size:9px;padding:.45em .85em}}
 @media(orientation:landscape) and (max-width:630px){#place strong,#place i,#place kbd{display:none}}
 </style>
+<style id="bbvs-roster-uniform">
+/* Character select: use the same tile treatment for the entire roster. */
+#bb-select .bb-roster button[data-fresh][data-player=""] { border-color:#d9eaff54 !important; }
+#bb-select .bb-roster button[data-fresh][data-player=""]::after { content:none !important; }
+@media (hover:hover) {
+  #bb-select .bb-roster button[data-fresh][data-player=""]:hover { border-color:white !important; }
+}
+</style>
 </head>
 <body>
 <svg class=defs aria-hidden=true xmlns="http://www.w3.org/2000/svg">
