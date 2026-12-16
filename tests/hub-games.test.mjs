@@ -1,8 +1,10 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createGameStats} from '../arcade-stats.js';
+import {createGameStats,createCabinetVisit} from '../arcade-stats.js';
 import {readFileSync} from 'node:fs';
 import {GAMES} from '../config.js';
+import {BBVS} from '../bbvs.js';
+import {CACHEOUT} from '../cacheout.js';
 import {CEDAR} from '../cedar-cabinet.js';
 import {TITLES} from '../encore.js';
 
@@ -13,13 +15,13 @@ function capture(){
   return {stats,frame,log};
 }
 test('native and new arcade cabinets are in the gated report',()=>{
-  const sql=readFileSync(new URL('../supabase/migrations/20261214060000_arcade_game_breakdown.sql',import.meta.url),'utf8');
+  const sql=readFileSync(new URL('../supabase/migrations/20261215230000_arcade_game_insights.sql',import.meta.url),'utf8');
   const hub=readFileSync(new URL('../hub-time.js',import.meta.url),'utf8');
-  for(const id of [...GAMES.map(g=>g.id),CEDAR.id,...Object.keys(TITLES),'darts','bowling','pool','hockey','roller','claw','lasertag','bot','pilot','peg','shootem','nameless']){
+  for(const id of [...GAMES.map(g=>g.id),CEDAR.id,BBVS.id,CACHEOUT.id,...Object.keys(TITLES),'darts','bowling','pool','hockey','roller','claw','lasertag','bot','pilot','peg','shootem','nameless']){
     assert.ok(sql.includes("'"+id+"'"),id);
     assert.match(hub,new RegExp("[' ]"+id+"[':]"),id);
   }
-  assert.ok(sql.includes('bba_private.hub_keys')&&sql.includes('count(distinct vid)'));
+  assert.ok(sql.includes('bba_private.hub_keys')&&sql.includes('group by title,action,vid'));
 });
 test('replays count, duplicate finishes do not, duels are not zero-point solo games',()=>{
   const {stats,log}=capture();
@@ -102,4 +104,17 @@ test('Big Bang Vs. counts one finish per live CPU match and ignores practice and
     ['bbvs','play',undefined],['bbvs','mode:solo',undefined],['bbvs','round_end',0],['bbvs','wins',0],
     ['bbvs','play',undefined],['bbvs','mode:solo',undefined]
   ]);
+});
+
+test('foreground cabinet duration pauses while hidden and reports at most once',()=>{
+  let time=0;const log=[];const visit=createCabinetVisit(n=>log.push(n),()=>time);
+  visit.visible(true);time=4200;visit.visible(false);time=104200;visit.visible(true);
+  time=109600;visit.visible(true);time=110000;visit.close();time=200000;visit.close();
+  assert.deepEqual(log,[10]);
+});
+test('foreground visit cap and immediate close are well defined',()=>{
+  let time=0;const log=[];const visit=createCabinetVisit(n=>log.push(n),()=>time);
+  visit.visible(false);time=5000;visit.close();
+  const long=createCabinetVisit(n=>log.push(n),()=>time);long.visible(true);time=50000000;long.close();
+  assert.deepEqual(log,[0,28800]);
 });

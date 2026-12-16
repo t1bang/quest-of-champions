@@ -85,3 +85,23 @@ export function createGameStats(emit) {
     }
   };
 }
+
+// Foreground cabinet dwell, including menus. Not a claim of active gameplay.
+// Count one explicit close per visit and pause while a tab is hidden.
+export function createCabinetVisit(report, now=()=>performance.now()) {
+  let started=null, elapsed=0, ended=false;
+  return {
+    visible(on) {
+      if(ended)return;
+      const at=now();
+      if(started!==null)elapsed+=Math.max(0,at-started);
+      started=on?at:null;
+    },
+    close() {
+      if(ended)return;
+      this.visible(false);
+      ended=true;
+      report(Math.min(28800,Math.round(elapsed/1000)));
+    }
+  };
+}
