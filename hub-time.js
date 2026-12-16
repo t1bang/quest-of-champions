@@ -149,6 +149,7 @@
     const gamesView=document.getElementById('v-games'), overview=document.getElementById('tiles');
     if (!gamesView || !overview || !host) return;
     const added=[
+      ['bbvs','Big Bang Vs.','--orange'],['cacheout','Cache Out','--cyan'],
       ['cedar','Cedar Crush','--pink'],['strays','Streetlight Strays','--cyan'],['midas','Midas Kong','--gold'],
       ['bslam','Basketball Slam','--orange'],['golf','Big Bang Golf','--green'],['pool','Pool','--green'],
       ['hockey','Air Hockey','--cyan'],['bowling','Bowling','--red'],['roller','Big Bang Roll','--orange'],
@@ -171,7 +172,9 @@
     }
     Object.assign(host.kinds,{round_end:'finished a round',result:'reported a score',level_start:'started a stage',
       level_complete:'cleared a stage',strike_frames:'reported bowling strikes',swing_camera:'used swing mode',
-      hole:'finished a hole',attempt:'took a shot',basket:'made a basket',rally:'reported longest rally'});
+      hole:'finished a hole',attempt:'took a shot',basket:'made a basket',rally:'reported longest rally',
+      launch_attempt:'attempted to launch',launch_ready:'loaded cabinet',launch_failed:'cabinet load failed',
+      launch_success:'entered cabinet',launch_cancelled:'cancelled launch',launch_blocked:'launch blocked',cabinet_seconds:'closed cabinet visit'});
     const catalog=[...added,...host.list.filter(([id])=>id!=='arcade'&&!extra.has(id))];
     const panel=document.createElement('div'), summary=document.createElement('div');
     panel.className=summary.className='p';
@@ -181,6 +184,9 @@
     gamesView.prepend(panel);
     overview.after(summary);
     const n=v=>v==null?'—':Number(v).toLocaleString('en-US',{maximumFractionDigits:1});
+    const ratio=(a,b)=>b>0&&a!=null?100*a/b:null;
+    const pct=v=>v==null?'—':n(v)+'%';
+    const seconds=v=>v==null?'—':n(v/1000)+'s';
     // A start and a result can have different units. Never use lobby opens as plays.
     function row([id,title,color],events) {
       const e=Object.fromEntries(events.filter(x=>x.game===id).map(x=>[x.kind,x]));
@@ -188,18 +194,20 @@
       const stage=id==='midas'||id==='strays', hoop=id==='shootem', cedar=id==='cedar';
       const result=e.result||e.score||e.round_end;
       const starts=cedar?null:hoop?count('attempt'):count('play');
-      const people=cedar?e.result?.people:hoop?e.attempt?.people:e.play?.people;
+      const audience=cedar?e.result:hoop?e.attempt:e.play;
+      const people=audience?.people;
       const ends=cedar?count('result'):hoop?count('basket'):stage?count('level_complete'):
         id==='beats'||!extra.has(id)?null:count('round_end');
       const details=[];
       const unit=stage?'Stages started / cleared':hoop?'Shots / makes':cedar?'Scores reported':
-        id==='beats'?'Free play':!extra.has(id)?'Sessions started':id==='golf'?'Rounds started / finished':'Plays / finishes';
+        id==='beats'?'Free play':!extra.has(id)?'Sessions started':id==='golf'?'Rounds started / finished':id==='bbvs'?'CPU matches':id==='cacheout'?'Raids / raid results':'Plays / finishes';
       if(stage&&e.level_start)details.push('Stage '+e.level_start.best+' reached');
       if(hoop&&starts)details.push(n(100*ends/starts)+'% made');
       if(id==='bslam'&&e.shots?.sum_val&&e.made)details.push(n(100*e.made?.sum_val/e.shots.sum_val)+'% made');
       if(id==='claw'&&e.round_end)details.push(n(e.round_end.sum_val)+' prizes');
       if(id==='golf'&&e.hole)details.push(n(count('hole'))+' solo holes · '+n(e.hole.avg_val)+' strokes/hole');
       if(id==='hockey'&&e.round_end)details.push(n(e.round_end.sum_val)+' goals');
+      if(['bbvs','cacheout'].includes(id)&&e.wins?.numeric_count)details.push(pct(ratio(e.wins.sum_val,e.wins.numeric_count))+(id==='bbvs'?' win rate':' extraction rate')+' ('+n(e.wins.numeric_count)+' results)');
       for(const [key,label] of Object.entries({preview:'previews',victory:'victories',game_over:'game overs',
         match_start:'matches',fatality:'finishers',swing_camera:'camera rounds',level:'levels',result:'scores'}))
         if(count(key))details.push(n(count(key))+' '+label);
@@ -211,18 +219,29 @@
         if(e[key])details.push(label+' '+n(e[key].best));
       for(const [key,r] of Object.entries(e))if(key.startsWith('mode:'))details.push(key.slice(5)+' '+n(r.total));
       return {id,title,color,opens:count('opened'),people:people||0,starts,ends,unit,
+        previews:count('preview'),conversion:ratio(e.preview?.converted_visits,e.preview?.preview_visits),
+        repeat:!hoop&&!stage&&!cedar&&extra.has(id)?ratio(audience?.repeat_people,people):null,
+        returning:ratio(audience?.returning_people,people),mobile:ratio(audience?.mobile_people,audience?.device_people),
+        attempts:e.launch_attempt?.total,success:e.launch_success?.total??(e.launch_attempt?0:null),
+        failures:e.launch_failed?.total??(e.launch_attempt?0:null),cancelled:e.launch_cancelled?.total??(e.launch_attempt?0:null),
+        blocked:e.launch_blocked?.total??(e.launch_attempt?0:null),
+        loadMs:e.launch_ready?.avg_val??(extra.has(id)?e.ready?.avg_val:null),
+        cabinetVisits:e.cabinet_seconds?.total,avgDwell:e.cabinet_seconds?.avg_val,
+        errorCount:e.error?.total,heartbeats:e.beat?.total,fps:e.beat?.avg_val,
         average:stage||id==='golf'?e.result?.avg_val:result?.avg_val,
         best:stage||id==='golf'?e.result?.best:result?.best,details:details.join(' · ')};
     }
-    const fields=['Game','Lobby opens','Players','Starts','Results','Average score','Best score','Counted actions','Highlights'];
+    const fields=['Game','Lobby opens','Players','Starts','Results','Average score','Best score','Counted actions','Highlights','Previews','Preview visit conversion %','Repeat play %','Multi-day browsers %','Mobile browsers %','Launch attempts','Entered','Load failures','Cancelled','Blocked','Avg load ms','Measured closes','Avg foreground cabinet seconds','Errors reported','Heartbeat FPS'];
     function draw(events,selected) {
       const rows=catalog.map(c=>row(c,events)).filter(r=>!selected||selected===r.id)
         .sort((a,b)=>b.opens-a.opens || b.people-a.people);
       panel.hidden=summary.hidden=!rows.length;
       if(!rows.length)return;
       const button=r=>`<button class="mini" data-game="${r.id}" style="color:var(${r.color})">${esc(r.title)}</button>`;
-      const top=rows.filter(r=>extra.has(r.id)&&r.opens).slice(0,4);
-      summary.innerHTML=`<h2>ARCADE OPENS <small>Top new games from the lobby</small><button class="mini x" data-tab="games">ALL GAME STATS →</button></h2>
+      const top=rows.filter(r=>r.opens).slice(0,4);
+      const launchRows=rows.filter(r=>r.attempts!=null||r.loadMs!=null||r.cabinetVisits!=null);
+      const total=k=>rows.reduce((a,r)=>a+(r[k]||0),0);
+      summary.innerHTML=`<h2>ARCADE OPENS <small>Most opened games from the lobby</small><button class="mini x" data-tab="games">ALL GAME STATS →</button></h2>
         <div style="display:flex;gap:16px;flex-wrap:wrap">${top.map(r=>`<span>${button(r)} <b>${n(r.opens)}</b></span>`).join('')||'See game stats for starts and results.'}</div>`;
       panel.innerHTML=`<h2>ARCADE RESULTS <small>${rows.length} ${rows.length===1?'game':'games'}</small><button class="mini x" id="arcade-export">CSV ↓</button></h2>
         <p class="muted">Opens include earlier lobby history. Players count distinct browsers with a start or, for Cedar Crush, a reported score. A dash means unavailable. Scores are game points. Averages exclude classic rounds, laser relays and Pool duels.</p>
@@ -231,9 +250,20 @@
         </tr></thead><tbody>${rows.map(r=>`<tr><td>${button(r)}<div class="muted" style="font-size:12px;margin-top:4px">${r.unit}</div></td>
         ${[r.opens,r.people,r.starts,r.ends,r.average,r.best].map(v=>`<td class="r">${n(v)}</td>`).join('')}
         <td style="white-space:normal;max-width:320px">${esc(r.details)||'—'}</td></tr>`).join('')}</tbody></table></div>
-        <p class="muted">Stage games count stage starts and clears. Studio starts include free play. Original cabinets also count direct visits. Detailed results begin with this update.</p>`;
+        <p class="muted">Stage games count stage starts and clears. Studio starts include free play. Original cabinets also count direct visits.</p>
+        <h2 style="margin-top:24px">ENGAGEMENT <small>Anonymous browsers · selected range and device</small></h2>
+        <div style="overflow:auto;max-height:46vh"><table style="min-width:720px"><thead><tr>
+        ${['GAME','PREVIEWS','VISIT → OPEN','REPEAT PLAY','MULTI-DAY','MOBILE'].map((v,i)=>`<th class="${i?'r':''}">${v}</th>`).join('')}
+        </tr></thead><tbody>${rows.map(r=>`<tr><td>${button(r)}</td>${[n(r.previews),pct(r.conversion),pct(r.repeat),pct(r.returning),pct(r.mobile)].map(v=>`<td class="r">${v}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+        <p class="muted">Visit → open is the share of preview visits that later opened that cabinet in the same visit. Repeat play is the share of starting browsers with 2+ play events where rounds are tracked. Multi-day means activity on 2+ calendar days within the selected window, not cohort retention. Mobile means phone or tablet among known devices.</p>
+        <h2 style="margin-top:24px">CABINET HEALTH <small>Launcher attempts and foreground visit duration</small></h2>
+        <div class="tiles">${tile('LAUNCH ATTEMPTS',n(total('attempts')),'since instrumentation','--gold')}${tile('ENTERED',n(total('success')),'playable cabinet entered','--green')}${tile('LOAD FAILURES',n(total('failures')),'explicit failures / timeouts','--red')}${tile('CANCELLED / BLOCKED',n(total('cancelled')+total('blocked')),'cancel or access / token step','--orange')}</div>
+        <div style="overflow:auto;max-height:46vh"><table style="min-width:850px"><thead><tr>
+        ${['GAME','ATTEMPTS','ENTERED','FAILED','CANCELLED','BLOCKED','AVG LOAD','AVG VISIT','CLOSES'].map((v,i)=>`<th class="${i?'r':''}">${v}</th>`).join('')}
+        </tr></thead><tbody>${launchRows.map(r=>`<tr><td>${button(r)}</td>${[n(r.attempts),n(r.success),n(r.failures),n(r.cancelled),n(r.blocked),seconds(r.loadMs),r.avgDwell==null?'—':hm(r.avgDwell),n(r.cabinetVisits)].map(v=>`<td class="r">${v}</td>`).join('')}</tr>`).join('')||'<tr><td colspan="9">New launcher metrics will appear once games are opened.</td></tr>'}</tbody></table></div>
+        <p class="muted">Launch outcomes are reported events, and attempts may remain unresolved if a tab closes or a connection drops. Average load uses verified readiness when available, otherwise the earlier cabinet-ready signal. Visits include game menus while the page is visible and only measured closes; they are not active-play minutes. Native mini-games are not measured by this launcher.</p>`;
       panel.querySelector('#arcade-export').onclick=()=>{
-        const values=[fields,...rows.map(r=>[r.title,r.opens,r.people,r.starts,r.ends,r.average,r.best,r.unit,r.details])];
+        const values=[fields,...rows.map(r=>[r.title,r.opens,r.people,r.starts,r.ends,r.average,r.best,r.unit,r.details,r.previews,r.conversion,r.repeat,r.returning,r.mobile,r.attempts,r.success,r.failures,r.cancelled,r.blocked,r.loadMs,r.cabinetVisits,r.avgDwell,r.errorCount,r.fps])];
         const csv=values.map(cells=>cells.map(v=>'"'+String(v??'').replaceAll('"','""')+'"').join(',')).join('\r\n');
         const a=document.createElement('a');
         a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
@@ -276,8 +306,9 @@
         const rows=await call('hub_arcade_games',{p_days:range,p_device:dev});
         if(seq!==request||app.hidden||hubKey()!==key||days()!==range||host.filters().dev!==dev)return;
         if(!Array.isArray(rows))throw Error('unexpected game data');
-        focus=host.filters().selected;
-        if(!cached||JSON.stringify(cached)!==JSON.stringify(rows))draw(rows,focus);
+        const selection=host.filters().selected;
+        if(!cached||focus!==selection||JSON.stringify(cached)!==JSON.stringify(rows))draw(rows,selection);
+        focus=selection;
         cached=rows;
       } catch {
         if(seq!==request||app.hidden||hubKey()!==key)return;

@@ -25,7 +25,7 @@ import { CACHEOUT } from './cacheout.js?v=launch-2';
 const GAMES = [...baseGames, CEDAR, BBVS, CACHEOUT];
 const $ = s => document.querySelector(s);
 // anonymous activity counts for the admin hub (hub.js loads after this file, so early calls wait for it)
-import { createGameStats } from './arcade-stats.js?v=blackout-1';
+import { createGameStats, createCabinetVisit } from './arcade-stats.js?v=hub-insights-1';
 const stats = createGameStats(function publish(id,kind,value,tries=0){
   if (window.bbHubAs) window.bbHubAs(id,kind,value);
   else if (tries<5) setTimeout(()=>publish(id,kind,value,tries+1),500);
@@ -711,6 +711,12 @@ function openGame(g) {
 let playTimer, passport = () => {};
 const gameShell = $('#gf'), loading = $('#launchScreen');
 let launch = null, deferPromptUntil = 0;
+document.addEventListener('visibilitychange',()=>launch?.visit?.visible(!document.hidden));
+addEventListener('pagehide',e=>{
+  if(e.persisted)launch?.visit?.visible(false);
+  else launch?.visit?.close();
+});
+addEventListener('pageshow',()=>launch?.visit?.visible(!document.hidden));
 function setExpanded(on) {
   gameShell.classList.toggle('expanded', on);
   $('#restoreBar').hidden = !on;
@@ -737,6 +743,8 @@ function exitGame() {
   clearTimeout(current.timeout);
   current.confirmCedar?.(false);
   clearInterval(playTimer);
+  if (!current.active) stats.report(current.id,current.outcome || 'launch_cancelled');
+  current.visit?.close();
   if (current.active) {
     siteActivity.event('game_exit', gameShell.dataset.game);
     stats.exit(gameShell.dataset.game);
@@ -762,7 +770,8 @@ function launchGame(g) {
   const gf = gameShell, old = gf.querySelector('iframe');
   // A fresh browsing context isolates delayed loads and messages from previous games.
   const frame = old.cloneNode(false);
-  const current = launch = { startedAt:performance.now(), frame, owner: auth.pid, active: false, pending: false };
+  const current = launch = { id:g.id, startedAt:performance.now(), frame, owner: auth.pid, active: false, pending: false };
+  stats.report(g.id,'launch_attempt');
   gf.dataset.game = g.id;
   gf.querySelector('b').textContent = g.title.toUpperCase();
   gf.querySelector('a').href = g.play;
@@ -776,6 +785,7 @@ function launchGame(g) {
   else frame.allow = 'autoplay; fullscreen; gamepad';
   const fail = () => {
     if (launch !== current || current.pending || current.active) return;
+    current.outcome='launch_failed';
     exitGame();
     if (g.id === 'cacheout') {
       openGame(g);
@@ -829,15 +839,19 @@ function launchGame(g) {
     }
     const selector = { strays: 'canvas#stage[data-ready="yes"]', golf: 'canvas#links[data-ready="yes"]', midas: 'canvas#screen[data-ready="yes"]', quest: 'canvas#c', tiny: 'canvas#c', blankman: '#controls-panel', bslam: 'canvas#court[data-ready="yes"]' }[g.id];
     if (selector && !frame.contentDocument?.querySelector(selector)) return fail();
-    if (current.owner !== auth.pid) return exitGame();
+    if (current.owner !== auth.pid) { current.outcome='launch_blocked'; return exitGame(); }
+    stats.report(g.id,'launch_ready',Math.round(performance.now()-current.startedAt));
     current.pending = true;
     clearTimeout(current.timeout);
     loading.querySelector('span').textContent = 'STARTING GAME…';
     $('#cancelGame').disabled = true;
     const paid = await payToPlay(g);
     if (launch !== current) return;
-    if (!paid || current.owner !== auth.pid) return exitGame();
+    if (!paid || current.owner !== auth.pid) { current.outcome='launch_blocked'; return exitGame(); }
     current.active = true;
+    stats.report(g.id,'launch_success');
+    current.visit=createCabinetVisit(seconds=>stats.report(g.id,'cabinet_seconds',seconds));
+    current.visit.visible(!document.hidden);
     myPicks().played(g.id);
     current.pending = false;
     loading.hidden = true;
