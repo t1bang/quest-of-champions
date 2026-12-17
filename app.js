@@ -661,7 +661,7 @@ function openGame(g) {
     clearTimeout(timer);
     if (stop) stop();
   };
-  $('#gtrail').onclick = () => { clearTimeout(timer); if (stop) stop(); stop = null; stage.innerHTML = cover(g); timer = setTimeout(trailer, 1200); };
+  $('#gtrail').onclick = () => { stats.report(g.id,'trailer_click'); clearTimeout(timer); if (stop) stop(); stop = null; stage.innerHTML = cover(g); timer = setTimeout(trailer, 1200); };
   if (g.cabinetPhoto) $('#gcabinet').onclick = () => {
     clearTimeout(timer); if (stop) stop(); stop = null;
     stage.innerHTML = `<img src="${g.cabinetPhoto}" alt="${g.title} arcade cabinet">`;
@@ -690,9 +690,10 @@ function openGame(g) {
     };
   }
   play.onclick = () => {
+    stats.report(g.id,'play_click');
     if (!g.play) return toast('PLAYABLE BUILD COMING SOON');
-    if (!auth.pid) { openProfile(); toast('PICK A PLAYER NAME: GAMES COST 1 TOKEN'); return; }
-    if (!me?.local && me?.tokens === 0) return toast(g.id === 'cacheout' ? 'ONE TOKEN NEEDED · CHECK YOUR BALANCE OR DAILY BONUS' : 'YOU NEED 1 TOKEN TO PLAY');
+    if (!auth.pid) { stats.report(g.id,'profile_prompt'); openProfile(); toast('PICK A PLAYER NAME: GAMES COST 1 TOKEN'); return; }
+    if (!me?.local && me?.tokens === 0) { stats.report(g.id,'token_stop'); return toast(g.id === 'cacheout' ? 'ONE TOKEN NEEDED · CHECK YOUR BALANCE OR DAILY BONUS' : 'YOU NEED 1 TOKEN TO PLAY'); }
     launchGame(g);
   };
   board(g.id).then(r => { const o = $('#grank'); if (o) { o.innerHTML = rows(r.rows, ''); paintMinis(o); } }).catch(() => { const o = $('#grank'); if (o) o.innerHTML = '<li class="dim">Leaderboard is offline.</li>'; });
@@ -714,6 +715,7 @@ let launch = null, deferPromptUntil = 0;
 document.addEventListener('visibilitychange',()=>launch?.visit?.visible(!document.hidden));
 addEventListener('pagehide',e=>{
   if(e.persisted)launch?.visit?.visible(false);
+  else if(launch && !launch.active) stats.report(launch.id,'left_loading');
   else launch?.visit?.close();
 });
 addEventListener('pageshow',()=>launch?.visit?.visible(!document.hidden));
@@ -796,7 +798,11 @@ function launchGame(g) {
     }
     toast('GAME DID NOT LOAD · NO TOKEN SPENT');
   };
-  current.timeout = setTimeout(fail, (g.id === 'bbvs' || g.id === 'cacheout') ? 90000 : 30000);
+  current.timeout = setTimeout(() => {
+    if (launch!==current || current.pending || current.active) return;
+    stats.report(g.id,'load_timeout');
+    fail();
+  }, (g.id === 'bbvs' || g.id === 'cacheout') ? 90000 : 30000);
   frame.onerror = fail;
   const readyToPlay = async () => {
     if (launch !== current || current.pending || current.active) return;
@@ -1272,7 +1278,11 @@ function openMap() {
     }).join('');
     pbody.querySelector('.found').textContent=count ? count+' '+(count===1?'stop':'stops')+' · Choose a spot to walk there.' : 'No stops found. Try a game or room name.';
   }, closePanel);
-  pbody.onclick = e => { const b = e.target.closest('[data-go]'); if (b) goTo(b.dataset.go, 'direct'); };
+  pbody.onclick = e => { const b = e.target.closest('[data-go]'); if (b) {
+    const id=b.dataset.go;
+    if(catalog.some(item=>item.id===id)) stats.report(id,'map_pick');
+    goTo(id, 'direct');
+  } };
   cleanup = () => { release();pbody.onclick = null; };
 }
 // ---------------- the lounge: couches, bar, table games ----------------
@@ -1773,6 +1783,7 @@ function openMyArcade() {
       return {supported:!!save, local:!!save?.clean(store.get(save.key))};
     },
     play(id){
+      if(catalog.some(item=>item.id===id)) stats.report(id,'shelf_pick');
       if(id==='lasertag')return goTo(id);
       if(physicsTitles[id])return openMini(id);
       if(TITLES[id])return openEncore(id);

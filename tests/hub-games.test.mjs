@@ -15,7 +15,7 @@ function capture(){
   return {stats,frame,log};
 }
 test('native and new arcade cabinets are in the gated report',()=>{
-  const sql=readFileSync(new URL('../supabase/migrations/20261215230000_arcade_game_insights.sql',import.meta.url),'utf8');
+  const sql=readFileSync(new URL('../supabase/migrations/20261216224500_arcade_player_journey.sql',import.meta.url),'utf8');
   const hub=readFileSync(new URL('../hub-time.js',import.meta.url),'utf8');
   for(const id of [...GAMES.map(g=>g.id),CEDAR.id,BBVS.id,CACHEOUT.id,...Object.keys(TITLES),'darts','bowling','pool','hockey','roller','claw','lasertag','bot','pilot','peg','shootem','nameless']){
     assert.ok(sql.includes("'"+id+"'"),id);
@@ -117,4 +117,14 @@ test('foreground visit cap and immediate close are well defined',()=>{
   visit.visible(false);time=5000;visit.close();
   const long=createCabinetVisit(n=>log.push(n),()=>time);long.visible(true);time=50000000;long.close();
   assert.deepEqual(log,[0,28800]);
+});
+
+test('launcher and discovery signals reach the gated report and CSV without free text',()=>{
+  const read=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
+  const sql=read('supabase/migrations/20261216224500_arcade_player_journey.sql');
+  const app=read('app.js'),hub=read('hub-time.js');
+  for(const k of ['map_pick','shelf_pick','trailer_click','play_click','profile_prompt','token_stop','load_timeout','left_loading']){
+    assert.ok(app.includes(`,'${k}')`) && sql.includes(`'${k}'`) && hub.includes(k+':'),k);
+  }
+  assert.ok(hub.includes('...r.signals') && hub.includes('...Object.values(signals)'));
 });

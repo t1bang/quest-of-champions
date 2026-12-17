@@ -218,7 +218,8 @@
         relay_score:'relay best',classic_result:'classic best'}))
         if(e[key])details.push(label+' '+n(e[key].best));
       for(const [key,r] of Object.entries(e))if(key.startsWith('mode:'))details.push(key.slice(5)+' '+n(r.total));
-      return {id,title,color,opens:count('opened'),people:people||0,starts,ends,unit,
+      return {id,title,color,ret:e.play?.retention,paths:e.opened?.paths,
+        signals:Object.keys(signals).map(k=>e[k]?.total??null),opens:count('opened'),people:people||0,starts,ends,unit,
         previews:count('preview'),conversion:ratio(e.preview?.converted_visits,e.preview?.preview_visits),
         repeat:!hoop&&!stage&&!cedar&&extra.has(id)?ratio(audience?.repeat_people,people):null,
         returning:ratio(audience?.returning_people,people),mobile:ratio(audience?.mobile_people,audience?.device_people),
@@ -231,7 +232,11 @@
         average:stage||id==='golf'?e.result?.avg_val:result?.avg_val,
         best:stage||id==='golf'?e.result?.best:result?.best,details:details.join(' · ')};
     }
-    const fields=['Game','Lobby opens','Players','Starts','Results','Average score','Best score','Counted actions','Highlights','Previews','Preview visit conversion %','Repeat play %','Multi-day browsers %','Mobile browsers %','Launch attempts','Entered','Load failures','Cancelled','Blocked','Avg load ms','Measured closes','Avg foreground cabinet seconds','Errors reported','Heartbeat FPS'];
+    const signals={map_pick:'Map picks',shelf_pick:'My Arcade picks',trailer_click:'Trailer clicks',play_click:'Play clicks',profile_prompt:'Profile prompts',token_stop:'Token blocks',load_timeout:'Timeouts',left_loading:'Page exits during launch'};
+    Object.assign(host.kinds,signals);
+    const daysBack=[1,7,30];
+    const returns=(r,d)=>r.ret?.['base'+d]?pct(ratio(r.ret['back'+d],r.ret['base'+d]))+' ('+n(r.ret['back'+d])+'/'+n(r.ret['base'+d])+')':'—';
+    const fields=['Game','Lobby opens','Players','Starts','Results','Average score','Best score','Counted actions','Highlights','Previews','Preview visit conversion %','Repeat play %','Multi-day browsers %','Mobile browsers %','Launch attempts','Entered','Load failures','Cancelled','Blocked','Avg load ms','Measured closes','Avg foreground cabinet seconds','Errors reported','Heartbeat FPS','First recorded players',...daysBack.flatMap(d=>['Day '+d+' returned','Day '+d+' eligible']),'Next open same game','Next open different game',...Object.values(signals)];
     function draw(events,selected) {
       const rows=catalog.map(c=>row(c,events)).filter(r=>!selected||selected===r.id)
         .sort((a,b)=>b.opens-a.opens || b.people-a.people);
@@ -243,6 +248,7 @@
       const total=k=>rows.reduce((a,r)=>a+(r[k]||0),0);
       summary.innerHTML=`<h2>ARCADE OPENS <small>Most opened games from the lobby</small><button class="mini x" data-tab="games">ALL GAME STATS →</button></h2>
         <div style="display:flex;gap:16px;flex-wrap:wrap">${top.map(r=>`<span>${button(r)} <b>${n(r.opens)}</b></span>`).join('')||'See game stats for starts and results.'}</div>`;
+      const table=(headers,items,cells,empty)=>`<div style="overflow:auto;max-height:42vh"><table style="min-width:720px"><thead><tr><th>GAME</th>${headers.map(h=>`<th class="r">${esc(h)}</th>`).join('')}</tr></thead><tbody>${items.map(r=>`<tr><td>${button(r)}</td>${cells(r).map(v=>`<td class="r">${esc(v)}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${headers.length+1}">${esc(empty)}</td></tr>`}</tbody></table></div>`;
       panel.innerHTML=`<h2>ARCADE RESULTS <small>${rows.length} ${rows.length===1?'game':'games'}</small><button class="mini x" id="arcade-export">CSV ↓</button></h2>
         <p class="muted">Opens include earlier lobby history. Players count distinct browsers with a start or, for Cedar Crush, a reported score. A dash means unavailable. Scores are game points. Averages exclude classic rounds, laser relays and Pool duels.</p>
         <div style="overflow:auto;max-height:58vh"><table style="min-width:780px"><thead style="position:sticky;top:0;background:#151228;z-index:1"><tr>
@@ -256,6 +262,15 @@
         ${['GAME','PREVIEWS','VISIT → OPEN','REPEAT PLAY','MULTI-DAY','MOBILE'].map((v,i)=>`<th class="${i?'r':''}">${v}</th>`).join('')}
         </tr></thead><tbody>${rows.map(r=>`<tr><td>${button(r)}</td>${[n(r.previews),pct(r.conversion),pct(r.repeat),pct(r.returning),pct(r.mobile)].map(v=>`<td class="r">${v}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
         <p class="muted">Visit → open is the share of preview visits that later opened that cabinet in the same visit. Repeat play is the share of starting browsers with 2+ play events where rounds are tracked. Multi-day means activity on 2+ calendar days within the selected window, not cohort retention. Mobile means phone or tablet among known devices.</p>
+        <h2 style="margin-top:24px">PLAYER RETURNS <small>First recorded start in the selected period</small></h2>
+        ${table(['FIRST PLAYERS','DAY 1','DAY 7','DAY 30'],rows.filter(r=>r.ret?.entrants),r=>[n(r.ret.entrants),...daysBack.map(d=>returns(r,d))],'No first starts in this selection.')}
+        <p class="muted">Each percentage shows browsers that started the same game again on that exact Central calendar day, divided by those with a full day to return. Choose 90 days to see Day 30. Device filters apply to both starts.</p>
+        <h2 style="margin-top:24px">NEXT GAME <small>Consecutive lobby opens within a visit</small></h2>
+        ${table(['SAME GAME','DIFFERENT GAME'],rows.filter(r=>r.paths),r=>[n(r.paths.reopens),n(r.paths.switches)],'No lobby opens recorded.')}
+        <p class="muted">The final open in a visit has no next game and is excluded from both counts.</p>
+        <h2 style="margin-top:24px">GAME DISCOVERY &amp; LAUNCHES</h2>
+        ${table(Object.values(signals),rows.filter(r=>r.signals.some(Boolean)),r=>r.signals.map(n),'New selections and launch events will appear here.')}
+        <p class="muted">Counts begin with this update. Trailer clicks exclude autoplay. Profile and token prompts occur before launch. Timeouts also count as load failures. Page exits cover reported departures before entry.</p>
         <h2 style="margin-top:24px">CABINET HEALTH <small>Launcher attempts and foreground visit duration</small></h2>
         <div class="tiles">${tile('LAUNCH ATTEMPTS',n(total('attempts')),'since instrumentation','--gold')}${tile('ENTERED',n(total('success')),'playable cabinet entered','--green')}${tile('LOAD FAILURES',n(total('failures')),'explicit failures / timeouts','--red')}${tile('CANCELLED / BLOCKED',n(total('cancelled')+total('blocked')),'cancel or access / token step','--orange')}</div>
         <div style="overflow:auto;max-height:46vh"><table style="min-width:850px"><thead><tr>
@@ -263,7 +278,7 @@
         </tr></thead><tbody>${launchRows.map(r=>`<tr><td>${button(r)}</td>${[n(r.attempts),n(r.success),n(r.failures),n(r.cancelled),n(r.blocked),seconds(r.loadMs),r.avgDwell==null?'—':hm(r.avgDwell),n(r.cabinetVisits)].map(v=>`<td class="r">${v}</td>`).join('')}</tr>`).join('')||'<tr><td colspan="9">New launcher metrics will appear once games are opened.</td></tr>'}</tbody></table></div>
         <p class="muted">Launch outcomes are reported events, and attempts may remain unresolved if a tab closes or a connection drops. Average load uses verified readiness when available, otherwise the earlier cabinet-ready signal. Visits include game menus while the page is visible and only measured closes; they are not active-play minutes. Native mini-games are not measured by this launcher.</p>`;
       panel.querySelector('#arcade-export').onclick=()=>{
-        const values=[fields,...rows.map(r=>[r.title,r.opens,r.people,r.starts,r.ends,r.average,r.best,r.unit,r.details,r.previews,r.conversion,r.repeat,r.returning,r.mobile,r.attempts,r.success,r.failures,r.cancelled,r.blocked,r.loadMs,r.cabinetVisits,r.avgDwell,r.errorCount,r.fps])];
+        const values=[fields,...rows.map(r=>[r.title,r.opens,r.people,r.starts,r.ends,r.average,r.best,r.unit,r.details,r.previews,r.conversion,r.repeat,r.returning,r.mobile,r.attempts,r.success,r.failures,r.cancelled,r.blocked,r.loadMs,r.cabinetVisits,r.avgDwell,r.errorCount,r.fps,r.ret?.entrants,...daysBack.flatMap(d=>[r.ret?.['back'+d],r.ret?.['base'+d]]),r.paths?.reopens,r.paths?.switches,...r.signals])];
         const csv=values.map(cells=>cells.map(v=>'"'+String(v??'').replaceAll('"','""')+'"').join(',')).join('\r\n');
         const a=document.createElement('a');
         a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
