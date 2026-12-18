@@ -25,7 +25,7 @@ import { CACHEOUT } from './cacheout.js?v=launch-2';
 const GAMES = [...baseGames, CEDAR, BBVS, CACHEOUT];
 const $ = s => document.querySelector(s);
 // anonymous activity counts for the admin hub (hub.js loads after this file, so early calls wait for it)
-import { createGameStats, createCabinetVisit } from './arcade-stats.js?v=hub-insights-1';
+import { createGameStats, createCabinetVisit } from './arcade-stats.js?v=detail1';
 const stats = createGameStats(function publish(id,kind,value,tries=0){
   if (window.bbHubAs) window.bbHubAs(id,kind,value);
   else if (tries<5) setTimeout(()=>publish(id,kind,value,tries+1),500);

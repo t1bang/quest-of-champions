@@ -3762,7 +3762,7 @@ function finish(msg){
  const party=couch?[me,p2]:[me]
  const haul=msg?0:party.reduce((v,q)=>v+(q?.state==='out'?q.value:0),0)
  const total=Number.isFinite(haul)?Math.min(1000000,Math.max(0,Math.floor(haul))):0
- tell('stats',{action:'finish',score:total,won:total>0})
+ tell('stats',{action:'finish',score:total,won:total>0,knockouts:party.reduce((v,q)=>v+(q?.kills||0),0),bosses:s?.bosses,streak:Math.max(...party.map(q=>q?.bestChain||0))})
  if(total)tell('score',{score:total})
  let gained=msg?'':[earnRanks(party),deposit(party),bankParts(party)].filter(Boolean).join(' • ');if(!msg&&couch){
   let winners=[me,p2].filter(p=>p.state==='out'),score=winners.reduce((v,p)=>v+p.value,0)

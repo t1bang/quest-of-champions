@@ -128,3 +128,15 @@ test('launcher and discovery signals reach the gated report and CSV without free
   }
   assert.ok(hub.includes('...r.signals') && hub.includes('...Object.values(signals)'));
 });
+
+test('fighter breakdown accepts roster IDs only and counts each outcome once',()=>{
+ const {frame,log}=capture();
+ frame('bbvs','start',{mode:'solo',fighter:'tone',opponent:'tonyt',arena:3});
+ frame('bbvs','finish',{score:3300,won:true,fighter:'tone',damage:1300,rounds:2});
+ frame('bbvs','finish',{score:3300,won:true,fighter:'tone'});
+ frame('bbvs','start',{mode:'solo',fighter:'unknown',opponent:'arbitrary',arena:60});
+ assert.deepEqual(log.filter(r=>/^(pick:|cpu:|arena:|outcome:|fight_)/.test(r[1])).map(r=>r[1]),['pick:tone','cpu:tonyt','arena:3','fight_rounds','fight_damage','outcome:tone']);
+ frame('cacheout','start',{mode:'solo'});
+ frame('cacheout','finish',{score:0,won:false,knockouts:5,bosses:1,streak:3});
+ assert.deepEqual(log.slice(-3).map(r=>r[2]),[5,1,3]);
+});

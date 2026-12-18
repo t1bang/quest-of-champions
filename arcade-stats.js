@@ -1,6 +1,7 @@
 // Fixed, numeric events only. The host tracker handles consent, identity and transport.
 // Existing standalone games already send play events. Only bridge the newer games here.
 const cabinets = new Set(['midas','strays','bslam','nameless','golf','cedar','bbvs','cacheout']);
+const roster=new Set(["tone", "windsay", "dachaman", "streetguy", "saan", "unclu", "jory", "uncridikolous", "tufflaun", "tonyt", "ikemidas", "zaya", "jlimm", "aelo", "rich", "loukane", "jkilla", "roro", "mills", "jbooth", "baetresy", "amtrak", "bigd", "klazik", "silence", "aliciamonee", "neil", "malachi", "tevin", "royce", "skinny", "ember", "djbryan", "nate", "chapis", "chichi", "bfields", "djcommando", "beezy", "ti", "jay"]);
 const circuit = new Set(['bot','pilot','peg']);
 const modes = new Set(['duel','solo','rack','classic','spotlight','relay','bots','friends',
   'arcade','chill','pro','practice','daily','local','online']);
@@ -47,15 +48,25 @@ export function createGameStats(emit) {
       // One event stream per raid. A local team shares one extraction result.
       if (d.action==='start' && !active.has(id) && ['solo','local','online'].includes(d.mode)) start(id,d.mode);
       if (d.action==='finish' && valid(d.score) && d.score<=1000000 && d.won===(d.score>0)) {
-        finish(id,d.score,{wins:Number(d.won)});
+        finish(id,d.score,{wins:Number(d.won),raid_kos:d.knockouts,raid_bosses:d.bosses,raid_chain:d.streak});
       }
       return;
     }
     if (id==='bbvs') {
       // One play per CPU match. The score message is for the leaderboard only.
-      if (d.action==='start' && d.mode==='solo') start(id,'solo');
+      if (d.action==='start' && d.mode==='solo') {
+        start(id,'solo');
+        if(roster.has(d.fighter))report(id,'pick:'+d.fighter);
+        if(roster.has(d.opponent))report(id,'cpu:'+d.opponent);
+        if(valid(d.arena)&&d.arena<6)report(id,'arena:'+d.arena);
+      }
       if (d.action==='finish' && valid(d.score) && d.score<=1000000) {
-        finish(id,d.score,typeof d.won==='boolean' ? {wins:Number(d.won)} : {});
+        const detail={fight_rounds:d.rounds,fight_damage:d.damage};
+        if(typeof d.won==='boolean'){
+          detail.wins=Number(d.won);
+          if(roster.has(d.fighter))detail['outcome:'+d.fighter]=Number(d.won);
+        }
+        finish(id,d.score,detail);
       }
       return;
     }
