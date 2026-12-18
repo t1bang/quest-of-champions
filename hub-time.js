@@ -458,6 +458,68 @@
     google.style.cssText='width:100%;min-height:48px;margin-top:12px;color:var(--gold)';
     gate.append(google);
     const msg=document.getElementById('gateerr');
+    const owner=document.createElement('details');
+    owner.innerHTML='<summary style="cursor:pointer;padding:16px;font:15px system-ui">Owner password</summary>';
+    for(const el of [gate.querySelector('p'),document.getElementById('keyin'),document.getElementById('keygo')])owner.append(el);
+    gate.append(owner);
+    const form=document.createElement('form');
+    form.innerHTML='<p>TEAM REPORTS</p><input aria-label="Username" name="username" placeholder="Username" autocapitalize="none" autocomplete="username" required maxlength="60"><input aria-label="Team password" style="margin-top:10px" name="password" type="password" placeholder="Password" required autocomplete="current-password"><button style="background:#c0ff14;box-shadow:none" type="submit">Sign in</button>';
+    gate.insertBefore(form,msg);
+    msg.setAttribute('role','alert');
+    async function teamRpc(fn,body){
+      const r=await fetch(RPC+fn,{method:'POST',headers:{apikey:PUB,'Content-Type':'application/json'},body:JSON.stringify(body),keepalive:true,cache:'no-store'});
+      if(!r.ok)throw Error();
+      if(fn==='arcade_team_enter')return r.json();
+    }
+    form.onsubmit=async e=>{
+      e.preventDefault();
+      const button=form.querySelector('button');
+      if(button.disabled)return;
+      button.disabled=google.disabled=true;
+      msg.textContent='Checking access…';
+      try{
+        const ticket=await teamRpc('arcade_team_enter',{p_user:form.elements.username.value.trim(),p_password:form.elements.password.value});
+        if(!ticket){msg.textContent='Check your username and password. After six failed attempts, wait 10 minutes.';return;}
+        form.reset();
+        await showReader(null,3600,ticket);
+      }catch{msg.textContent='Could not load reports. Please retry.';}
+      finally{button.disabled=google.disabled=false;}
+    };
+    async function showReader(access_token,expires_in,ticket=null){
+          const account={active:true,async call(fn,body){
+            if(fn!=='hub_arcade_games'||!account.active)throw Error();
+            const r=await fetch(RPC+fn,{method:'POST',headers:{apikey:PUB,...(ticket?{}:{Authorization:'Bearer '+access_token}),'Content-Type':'application/json'},body:JSON.stringify({...body,p_key:ticket})});
+            if(!r.ok){if(reader===account&&[401,403].includes(r.status))location.replace('/');throw Error();}
+            return r.json();
+          }};
+          await account.call('hub_arcade_games',{p_days:1,p_device:null});
+          if(!document.getElementById('app').hidden)return;
+          reader=window.arcadeReader=account;
+          hostGames.range(1);
+          const app=document.getElementById('app');
+          gate.parentElement.hidden=true;app.hidden=false;
+          document.getElementById('live').hidden=true;
+          document.getElementById('stamp').textContent='Game reports · Read-only';
+          document.getElementById('lock').onclick=()=>{account.active=false;if(ticket)teamRpc('arcade_team_leave',{p_ticket:ticket}).catch(()=>{});location.replace('/');};
+          setTimeout(()=>location.replace('/'),Math.max(1,expires_in-10)*1000);
+          const update=()=>{
+            tab='games';controls();
+            document.getElementById('tabs').replaceChildren();
+            for(const el of document.querySelectorAll('#v-games > :not(#arcade-breakdown)'))el.hidden=true;
+          };
+          update();
+          document.addEventListener('click',event=>{
+            const b=event.target.closest('[data-game],[data-clear],[data-dev],[data-d],[data-tab]');
+            if(!b)return;
+            event.stopImmediatePropagation();
+            if(b.dataset.game)game=b.dataset.game===game?null:b.dataset.game;
+            if('clear' in b.dataset)game=null;
+            if('dev' in b.dataset)device=b.dataset.dev||null;
+            if(b.dataset.d)hostGames.range(Number(b.dataset.d));
+            update();document.getElementById('arcade-breakdown').scrollIntoView({block:'start'});
+          },true);
+          window.addEventListener('keydown',e=>{if(/^[1-6]$/.test(e.key))e.stopImmediatePropagation();},true);
+    }
     const encode=bytes=>btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replaceAll('=','');
     google.onclick=async()=>{
       try{
@@ -480,38 +542,7 @@
           if(!res.ok)throw Error();
           const {access_token,expires_in}=await res.json();
           if(!access_token)throw Error();
-          const account={active:true,async call(fn,body){
-            if(fn!=='hub_arcade_games'||!account.active)throw Error();
-            const r=await fetch(RPC+fn,{method:'POST',headers:{apikey:PUB,Authorization:'Bearer '+access_token,'Content-Type':'application/json'},body:JSON.stringify({...body,p_key:null})});
-            if(!r.ok){if(reader===account&&[401,403].includes(r.status))location.replace('/');throw Error();}
-            return r.json();
-          }};
-          await account.call('hub_arcade_games',{p_days:1,p_device:null});
-          if(!document.getElementById('app').hidden)return;
-          reader=window.arcadeReader=account;
-          const app=document.getElementById('app');
-          gate.parentElement.hidden=true;app.hidden=false;
-          document.getElementById('live').hidden=true;
-          document.getElementById('stamp').textContent='Game reports · Read-only';
-          document.getElementById('lock').onclick=()=>{account.active=false;location.replace('/');};
-          setTimeout(()=>location.replace('/'),Math.max(1,expires_in-10)*1000);
-          const update=()=>{
-            tab='games';controls();
-            document.getElementById('tabs').replaceChildren();
-            for(const el of document.querySelectorAll('#v-games > :not(#arcade-breakdown)'))el.hidden=true;
-          };
-          update();
-          document.addEventListener('click',event=>{
-            const b=event.target.closest('[data-game],[data-clear],[data-dev],[data-d],[data-tab]');
-            if(!b)return;
-            event.stopImmediatePropagation();
-            if(b.dataset.game)game=b.dataset.game===game?null:b.dataset.game;
-            if('clear' in b.dataset)game=null;
-            if('dev' in b.dataset)device=b.dataset.dev||null;
-            if(b.dataset.d)hostGames.range(Number(b.dataset.d));
-            update();document.getElementById('arcade-breakdown').scrollIntoView({block:'start'});
-          },true);
-          window.addEventListener('keydown',e=>{if(/^[1-6]$/.test(e.key))e.stopImmediatePropagation();},true);
+          await showReader(access_token,expires_in);
         }catch{google.disabled=false;msg.textContent='Access unavailable. Use an approved Google account.';}
       })();
     }
