@@ -1976,3 +1976,21 @@ payReturn();
 restoreAccount();
 
 if ($('#featured')) $('#featured').onclick = openMyArcade;
+// Coarse foreground samples only. Never transmit coordinates or a movement path.
+let floorTime=performance.now(),lastZone='';
+function sampleFloor(flush=false){
+  const now=performance.now(), elapsed=(now-floorTime)/1000;floorTime=now;
+  const active=room&&gate.hidden&&panel.hidden&&gameShell.hidden&&!document.hidden&&document.hasFocus()&&Date.now()-playUsed<120000;
+  const zone=active?(x2?.roomOf(P)|| (inArena(P)?'arena':inClub(P)?'club':P.x>HW?'wing':P.z< -HD?'hall':P.z>ZF?'lounge':'main')):'';
+  if(lastZone&&elapsed>0&&elapsed<5)floorTotals[lastZone]=(floorTotals[lastZone]||0)+elapsed;
+  lastZone=zone;
+  if(flush)for(const id of Object.keys(floorTotals)){
+    const seconds=Math.floor(floorTotals[id]);
+    if(seconds>0){hub('floor:'+id,seconds);floorTotals[id]-=seconds;}
+  }
+}
+const floorTotals=Object.create(null);
+setInterval(()=>sampleFloor(),2000);
+setInterval(()=>sampleFloor(true),60000);
+document.addEventListener('visibilitychange',()=>sampleFloor(true));
+addEventListener('pagehide',()=>sampleFloor(true));

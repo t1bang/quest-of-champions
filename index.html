@@ -75,12 +75,13 @@
 <div id="toast"></div>
 <audio id="song"></audio>
 <script type="module">
-let reportLogin=false;
-try{reportLogin=sessionStorage.getItem('bba-report-login')==='yes'}catch{}
-if(new URLSearchParams(location.search).get('account')==='return' && reportLogin){
-  sessionStorage.removeItem('bba-report-login');
-  location.replace('/reports.html'+location.search+location.hash);
-}else await import('./app.js?v=detail1');
+const loginParams=new URLSearchParams(location.search);
+if(loginParams.get('account')==='return' && loginParams.has('code') && sessionStorage.getItem('hub-return')==='yes'){
+  sessionStorage.removeItem('hub-return');
+  location.replace('https://hub.t1bang.com/#report-code='+encodeURIComponent(loginParams.get('code')));
+}else{
+await import('./app.js?v=lab1');
+}
 </script>
 <script src="https://cruizin.chucksi.com/hub.js" data-game="arcade" data-ready="manual" async></script>
 </body>
