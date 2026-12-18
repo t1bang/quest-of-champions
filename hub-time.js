@@ -60,7 +60,7 @@
   // (public.hub_player). The hub page leaves three hooks for this: window.bbx.head / bbx.cells(p) add the table
   // columns, and each profile row carries data-pid / data-pname. `profiles` and `drawProfiles` are the page's own.
   const RPC = 'https://tdjvnhuygpobdcmhlcms.supabase.co/rest/v1/rpc/';
-  const reader=window.arcadeReader;
+  let reader=window.arcadeReader;
   const hubKey = () => { if(reader)return reader.active?'reader':null; try { return localStorage.getItem('bbh.key'); } catch (e) { return null; } };
   const call = async (fn, body) => { if(reader)return reader.call(fn,body); const r = await fetch(RPC + fn, { method: 'POST', headers: { apikey: PUB, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_key: hubKey(), ...body }) }); if (!r.ok) throw new Error(fn); return r.json(); };
   const none = '<span class="muted">—</span>', gname = g => g ? (NAME[g] || g) : '';
@@ -267,6 +267,85 @@
         ${activity.map(e=>`<tr><td>${esc(labels[e.kind]||e.kind.replaceAll('_',' '))}</td>${[e.total,e.people,e.avg_val,e.best,['beat','ready','top_mph','best_streak','level_start','level_complete','raid_chain'].includes(e.kind)?null:e.sum_val].map(v=>`<td class="r">${n(v)}</td>`).join('')}</tr>`).join('')||'<tr><td colspan="6">No recorded activity for this selection.</td></tr>'}
         </tbody></table></div></section>`;
     }
+    let mode='analysis',heat='opens',order='picks',roomId='main',revision=0;
+    const zones={
+      outside:['Outside',3,1],laser:['Laser Tag',1,2],hall:['Game hall',3,2],kids:['Kid Zone',4,2],
+      daycare:['Daycare',4,3],steps:['Neon Steps',5,3],library:['Library',1,4],theater:['Theater',2,4],
+      main:['Main floor',3,4],wing:['East Wing',4,4],studio:['Studio',5,4],chamber:['Chamber',1,5],
+      closet:['Closet',2,5],lounge:['Lounge',3,5],encore:['Encore',5,5],arena:['Arena',2,6],club:['Club',4,6]
+    };
+    function lab(root,events,items){
+      const version=++revision;
+      const by=(id,k)=>events.find(e=>e.game===id&&e.kind===k);
+      const val=(id,k)=>by(id,k)?.total||0;
+      const health=items.map(r=>{
+        const play=by(r.id,'play'),p=by(r.id,'preview'),ret=play?.retention;
+        const components=[
+          ['Entry',r.success,r.success+(r.failures||0),35],
+          ['Preview → open',p?.converted_visits,p?.preview_visits,25],
+          ['Repeat',r.repeat==null?null:play?.repeat_people,play?.people,20],
+          ['Day 1',ret?.back1,ret?.base1,20]
+        ].filter(([,a,b])=>a!=null&&b>=5&&a>=0&&a<=b);
+        const weight=components.reduce((a,c)=>a+c[3],0);
+        const score=components.length>=2?Math.round(100*components.reduce((a,[,v,b,w])=>a+w*v/b,0)/weight):null;
+        return {...r,components,score};
+      }).sort((a,b)=>(b.score??-1)-(a.score??-1));
+      const gameBtn=r=>`<button class="mini" data-game="${r.id}">${esc(r.title)}</button>`;
+      const controls=(key,options,current)=>Object.entries(options).map(([id,title])=>`<button class="btn ${current===id?'on':''}" style="min-height:42px;margin:3px" data-${key}="${id}" aria-pressed="${current===id}">${title}</button>`).join('');
+      const frame=(cols,body)=>`<div style="overflow:auto;max-height:48vh"><table style="min-width:570px"><thead><tr>${cols.map(c=>'<th>'+c+'</th>').join('')}</tr></thead><tbody>${body}</tbody></table></div>`;
+      let html='';
+      if(mode==='health'){
+        html=frame(['Game','Health / 100','Measured rates'],health.map(r=>`<tr><td>${gameBtn(r)}</td><td><b style="color:var(--gold)">${r.score??'Pending'}</b></td><td style="white-space:normal">${r.components.map(([label,a,b])=>label+' '+pct(100*a/b)+' ('+a+'/'+b+')').join(' · ')||'Collecting data'}</td></tr>`).join(''))+
+        '<p class="muted">Entry success among successes and failures 35%, preview conversion 25%, repeat play 20%, Day 1 returns 20%. Each rate needs five observations. Two rates are required. Available weights are rescaled. Compare games with similar coverage.</p>';
+      }else if(mode==='fighters'){
+        const ranked=Object.entries(fighters).map(([id,title])=>{
+          const o=by('bbvs','outcome:'+id),games=o?.numeric_count||0,wins=o?.sum_val||0;
+          return {title,picks:val('bbvs','pick:'+id),games,wins,rate:games>=5?wins/games:-1};
+        }).sort((a,b)=>b[order]-a[order]||b.games-a.games||a.title.localeCompare(b.title));
+        html='<h3>Big Bang Vs. · CPU matches</h3>'+controls('sort',{picks:'Picks',wins:'Wins',rate:'Win rate'},order)+frame(['Rank','Fighter','Picks','Wins','Losses','Win rate'],ranked.map((r,i)=>`<tr><td>${r[order]>0||order==='rate'&&r.rate===0?i+1:'—'}</td><td>${esc(r.title)}</td><td>${r.picks}</td><td>${r.wins}</td><td>${r.games-r.wins}</td><td>${r.games?pct(100*r.wins/r.games):'—'}</td></tr>`).join(''))+'<p class="muted">Win-rate rankings require five recorded results. Training is excluded. Picks can include unfinished matches.</p>';
+      }else if(mode==='heat'){
+        html=controls('heat',{opens:'Lobby opens',starts:'Starts',time:'Room time'},heat);
+        const floor=heat==='time';
+        const cells=floor?Object.entries(zones).map(([id,[title,x,y]])=>({id,title,x,y,v:by('floor','floor:'+id)?.sum_val||0})):items.map(r=>({...r,v:r[heat]}));
+        const max=Math.max(1,...cells.map(c=>c.v||0));
+        const chosen=by('floor','floor:'+roomId);
+        html+=`<div style="overflow:auto"><div style="display:grid;gap:6px;grid-template-columns:${floor?'repeat(5,1fr);min-width:510px':'repeat(auto-fit,minmax(130px,1fr))'}">${cells.map(c=>`<button data-${floor?'zone':'game'}="${c.id}" style="${floor?'grid-area:'+c.y+' / '+c.x+';':''}cursor:pointer;min-height:76px;border-radius:7px;border:2px solid ${floor&&roomId===c.id?'#ffcd42':'#ffffff28'};background:${c.v?'hsl('+Math.round(245-235*Math.sqrt(c.v/max))+' 67% 33%)':'#211d2e'};color:white;font:600 14px system-ui">${esc(c.title)}<br><strong style="font-size:19px">${floor?hm(c.v):n(c.v)}</strong></button>`).join('')}</div></div>
+        <p class="muted">Gray means no recorded activity or unavailable. Blue to red shows relative volume. ${floor?'Schematic layout · estimated foreground time from recent activity, excluding menus and cabinets.':'Select a game to see its report. Starts use each game’s own unit.'}</p>
+        ${floor?'<b>'+zones[roomId][0]+' · '+hm(chosen?.sum_val||0)+' · '+n(chosen?.people||0)+' browsers</b>':''}`;
+      }else{
+        // Empirical Bayes estimate: pooled conversion supplies a ten-visit prior.
+        const sample=items.map(r=>({...r,a:by(r.id,'preview')?.converted_visits||0,b:by(r.id,'preview')?.preview_visits||0}));
+        const base=sample.reduce((s,r)=>s+r.b,0),prior=base?sample.reduce((s,r)=>s+r.a,0)/base:0;
+        const opportunities=sample.filter(r=>r.b>=5).map(r=>({...r,estimate:(r.a+10*prior)/(r.b+10)})).sort((a,b)=>(prior-b.estimate)*b.b-(prior-a.estimate)*a.b);
+        const issues=items.filter(r=>r.failures>0).sort((a,b)=>b.failures-a.failures);
+        const lines=[];
+        for(const r of issues.slice(0,2))lines.push([r,r.failures+' failed launches · '+val(r.id,'load_timeout')+' timeouts. Check the device filters and retry the slowest loading path.']);
+        for(const r of opportunities.filter(r=>r.estimate<prior).slice(0,3))lines.push([r,r.a+' of '+r.b+' preview visits opened the game. Estimated conversion '+pct(100*r.estimate)+' vs '+pct(100*prior)+' overall. Test a shorter preview and review token stops before changing gameplay.']);
+        for(const r of items.filter(r=>r.repeat>=50&&r.people>=5).slice(0,2))lines.push([r,pct(r.repeat)+' repeat play across '+r.people+' browsers. Test a featured cabinet placement.']);
+        html='<h3>What to investigate</h3>'+ (lines.map(([r,t])=>'<p>'+gameBtn(r)+' '+esc(t)+'</p>').join('')||'<p>Too little evidence to recommend a change for this selection.</p>')+
+          '<p class="muted">Local statistical model · conversion estimates blend observed visits with 10 visits at the arcade average. Suggestions are experiments. The optional briefing uses your browser’s model and may require a model download.</p>'+
+          '<button class="btn" data-ai="1" style="min-height:44px">Generate local AI briefing</button><p role="status" id="brief"></p>';
+      }
+      root.innerHTML='<h2>ARCADE INSIGHTS <small>'+days()+' days · '+esc(host.filters().dev||'all devices')+'</small></h2>'+controls('mode',{analysis:'Analyst',heat:'Heatmap',fighters:'Fighters',health:'Health'},mode)+html;
+      root.onclick=async ev=>{
+        const b=ev.target.closest('button');if(!b)return;
+        const d=b.dataset;
+        if(d.ai){
+          const out=root.querySelector('#brief');b.disabled=true;out.textContent='Preparing local briefing…';
+          let model;
+          try{
+            if(!window.LanguageModel||!['available','downloadable','downloading'].includes(await LanguageModel.availability()))throw Error();
+            model=await LanguageModel.create();
+            const facts=health.map(r=>[r.title,r.opens,r.starts,r.failures,r.score,r.people,r.ends]);
+            const reply=await model.prompt('You are an arcade analyst. In under 100 words suggest two tests based only on these rows [title,opens,starts,load failures,health,browsers,results]. Null is unknown. Do not infer causes or compare different game units. Mention small samples. '+JSON.stringify(facts));
+            if(revision===version)out.textContent=reply;
+          }catch{out.textContent='On-device language model unavailable. Statistical recommendations remain available above.';}
+          finally{model?.destroy();b.disabled=false;}return;
+        }
+        if(d.mode)mode=d.mode;else if(d.sort)order=d.sort;else if(d.heat)heat=d.heat;else if(d.zone)roomId=d.zone;else return;
+        lab(root,events,items);
+      };
+    }
     function draw(events,selected) {
       const rows=catalog.map(c=>row(c,events)).filter(r=>!selected||selected===r.id)
         .sort((a,b)=>b.opens-a.opens || b.people-a.people);
@@ -276,7 +355,7 @@
       const top=rows.filter(r=>r.opens).slice(0,4);
       const launchRows=rows.filter(r=>r.attempts!=null||r.loadMs!=null||r.cabinetVisits!=null);
       const total=k=>rows.reduce((a,r)=>a+(r[k]||0),0);
-      summary.innerHTML=`<h2>ARCADE OPENS <small>Most opened games from the lobby</small><button class="mini x" data-tab="games">ALL GAME STATS →</button></h2>
+      summary.innerHTML=`<h2>ARCADE OPENS <small>Most opened games from the lobby</small><button class="mini x" data-tab="games">INSIGHTS + GAME STATS →</button></h2>
         <div style="display:flex;gap:16px;flex-wrap:wrap">${top.map(r=>`<span>${button(r)} <b>${n(r.opens)}</b></span>`).join('')||'See game stats for starts and results.'}</div>`;
       const table=(headers,items,cells,empty)=>`<div style="overflow:auto;max-height:42vh"><table style="min-width:720px"><thead><tr><th>GAME</th>${headers.map(h=>`<th class="r">${esc(h)}</th>`).join('')}</tr></thead><tbody>${items.map(r=>`<tr><td>${button(r)}</td>${cells(r).map(v=>`<td class="r">${esc(v)}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${headers.length+1}">${esc(empty)}</td></tr>`}</tbody></table></div>`;
       panel.innerHTML=(selected?detail(rows[0],events):'')+`<h2>ARCADE RESULTS <small>${rows.length} ${rows.length===1?'game':'games'}</small><button class="mini x" id="arcade-export">CSV ↓</button></h2>
@@ -307,6 +386,10 @@
         ${['GAME','ATTEMPTS','ENTERED','FAILED','CANCELLED','BLOCKED','AVG LOAD','AVG VISIT','CLOSES'].map((v,i)=>`<th class="${i?'r':''}">${v}</th>`).join('')}
         </tr></thead><tbody>${launchRows.map(r=>`<tr><td>${button(r)}</td>${[n(r.attempts),n(r.success),n(r.failures),n(r.cancelled),n(r.blocked),seconds(r.loadMs),r.avgDwell==null?'—':hm(r.avgDwell),n(r.cabinetVisits)].map(v=>`<td class="r">${v}</td>`).join('')}</tr>`).join('')||'<tr><td colspan="9">New launcher metrics will appear once games are opened.</td></tr>'}</tbody></table></div>
         <p class="muted">Launch outcomes are reported events, and attempts may remain unresolved if a tab closes or a connection drops. Average load uses verified readiness when available, otherwise the earlier cabinet-ready signal. Visits include game menus while the page is visible and only measured closes; they are not active-play minutes. Native mini-games are not measured by this launcher.</p>`;
+      if(!selected){
+        const root=document.createElement('section');root.id='arcade-lab';root.style.cssText='margin:0 0 24px;min-width:0';panel.prepend(root);
+        lab(root,events,rows);
+      }
       panel.querySelector('#arcade-export').onclick=()=>{
         const values=[fields,...rows.map(r=>[r.title,r.opens,r.people,r.starts,r.ends,r.average,r.best,r.unit,r.details,r.previews,r.conversion,r.repeat,r.returning,r.mobile,r.attempts,r.success,r.failures,r.cancelled,r.blocked,r.loadMs,r.cabinetVisits,r.avgDwell,r.errorCount,r.fps,r.ret?.entrants,...daysBack.flatMap(d=>[r.ret?.['back'+d],r.ret?.['base'+d]]),r.paths?.reopens,r.paths?.switches,...r.signals])];
         const csv=values.map(cells=>cells.map(v=>'"'+String(v??'').replaceAll('"','""')+'"').join(',')).join('\r\n');
@@ -370,15 +453,72 @@
   installBreakdown(reader?.host || hostGames);
   const gate=document.querySelector('#gate .gbox');
   if(gate&&!reader){
-    const link=document.createElement('a');
-    link.href='https://bigbangarcade.com/reports.html';
-    link.textContent='Game reports · Google sign-in';
-    link.style.cssText='display:block;color:var(--gold);padding:16px 0;font:600 16px system-ui';
-    gate.append(link);
+    const google=document.createElement('button');
+    google.className='btn';google.textContent='Continue with Google';
+    google.style.cssText='width:100%;min-height:48px;margin-top:12px;color:var(--gold)';
+    gate.append(google);
+    const msg=document.getElementById('gateerr');
+    const encode=bytes=>btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replaceAll('=','');
+    google.onclick=async()=>{
+      try{
+        const verifier=encode(crypto.getRandomValues(new Uint8Array(48)));
+        sessionStorage.setItem('hub-verifier',verifier);
+        const challenge=encode(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier))));
+        location.assign('https://bigbangarcade.com/reports.html#start='+challenge);
+      }catch{msg.textContent='Allow session storage to sign in.';}
+    };
+    const code=new URLSearchParams(location.hash.slice(1)).get('report-code');
+    if(code){
+      history.replaceState(null,'',location.pathname);
+      const verifier=sessionStorage.getItem('hub-verifier');
+      sessionStorage.removeItem('hub-verifier');
+      (async()=>{
+        try{
+          if(!verifier)throw Error();
+          google.disabled=true;msg.textContent='Checking access…';
+          const res=await fetch(API.split('/rest/')[0]+'/auth/v1/token?grant_type=pkce',{method:'POST',headers:{apikey:PUB,'Content-Type':'application/json'},body:JSON.stringify({auth_code:code,code_verifier:verifier})});
+          if(!res.ok)throw Error();
+          const {access_token,expires_in}=await res.json();
+          if(!access_token)throw Error();
+          const account={active:true,async call(fn,body){
+            if(fn!=='hub_arcade_games'||!account.active)throw Error();
+            const r=await fetch(RPC+fn,{method:'POST',headers:{apikey:PUB,Authorization:'Bearer '+access_token,'Content-Type':'application/json'},body:JSON.stringify({...body,p_key:null})});
+            if(!r.ok){if(reader===account&&[401,403].includes(r.status))location.replace('/');throw Error();}
+            return r.json();
+          }};
+          await account.call('hub_arcade_games',{p_days:1,p_device:null});
+          if(!document.getElementById('app').hidden)return;
+          reader=window.arcadeReader=account;
+          const app=document.getElementById('app');
+          gate.parentElement.hidden=true;app.hidden=false;
+          document.getElementById('live').hidden=true;
+          document.getElementById('stamp').textContent='Game reports · Read-only';
+          document.getElementById('lock').onclick=()=>{account.active=false;location.replace('/');};
+          setTimeout(()=>location.replace('/'),Math.max(1,expires_in-10)*1000);
+          const update=()=>{
+            tab='games';controls();
+            document.getElementById('tabs').replaceChildren();
+            for(const el of document.querySelectorAll('#v-games > :not(#arcade-breakdown)'))el.hidden=true;
+          };
+          update();
+          document.addEventListener('click',event=>{
+            const b=event.target.closest('[data-game],[data-clear],[data-dev],[data-d],[data-tab]');
+            if(!b)return;
+            event.stopImmediatePropagation();
+            if(b.dataset.game)game=b.dataset.game===game?null:b.dataset.game;
+            if('clear' in b.dataset)game=null;
+            if('dev' in b.dataset)device=b.dataset.dev||null;
+            if(b.dataset.d)hostGames.range(Number(b.dataset.d));
+            update();document.getElementById('arcade-breakdown').scrollIntoView({block:'start'});
+          },true);
+          window.addEventListener('keydown',e=>{if(/^[1-6]$/.test(e.key))e.stopImmediatePropagation();},true);
+        }catch{google.disabled=false;msg.textContent='Access unavailable. Use an approved Google account.';}
+      })();
+    }
   }
 })(
   typeof GAMES==='undefined'||typeof NAME==='undefined'||typeof KIND==='undefined' ? null : {
-    list:GAMES,names:NAME,kinds:KIND,
+    list:GAMES,names:NAME,kinds:KIND,range:d=>{days=d;},
     filters:()=>({selected:typeof game==='string'?game:null,dev:typeof device==='string'?device:null})
   }
 );

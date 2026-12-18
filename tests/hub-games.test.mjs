@@ -140,3 +140,13 @@ test('fighter breakdown accepts roster IDs only and counts each outcome once',()
  frame('cacheout','finish',{score:0,won:false,knockouts:5,bosses:1,streak:3});
  assert.deepEqual(log.slice(-3).map(r=>r[2]),[5,1,3]);
 });
+
+test('insights keep floor samples separate from opens and reader access separate from the owner key',()=>{
+  const read=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
+  const sql=read('supabase/migrations/20261217190000_floor_activity.sql');
+  const hub=read('hub-time.js'),app=read('app.js');
+  assert.ok(sql.includes("then 'floor'") && sql.includes('r.uid=auth.uid()') && sql.includes('val between 1 and 120'));
+  assert.ok(app.includes("hub('floor:'+id,seconds)") && app.includes('gameShell.hidden&&!document.hidden'));
+  assert.ok(hub.includes("fn!=='hub_arcade_games'") && hub.includes("p_key:null"));
+  assert.ok(hub.includes("game") && hub.includes("games>=5") && hub.includes('components.length>=2'));
+});
