@@ -74,7 +74,14 @@
 </div>
 <div id="toast"></div>
 <audio id="song"></audio>
-<script type="module" src="app.js?v=journey-1"></script>
+<script type="module">
+let reportLogin=false;
+try{reportLogin=sessionStorage.getItem('bba-report-login')==='yes'}catch{}
+if(new URLSearchParams(location.search).get('account')==='return' && reportLogin){
+  sessionStorage.removeItem('bba-report-login');
+  location.replace('/reports.html'+location.search+location.hash);
+}else await import('./app.js?v=detail1');
+</script>
 <script src="https://cruizin.chucksi.com/hub.js" data-game="arcade" data-ready="manual" async></script>
 </body>
 </html>

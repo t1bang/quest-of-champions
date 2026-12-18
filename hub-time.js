@@ -42,6 +42,7 @@
   }
 
   async function load(force) {
+    if(window.arcadeReader)return;
     let key = null; try { key = localStorage.getItem('bbh.key'); } catch (e) {}
     const app = document.getElementById('app');
     if (!key || !app || app.hidden || busy) return;
@@ -59,8 +60,9 @@
   // (public.hub_player). The hub page leaves three hooks for this: window.bbx.head / bbx.cells(p) add the table
   // columns, and each profile row carries data-pid / data-pname. `profiles` and `drawProfiles` are the page's own.
   const RPC = 'https://tdjvnhuygpobdcmhlcms.supabase.co/rest/v1/rpc/';
-  const hubKey = () => { try { return localStorage.getItem('bbh.key'); } catch (e) { return null; } };
-  const call = async (fn, body) => { const r = await fetch(RPC + fn, { method: 'POST', headers: { apikey: PUB, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_key: hubKey(), ...body }) }); if (!r.ok) throw new Error(fn); return r.json(); };
+  const reader=window.arcadeReader;
+  const hubKey = () => { if(reader)return reader.active?'reader':null; try { return localStorage.getItem('bbh.key'); } catch (e) { return null; } };
+  const call = async (fn, body) => { if(reader)return reader.call(fn,body); const r = await fetch(RPC + fn, { method: 'POST', headers: { apikey: PUB, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_key: hubKey(), ...body }) }); if (!r.ok) throw new Error(fn); return r.json(); };
   const none = '<span class="muted">—</span>', gname = g => g ? (NAME[g] || g) : '';
   const list = () => { try { return Array.isArray(profiles) ? profiles : null; } catch (e) { return null; } };
   let times = null, timesAt = 0, loading = false, sortBy = 'default', done = null, doneSort = '';
@@ -160,6 +162,7 @@
       ['guitar','Guitar Coach','--green'],['vocals','Mic Check','--pink'],['wax','Vinyl Flip','--violet'],
       ['steps','Neon Steps','--gold']
     ];
+    const fighters={"tone": "TONE DA BOSS", "windsay": "KIRSTEN", "dachaman": "DACHAMAN", "streetguy": "STREET GUY", "saan": "SAAN", "unclu": "UNC LU", "jory": "JORY", "uncridikolous": "UNC RIDIKOLOUS", "tufflaun": "TUFF LAUN", "tonyt": "TONY T.", "ikemidas": "IKE MIDAS", "zaya": "ZAYA", "jlimm": "JLIMM", "aelo": "AELO", "rich": "RICH", "loukane": "LOU KANE", "jkilla": "JKILLA", "roro": "RORO", "mills": "MILLS", "jbooth": "J BOOTH", "baetresy": "BAE TRESY", "amtrak": "AMTRAK", "bigd": "BIG D", "klazik": "KLAZIK", "silence": "SILENCE", "aliciamonee": "ALICIA MONEE", "neil": "NEIL DA RULER", "malachi": "MALACHI", "tevin": "TEVIN JONES", "royce": "ROYCE", "skinny": "SKINNY", "ember": "EMBER RAE", "djbryan": "DJ BRYAN LEE", "nate": "NATE THE DEALER", "chapis": "CHAPIS", "chichi": "CHICHI", "bfields": "B", "djcommando": "DJ COMMANDO", "beezy": "BEEZY", "ti": "TI", "jay": "JAY"};
     const extra=new Set(added.map(([id])=>id));
     for (const row of added) {
       const [id,title,color]=row;
@@ -237,6 +240,33 @@
     const daysBack=[1,7,30];
     const returns=(r,d)=>r.ret?.['base'+d]?pct(ratio(r.ret['back'+d],r.ret['base'+d]))+' ('+n(r.ret['back'+d])+'/'+n(r.ret['base'+d])+')':'—';
     const fields=['Game','Lobby opens','Players','Starts','Results','Average score','Best score','Counted actions','Highlights','Previews','Preview visit conversion %','Repeat play %','Multi-day browsers %','Mobile browsers %','Launch attempts','Entered','Load failures','Cancelled','Blocked','Avg load ms','Measured closes','Avg foreground cabinet seconds','Errors reported','Heartbeat FPS','First recorded players',...daysBack.flatMap(d=>['Day '+d+' returned','Day '+d+' eligible']),'Next open same game','Next open different game',...Object.values(signals)];
+    const arenaNames=['Skywalk','Jim’s Foods','May’s Island','Quaker Oats','Riverside','Westdale'];
+    const labels={raid_kos:'Knockouts',raid_chain:'Best chains',raid_bosses:'Bosses defeated',fight_damage:'Damage dealt',fight_rounds:'Rounds per match',trip_m:'Trip distance (m)',trip_s:'Trip duration (s)',top_mph:'Top speed (mph)',wins:'Wins',strike_frames:'Strike frames',best_streak:'Best streak',hole:'Strokes per hole',swing_camera:'Camera rounds',rally:'Longest rally',pocketed:'Balls pocketed',made:'Shots made',shots:'Shots',ready:'Ready time (ms)',beat:'Frame rate (FPS)',cabinet_seconds:'Visible visit (s)',round_end:'Round results',play:'Starts',opened:'Lobby opens',preview:'Previews'};
+    function detail(r,events){
+      const list=events.filter(e=>e.game===r.id);
+      const get=k=>list.find(e=>e.kind===k);
+      const group=(title,items)=>items.length?`<section><h3>${title}</h3>${rows(items.slice(0,10).map(([label,num,desc])=>[label,num,desc,r.color]),Math.max(1,...items.map(i=>i[1])))}</section>`:'';
+      const rank=(title,prefix)=>group(title,list.filter(e=>e.kind.startsWith(prefix+':')).sort((a,b)=>b.total-a.total).map(e=>{
+        const id=e.kind.split(':')[1],out=prefix==='pick'&&get('outcome:'+id);
+        const name=prefix==='arena'?arenaNames[id]:['cpu','pick'].includes(prefix)?fighters[id]:id.replaceAll('_',' ');
+        return [name||id,e.total,n(e.total)+(out?.numeric_count?' · '+pct(ratio(out.sum_val,out.numeric_count))+' won ('+n(out.numeric_count)+')':'')];
+      }));
+      const device=get(r.id==='cedar'?'result':r.id==='shootem'?'attempt':'play')?.devices;
+      const charts=[device?group('Devices · counted actions',Object.entries(device).filter(([,v])=>v>0).map(([k,v])=>[k,v,n(v)])):'',
+        ...[['Game modes','mode'],['Fighter picks · win rate','pick'],['CPU opponents','cpu'],['Arenas','arena'],['Areas visited','area'],['Vehicles','vehicle'],['Rides','ride'],['Title choices','title'],['Mission starts','mission_start'],['Missions cleared','mission_done'],['Level starts','level_start'],['Levels cleared','level_done'],['Gear','gear']].map(a=>rank(...a))].join('');
+      const activity=list.filter(e=>!Object.hasOwn(signals,e.kind)&&!e.kind.startsWith('launch_')).sort((a,b)=>b.total-a.total);
+      return `<section id="game-detail" style="border-top:4px solid var(${r.color});padding:16px 0">
+        <button class="mini" data-clear="1">← All games</button>
+        <h2 style="margin-top:16px">${esc(r.title)} <small>${days()} days · ${esc(host.filters().dev||'all devices')}</small></h2>
+        <div class="tiles">${tile('PLAYERS',n(r.people),'distinct browsers','--cyan')}${tile('OPENS',n(r.opens),'from lobby','--gold')}${tile('STARTS',n(r.starts),r.unit,'--green')}${tile('RESULTS',n(r.ends),'recorded outcomes','--orange')}</div>
+        <p>${esc(r.details)}</p>
+        ${r.id==='cruizin'&&!reader?'<button class="mini" data-tab="gta380">GTA380 • Full city report →</button>':''}
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:18px">${charts}</div>
+        <h3>In-game activity</h3>
+        <div style="overflow:auto;max-height:48vh"><table style="min-width:520px"><thead><tr><th>Action</th><th>Events</th><th>Browsers</th><th>Avg value</th><th>Max</th><th>Sum</th></tr></thead><tbody>
+        ${activity.map(e=>`<tr><td>${esc(labels[e.kind]||e.kind.replaceAll('_',' '))}</td>${[e.total,e.people,e.avg_val,e.best,['beat','ready','top_mph','best_streak','level_start','level_complete','raid_chain'].includes(e.kind)?null:e.sum_val].map(v=>`<td class="r">${n(v)}</td>`).join('')}</tr>`).join('')||'<tr><td colspan="6">No recorded activity for this selection.</td></tr>'}
+        </tbody></table></div></section>`;
+    }
     function draw(events,selected) {
       const rows=catalog.map(c=>row(c,events)).filter(r=>!selected||selected===r.id)
         .sort((a,b)=>b.opens-a.opens || b.people-a.people);
@@ -249,7 +279,7 @@
       summary.innerHTML=`<h2>ARCADE OPENS <small>Most opened games from the lobby</small><button class="mini x" data-tab="games">ALL GAME STATS →</button></h2>
         <div style="display:flex;gap:16px;flex-wrap:wrap">${top.map(r=>`<span>${button(r)} <b>${n(r.opens)}</b></span>`).join('')||'See game stats for starts and results.'}</div>`;
       const table=(headers,items,cells,empty)=>`<div style="overflow:auto;max-height:42vh"><table style="min-width:720px"><thead><tr><th>GAME</th>${headers.map(h=>`<th class="r">${esc(h)}</th>`).join('')}</tr></thead><tbody>${items.map(r=>`<tr><td>${button(r)}</td>${cells(r).map(v=>`<td class="r">${esc(v)}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${headers.length+1}">${esc(empty)}</td></tr>`}</tbody></table></div>`;
-      panel.innerHTML=`<h2>ARCADE RESULTS <small>${rows.length} ${rows.length===1?'game':'games'}</small><button class="mini x" id="arcade-export">CSV ↓</button></h2>
+      panel.innerHTML=(selected?detail(rows[0],events):'')+`<h2>ARCADE RESULTS <small>${rows.length} ${rows.length===1?'game':'games'}</small><button class="mini x" id="arcade-export">CSV ↓</button></h2>
         <p class="muted">Opens include earlier lobby history. Players count distinct browsers with a start or, for Cedar Crush, a reported score. A dash means unavailable. Scores are game points. Averages exclude classic rounds, laser relays and Pool duels.</p>
         <div style="overflow:auto;max-height:58vh"><table style="min-width:780px"><thead style="position:sticky;top:0;background:#151228;z-index:1"><tr>
         ${['GAME','OPENS','PLAYERS','STARTS','RESULTS','AVG','BEST','DETAILS'].map((s,i)=>`<th class="${i&&i<7?'r':''}">${s}</th>`).join('')}
@@ -331,9 +361,21 @@
         panel.textContent='Arcade results unavailable. Retrying in 30 seconds.';
       }
     }
+    document.addEventListener('click',event=>{
+      if(!event.target.closest('[data-game],[data-clear]'))return;
+      setTimeout(()=>{refresh();if(host.filters().selected)panel.scrollIntoView?.({block:'start'});},0);
+    });
     refresh();setInterval(refresh,1000);
   }
-  installBreakdown(hostGames);
+  installBreakdown(reader?.host || hostGames);
+  const gate=document.querySelector('#gate .gbox');
+  if(gate&&!reader){
+    const link=document.createElement('a');
+    link.href='https://bigbangarcade.com/reports.html';
+    link.textContent='Game reports · Google sign-in';
+    link.style.cssText='display:block;color:var(--gold);padding:16px 0;font:600 16px system-ui';
+    gate.append(link);
+  }
 })(
   typeof GAMES==='undefined'||typeof NAME==='undefined'||typeof KIND==='undefined' ? null : {
     list:GAMES,names:NAME,kinds:KIND,
