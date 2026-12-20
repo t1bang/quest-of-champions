@@ -1633,9 +1633,9 @@ let availableProviders = [], accountSession = null, accountOwner = false, restor
 const cloudSlots = new Map();
 let accountNote = '';
 function clearDeviceSaves(){for(const service of Object.values(GAME_SERVICES)){if(service.save)localStorage.removeItem(service.save.key);}for(const game of Object.keys(GAME_SERVICES))localStorage.removeItem('bba-save-backup-'+game);localStorage.removeItem('bba-blankman-local-backup');}
-enabledProviders().then(p => { availableProviders = p; });
+const providersReady = enabledProviders().then(p => { availableProviders = p; });
 function saveAccountSetup() {
-  if (!$('#account-adult')?.checked) throw new Error('Adult accounts are available first. Everyone can play as a guest.');
+  if (!$('#account-adult')?.checked) { $('#account-adult')?.focus(); throw new Error('Confirm you are 18 or older to sign in.'); }
   const setup = { adult:true, name: me?.name || store.get('bba-guest-name') || 'Player', claim_guest: !!$('#claim-guest')?.checked };
   sessionStorage.setItem('bba-account-setup', JSON.stringify(setup));
   return setup;
@@ -1728,30 +1728,88 @@ async function signOutPlayer() {
   const gf = $('#gf'); if (!gf.hidden) $('#exitGame').click();
   gname.hidden = false; gname.value = ''; setMe(null); openProfile(); toast('SIGNED OUT ON THIS DEVICE');
 }
-function openProfile() {
+function openProfile(tab) {
   siteActivity.event('profile_view');
   const linked = !!me?.linked;
-  show(`<span class="tag">BIG BANG ARCADE ACCOUNT</span><h2>${escapeHtml(me?.name || 'WELCOME, PLAYER')}</h2>
-    <p>${linked ? 'One player across the arcade.' : auth.key ? 'Your player, tokens and scores are saved on this browser. Sign in to keep them on every device.' : 'Enter a nickname to start earning tokens and ranking on the boards.'}</p>
-    ${playLog.total >= 60 ? `<p>⏱ ${hm(playLog.total)} played on this device · ${hm(playLog.day === new Date().toDateString() ? playLog.today : 0)} today${(t => t ? ` · most in ${escapeHtml(t[0] === 'arcade' ? 'the lobby' : (GAMES.find(g => g.id === t[0]) || {}).title || t[0])}` : '')(Object.entries(playLog.games).sort((a, b) => b[1] - a[1])[0])}</p>` : ''}
-    ${me ? `<p>🪙 ${me.tokens} tokens · ${me.earned} earned · ${me.closet.length} prizes</p><button class="btn" id="pav">EDIT AVATAR</button><button class="btn" data-go="closet">MY CLOSET</button>` : '<form class="cf" id="pform"><input maxlength="16" placeholder="YOUR NICKNAME" aria-label="Your nickname"><button class="btn go">PLAY AS GUEST</button></form>'}
-    <button class="btn go" id="my-arcade">MY GAMES + SAVES</button><button class="btn" id="my-boards">ALL LEADERBOARDS</button>
-    ${linked ? `<button class="btn" id="lobby-panel">INVITE LOBBIES</button>
+  if (linked) {
+    show(`<span class="tag">BIG BANG ARCADE ACCOUNT</span><h2>${escapeHtml(me.name)}</h2>
+      <p>One player across the arcade.</p>
+          ${playLog.total >= 60 ? `<p>⏱ ${hm(playLog.total)} played on this device · ${hm(playLog.day === new Date().toDateString() ? playLog.today : 0)} today${(t => t ? ` · most in ${escapeHtml(t[0] === 'arcade' ? 'the lobby' : (GAMES.find(g => g.id === t[0]) || {}).title || t[0])}` : '')(Object.entries(playLog.games).sort((a, b) => b[1] - a[1])[0])}</p>` : ''}
+    ${me ? `<p>🪙 ${me.tokens} tokens · ${me.earned} earned · ${me.closet.length} prizes</p><button class="btn" id="pav">EDIT AVATAR</button><button class="btn" data-go="closet">MY CLOSET</button>` : ''}
+
+      <button class="btn go" id="my-arcade">MY GAMES + SAVES</button><button class="btn" id="my-boards">ALL LEADERBOARDS</button>
+      <button class="btn" id="lobby-panel">INVITE LOBBIES</button>
       <h3>YOUR PRIVACY</h3><p>Optionally share visits, arcade features used, games played, level progress and approximate active play time to help improve the arcade. No recordings, chat text, or advertising tracking.</p>
       <label class="passport-check"><input type="checkbox" id="activity-optin" ${me.analytics ? 'checked' : ''}> Share gameplay activity (optional)</label>
       <p class="dim">Activity is kept for up to 90 days. Turning this off also deletes your activity history. Cloud saves and scores stay separate.</p>
       <button class="btn" id="save-preferences">SAVE PRIVACY CHOICE</button><button class="btn" id="export-player">DOWNLOAD MY ARCADE DATA</button>
-      ${accountOwner ? '<button class="btn go" id="owner-stats">OWNER DASHBOARD</button>' : ''}<button class="btn" id="signout-player">SIGN OUT</button>` : `
-      <h3>SAVE YOUR PLAYER ACROSS DEVICES</h3><p>A free account keeps your tokens, prizes, avatar and saves on every device, and gives you <b>+${REWARDS.account} tokens</b> the first time you sign in.</p><p>Account features are launching for adults first. Players of every age can keep playing as guests.</p>
-      <label class="passport-check"><input type="checkbox" id="account-adult"> I am 18 or older.</label>
-      ${auth.key ? '<label class="passport-check"><input type="checkbox" id="claim-guest"> Connect this browser’s existing tokens and scores to my account.</label>' : ''}
-      ${availableProviders.length ? availableProviders.map(([id,label]) => `<button class="btn go" data-social="${id}">CONTINUE WITH ${label.toUpperCase()}</button>`).join('') : '<p class="dim">Social sign-in is being connected. Guest play is ready now.</p>'}
-      ${accountSession ? '<button class="btn go" id="finish-account">FINISH ACCOUNT SETUP</button><button class="btn" id="signout-player">SIGN OUT</button>' : '<details><summary>Already have an arcade account?</summary><form id="account-login" class="passport-login"><label>Email<input type="email" name="email" autocomplete="username" required></label><label>Password<input type="password" name="password" autocomplete="current-password" required></label><button class="btn">SIGN IN</button></form></details>'}`}
-    <p class="dim"><a href="/privacy.html" target="_blank" rel="noopener">Player privacy and data choices</a></p>`, '#ffc93a');
+      ${accountOwner ? '<button class="btn go" id="owner-stats">OWNER DASHBOARD</button>' : ''}<button class="btn" id="signout-player">SIGN OUT</button>
+      <p class="dim"><a href="/privacy.html" target="_blank" rel="noopener">Privacy &amp; data</a></p>`, '#ffc93a');
+  } else {
+    show(`<section id="passport" aria-label="Big Bang Arcade">
+      <div class="pass-art" role="img" aria-label="Big Bang Arcade"></div>
+      <div class="pass-card">
+        <h2>${me ? 'Hi, '+escapeHtml(me.name)+'!' : 'Welcome, player!'}</h2>
+        <div class="pass-tabs"><button aria-controls="guestPane">Guest</button><button aria-controls="signPane">Sign in</button></div>
+        <div id="guestPane">
+              ${playLog.total >= 60 ? `<p>⏱ ${hm(playLog.total)} played on this device · ${hm(playLog.day === new Date().toDateString() ? playLog.today : 0)} today${(t => t ? ` · most in ${escapeHtml(t[0] === 'arcade' ? 'the lobby' : (GAMES.find(g => g.id === t[0]) || {}).title || t[0])}` : '')(Object.entries(playLog.games).sort((a, b) => b[1] - a[1])[0])}</p>` : ''}
+    ${me ? `<p>🪙 ${me.tokens} tokens · ${me.earned} earned · ${me.closet.length} prizes</p><button class="btn" id="pav">EDIT AVATAR</button><button class="btn" data-go="closet">MY CLOSET</button>` : ''}
+
+          <form id="pform">
+            ${me ? '' : '<label for="nickname">Nickname</label><div class="pass-input"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="5"/><path d="M3 22v-2a9 7 0 0 1 18 0v2z"/></svg><input id="nickname" minlength="2" maxlength="16" placeholder="Nickname (optional)" autocomplete="off" spellcheck="false"></div>'}
+            <button class="pass-go">${me ? 'Continue playing' : 'Play as guest'}</button>
+          </form>
+          <p>Use a nickname to earn tokens and rank.</p>
+          <div class="pass-links"><button id="my-arcade"><i></i>Games &amp; Saves</button><button id="my-boards"><i></i>Leaderboards</button></div>
+          <button class="pass-reward"><i></i><span><b>+${REWARDS.account} tokens</b>First sign-in</span></button>
+        </div>
+        <div id="signPane" hidden>
+          <strong>Save your progress across devices</strong>
+          <p>Get ${REWARDS.account} tokens on your first sign-in.</p>
+          <label class="pass-check"><input type="checkbox" id="account-adult"> I’m 18 or older</label>
+          ${auth.key ? '<label class="pass-check"><input type="checkbox" id="claim-guest"> Connect this guest’s tokens and scores to my account</label>' : ''}
+          <div id="passProviders"></div>
+                ${accountSession ? '<button class="btn go" id="finish-account">FINISH ACCOUNT SETUP</button><button class="btn" id="signout-player">SIGN OUT</button>' : '<details><summary>Sign in with email</summary><form id="account-login" class="passport-login"><label>Email<input type="email" name="email" autocomplete="username" required></label><label>Password<input type="password" name="password" autocomplete="current-password" required></label><button class="btn">SIGN IN</button></form></details>'}
+        </div>
+        <a class="pass-privacy" href="/privacy.html" target="_blank" rel="noopener">Privacy &amp; data</a>
+      </div>
+    </section>`);
+    const guest=$('#guestPane'), sign=$('#signPane'), tabs=[...pbody.querySelectorAll('.pass-tabs button')];
+    function chooseSignIn(on){
+      guest.hidden=on; sign.hidden=!on;
+      tabs.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===Number(on))));
+    }
+    tabs[0].onclick=()=>chooseSignIn(false);
+    tabs[1].onclick=()=>chooseSignIn(true);
+    $('.pass-reward').onclick=()=>{chooseSignIn(true); tabs[1].focus();};
+    chooseSignIn(tab==='signin' || !!accountSession);
+    const providers=$('#passProviders');
+    providersReady.then(()=>{
+      if(!providers.isConnected)return;
+      for(const [id,label] of availableProviders){
+        const btn=document.createElement('button');
+        btn.dataset.social=id;btn.textContent='Continue with '+label;
+        providers.append(btn);
+      }
+    });
+    const form=$('#pform');
+    form.onsubmit=async e=>{
+      e.preventDefault();
+      const btn=form.querySelector('button');
+      if(btn.disabled)return;
+      btn.disabled=true;
+      try {
+        const name=form.querySelector('input')?.value.trim();
+        if(!me && name)await join(name);
+        if(!form.isConnected)return;
+        closePanel();
+        if(!gate.hidden)await enter();
+      } catch(err){ toast(err.message); } finally {btn.disabled=false;}
+    };
+  }
   pbody.onclick = e => { const g=e.target.closest('[data-go]'), s=e.target.closest('[data-social]'); if (g) goTo(g.dataset.go); if (s) socialSignIn(s.dataset.social); };
   cleanup = () => { pbody.onclick = null; };
   if ($('#pav')) $('#pav').onclick = openAvatar;
-  if ($('#pform')) $('#pform').onsubmit = async e => { e.preventDefault(); try { await join(e.target.querySelector('input').value); openProfile(); } catch(err) { toast(err.message); } };
   if ($('#account-login')) $('#account-login').onsubmit = async e => {
     e.preventDefault(); const f = e.currentTarget, button=f.querySelector('button');
     try { saveAccountSetup(); button.disabled=true;
@@ -1974,7 +2032,7 @@ $('#genter').onclick = enter; gname.addEventListener('keydown', e => { if (e.key
 setMe(null);
 payReturn();
 restoreAccount();
-import('./arcade-home.js').then(({mountHome})=>mountHome({
+import('./arcade-home.js?v=passport1').then(({mountHome})=>mountHome({
   games:GAMES, openGame, openProfile, enter, toggleMute, muted:()=>muted,
   player:()=>auth.pid ? me : null, join, toast
 })).catch(err=>{gate.classList.add('classic');console.warn('Using classic entrance',err)});

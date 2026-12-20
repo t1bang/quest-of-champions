@@ -26,7 +26,7 @@ export async function mountHome({games, openGame, openProfile, enter, toggleMute
     }
     b.onclick=fn;parent.append(b);return b;
   }
-  const account=button(tools,'Sign in',openProfile);
+  const account=button(tools,'Sign in',()=>openProfile(player() ? 'guest' : 'signin'));
   const sound=button(tools,'Music',()=>{toggleMute();sync()});
   function sync(){
     const p=player();
@@ -64,7 +64,7 @@ export async function mountHome({games, openGame, openProfile, enter, toggleMute
   }
   const enterBtn=button(scene,'Enter the Arcade',()=>{
     if(!player() && !$('#gname').hidden) {
-      gate.classList.add('nickname');$('#gname').focus();
+      openProfile('guest');
     } else enter();
   },[506,352,656,122]);
   enterBtn.className='enter';
@@ -79,8 +79,6 @@ export async function mountHome({games, openGame, openProfile, enter, toggleMute
   }
   button(rail,'All games',()=>dialog.showModal()).textContent='ALL GAMES ›';
   for(const [id,...r] of picks)button(covers,byId.get(id).title,()=>choose(id),r);
-  const back=button(gate.querySelector('.gbox'),'Back to menu',()=>{gate.classList.remove('nickname');enterBtn.focus()});
-  back.textContent='‹ BACK TO MENU';back.className='homeBack';
   home.addEventListener('keydown',e=>{
     e.stopPropagation();
     if(!['ArrowRight','ArrowLeft','ArrowUp','ArrowDown'].includes(e.key))return;
