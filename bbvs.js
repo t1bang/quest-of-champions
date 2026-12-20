@@ -18,5 +18,5 @@ export const BBVS = {
   "room": "main",
   "slot": 6,
   "status": "playable",
-  "blurb": "41 fighters. Six Cedar Rapids arenas. Take the fight into the air, smash through the Skywalk rail or win a beam clash. Face the CPU in a best of three or practice in Training."
+  "blurb": "57 fighters. Six Cedar Rapids arenas. Take the fight into the air, smash through the Skywalk rail or win a beam clash. Face the CPU in a best of three or practice in Training."
 };
