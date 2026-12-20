@@ -54,3 +54,62 @@
 #gate:not(.hasHome):not([hidden]):not(.classic)::before{content:'';position:fixed;inset:0;z-index:1;background:#100519 url(arcade-home.webp) center/contain no-repeat;animation:bbaBoot 4s forwards;pointer-events:auto}
 @keyframes bbaBoot{0%,99%{visibility:visible}100%{visibility:hidden}}
 #gate:not(.hasHome):not([hidden]):not(.classic)::after{content:'LOADING ARCADE…';position:fixed;inset:0;z-index:2;display:grid;place-items:center;background:#0b011c99;color:white;text-shadow:0 2px 8px #090010;font:900 18px system-ui;letter-spacing:.12em;animation:bbaBoot 4s forwards}
+
+/* Keep the cabinet art and controls inside the usable screen on notched devices. */
+@media (pointer:coarse), (max-width:1120px), (max-height:640px) {
+  #gate.hasHome:not([hidden]){
+    padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    overflow-x:clip
+  }
+  #bbaHome{width:min(100%,calc((100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom))*1.7768))}
+  #bbaHome .tools button, #bbaHome .rail button, #bbaHome .enter, #bbaHome .cab,
+  #gate.hasHome :is(.homeBack,#genter), body:has(#gate.hasHome:not([hidden])) #panel :is(.x, .btn, .cf button) {
+    min-height:44px; min-width:44px
+  }
+  #gate.hasHome input,body:has(#gate.hasHome:not([hidden])) #panel input{font-size:16px}
+  #bbaHome button:active,#bbaGames button:active{filter:brightness(1.2);outline:2px solid #ffd544;outline-offset:-2px}
+  #bbaGames{max-height:calc(96dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));width:min(640px,calc(96vw - env(safe-area-inset-left) - env(safe-area-inset-right)))}
+  body:has(#gate.hasHome:not([hidden])) #panel{padding: max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
+  body:has(#gate.hasHome:not([hidden])) #panel .box{max-height:100%;overscroll-behavior:contain}
+}
+@media(max-aspect-ratio:6/5) {
+  #bbaHome{width:100%;padding:48px 0 12px;overflow:clip}
+  #bbaHome .tools:after{height:4.2cqw}
+  #bbaHome .rail button{font:900 clamp(14px,3.7vw,20px)/1.1 system-ui,sans-serif}
+  #bbaHome .covers{grid-template-columns:repeat(2,minmax(0,1fr));gap:2cqw}
+  #bbaHome .scene>button.enter{
+    top:65%;left:29%;width:42%;height:max(35%,44px);z-index:2;
+    background:linear-gradient(#fe333c,#e4001d 62%,#b40018);box-shadow:inset 0 0 0 2px #ff7164,0 3px #700017,0 0 12px #ff251977;
+    border-radius:2.2cqw
+  }
+  #bbaHome .enter::after{content:'ENTER THE ARCADE';font:italic 1000 clamp(11px,3.45cqw,26px)/1 system-ui,sans-serif;letter-spacing:-.04em;text-shadow:0 1px 2px #800;white-space:nowrap}
+  #bbaHome .scene>button.cab{height:60%;top:4%}
+  #bbaHome .cab:nth-of-type(2){left:0;width:18%}
+  #bbaHome .cab:nth-of-type(3){left:18%;width:14%;top:13%;height:51%}
+  #bbaHome .cab:nth-of-type(4){left:68%;width:14%;top:13%;height:51%}
+  #bbaHome .cab:nth-of-type(5){left:82%;width:18%;top:15%;height:80%}
+  #bbaHome .cab:nth-of-type(2){height:92%}
+}
+@media(min-aspect-ratio: 1201/1000) and (max-height:640px), (min-aspect-ratio:1201/1000) and (max-width:1120px){
+  #bbaHome .tools{width:max(16%,130px);height:max(7.6%,44px);border-bottom-left-radius:16px}
+  #bbaHome .tools button:first-child{font-size:max(12px,1.28cqw);flex:1;gap:4px}
+  #bbaHome .tools button:first-child:before{width:13px;height:13px}
+  #bbaHome .tools button+button{width:44px}
+  #bbaHome .tools svg{width:20px;height:20px}
+  #bbaHome .rail button{top:55%;transform:translateY(-50%);right:0;width:max(16%,110px);font:900 max(13px,1.6cqw)/1.1 system-ui,sans-serif;background:linear-gradient(90deg,#19051e00,#1a071f 10%,#16061f 96%);border-radius:12px 0 0 12px}
+  #bbaHome .scene>button.enter{top:44%;transform:translateY(-50%)}
+  #bbaHome .covers button{top:max(61.7%,calc(55% + 22px));height:min(35.5%,calc(44% - 22px))}
+  #bbaHome .cab:last-child{top:max(7.6%,44px);height:calc(49% - max(7.6%,44px))}
+}
+@media(pointer:coarse),(max-width:1120px){
+  body:has(#gate.hasHome:not([hidden])) #panel input{font:600 16px/1.25 system-ui,sans-serif;min-width:0}
+  #bbaHome .tools button:first-child{line-height:1.1}
+}
+@media(max-width:480px){
+  #bbaHome .enter::after{font-size:3.6cqw}
+  #bbaHome .covers button:last-child{width:48.94%}
+}
+@media(min-aspect-ratio:1201/1000) and (max-height:540px){
+  #bbaHome .tools{background:linear-gradient(#15051f 59%,#15051f00)}
+  #bbaHome .tools button{padding-bottom:10px}
+}
