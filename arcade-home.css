@@ -1,0 +1,56 @@
+#gate.hasHome:not([hidden]){background:#100519;z-index:9;padding:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;display:flex;flex-direction:column}
+#gate.hasHome:not(.nickname) .gbox,#gate.nickname #bbaHome{display:none}
+#gate.hasHome .gbox{margin:auto;padding:18px}
+.homeBack{display:block;margin:22px auto 0;border:0;background:none;color:#ffd66a;padding:12px}
+#bbaHome{--art:url(arcade-home.webp);position:relative;width:min(100%,177.68dvh);aspect-ratio:1672/941;flex:none;margin:auto;background:var(--art) center/100% 100%;container-type:inline-size}
+#bbaHome button,#bbaGames button{border:0;background:transparent;padding:0;display:grid;place-items:center;color:white;cursor:pointer;font:900 15px/1.1 system-ui,sans-serif;touch-action:manipulation}
+#bbaHome :is(.scene>button,.covers button){position:absolute;left:calc(var(--x)*100%/1672);top:calc(var(--y)*100%/941);width:calc(var(--w)*100%/1672);height:calc(var(--h)*100%/941);border-radius:1cqw}
+#bbaHome .scene>button.enter{border-radius:3cqw}
+#bbaHome .tools{position:absolute;top:0;right:0;width:16%;height:7.6%;display:flex;justify-content:center;align-items:center;background:linear-gradient(100deg,#1b0729,#100216);border-radius:0 0 0 2cqw;z-index:1}
+#bbaHome .tools button{font-size:1.25cqw;letter-spacing:.03em;width:69%;height:100%}
+#bbaHome .tools button+button{width:31%;border-left:1px solid #94639e}
+#bbaHome .tools svg{width:2cqw;height:2cqw}
+#bbaHome .tools button:first-child:before{content:'';width:1.3cqw;height:1.3cqw;background:radial-gradient(circle at 50% 26%,white 24%,transparent 26%),radial-gradient(ellipse 48% 45% at 50% 103%,white 95%,transparent 99%)}
+#bbaHome .tools button:first-child{display:flex;justify-content:center;gap:.55cqw}
+#bbaHome .rail strong{display:none}
+#bbaHome .rail button{position:absolute;right:1.5%;top:51%;width:14%;height:7%;font-size:0}
+#bbaHome button:focus-visible,#bbaGames button:focus-visible{outline:3px solid #fff;outline-offset:-3px;box-shadow:0 0 18px #ffbe29}
+#bbaHome button:active{box-shadow:inset 0 0 30px #ffda6088}
+@media(hover:hover){#bbaHome button:hover,#bbaGames button:hover{box-shadow:inset 0 0 0 3px #ffda55,0 0 22px #feb524;background-color:#fff1}}
+#bbaGames{position:fixed;inset:0;margin:auto;width:min(640px,94vw);max-height:88dvh;background:#160b26;color:white;padding:0 16px 16px;border:2px solid gold;border-radius:18px;overscroll-behavior:contain}
+#bbaGames::backdrop{background:#090015d9}
+#bbaGames header{display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:#160b26;font:22px var(--big);color:#ffc93a;padding:8px 0}
+#bbaGames>div{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+#bbaGames button{min-height:46px;min-width:44px;padding:8px;background:#321b48;border-radius:7px}
+#bbaGames>div button{border-left:4px solid;font-size:clamp(13px,3vw,16px)}
+#quickNick{padding:6px 0}
+#quickNick input{min-width:0}
+@media(max-aspect-ratio: 6/5){
+#bbaHome{width:100%;aspect-ratio:auto;background:#100519;padding:max(48px,calc(44px + env(safe-area-inset-top))) 0 calc(18px + env(safe-area-inset-bottom));margin:0 auto}
+#bbaHome .scene{position:relative;aspect-ratio:1672/478;background:var(--art) top/100% auto;isolation:isolate}
+#bbaHome .scene>button{top:calc(var(--y)*100%/478);height:calc(var(--h)*100%/478)}
+#bbaHome .scene>button.enter{min-height:44px;top:70%;height:30%;width:42%;left:29%}
+#bbaHome .tools{top:auto;bottom:100%;width:100%;height:44px;justify-content:space-between;border-radius:0}
+#bbaHome .tools:after{content:'';background:#100519;position:absolute;top:100%;right:0;width:16%;height:4.4vw;clip-path:polygon(0 0,100% 0,100% 100%,70% 82%,32% 84%)}
+#bbaHome .tools button:first-child{font-size:14px;width:auto;gap:8px;padding:0 18px}
+#bbaHome .tools button:first-child:before{width:16px;height:16px}
+#bbaHome .tools button+button{width:56px}
+#bbaHome .tools svg{width:23px;height:23px}
+#bbaHome .rail{display:flex;padding:10px 3%;align-items:center;justify-content:space-between}
+#bbaHome .rail strong,#bbaHome .rail button{display:block;position:static;width:auto;height:auto;font:clamp(14px,4vw,23px) var(--big);letter-spacing:.06em}
+#bbaHome .rail button{color:gold;min-height:44px}
+#bbaHome .covers{display:grid;grid-template-columns:1fr 1fr;padding:0 3%;gap:3vw}
+#bbaHome .covers button{position:relative;inset:auto;width:100%;height:auto;aspect-ratio:var(--w)/var(--h);border-radius:2.5vw;background:var(--art);background-size:calc(167200%/var(--w)) calc(94100%/var(--h));background-position:calc(100%*var(--x)/(1672 - var(--w))) calc(100%*var(--y)/(941 - var(--h)))}
+#bbaHome .covers button:last-child{grid-column:1/3;width:49%;justify-self:center}
+}
+#gate.hasHome{overflow-x:hidden}
+#bbaHome .tools button:first-child{align-items:center}
+@media(max-aspect-ratio:6/5){
+#bbaHome .tools:after{height:4.2vw;clip-path:none;width:16%;background:linear-gradient(175deg,#100519 60%,#30113b);border-bottom-left-radius:1vw}
+#bbaHome .rail button{font-weight:900}
+#bbaHome .rail strong{font-weight:900}
+#bbaHome .covers{gap:2vw}
+}
+#gate:not(.hasHome):not([hidden]):not(.classic)::before{content:'';position:fixed;inset:0;z-index:1;background:#100519 url(arcade-home.webp) center/contain no-repeat;animation:bbaBoot 4s forwards;pointer-events:auto}
+@keyframes bbaBoot{0%,99%{visibility:visible}100%{visibility:hidden}}
+#gate:not(.hasHome):not([hidden]):not(.classic)::after{content:'LOADING ARCADE…';position:fixed;inset:0;z-index:2;display:grid;place-items:center;background:#0b011c99;color:white;text-shadow:0 2px 8px #090010;font:900 18px system-ui;letter-spacing:.12em;animation:bbaBoot 4s forwards}

@@ -361,7 +361,7 @@ function frame(now, xf) {
   if (!xr && xf) return;                    // a leftover headset frame after VR ended
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
   // The embedded game owns the screen. Keep presence and account timers alive.
-  if (!xr && !$('#gf').hidden) {
+  if (!xr && (!$('#gf').hidden || !$('#gate').hidden)) {
     raf0 = requestAnimationFrame(frame);
     return;
   }
@@ -1974,6 +1974,10 @@ $('#genter').onclick = enter; gname.addEventListener('keydown', e => { if (e.key
 setMe(null);
 payReturn();
 restoreAccount();
+import('./arcade-home.js').then(({mountHome})=>mountHome({
+  games:GAMES, openGame, openProfile, enter, toggleMute, muted:()=>muted,
+  player:()=>auth.pid ? me : null, join, toast
+})).catch(err=>{gate.classList.add('classic');console.warn('Using classic entrance',err)});
 
 if ($('#featured')) $('#featured').onclick = openMyArcade;
 // Coarse foreground samples only. Never transmit coordinates or a movement path.
