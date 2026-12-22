@@ -22,8 +22,9 @@ var impact60=(()=>{
       if(r>.80||hole<cut)discard;
       float lit=dot(q,vec2(-.42,.74))+n*1.1;c*=lit>.30?1.18:lit>-.24?.80:.50;
       if(r>.735||hole<cut+.055)c*=.42;a=.94*(1.-smoothstep(.82,1.,age));}
-    else if(L.x<1.5){vec2 p=q;p.x+=.22*sin(p.y*4.+k+age*9.);float w=.62*(1.-smoothstep(-.9,.95,p.y))*(1.-.5*age);float r=abs(p.x)/max(w,.01);
-      if(r>1.||p.y<-.92)discard;c=r<.36?vec3(1.75,1.12,.30):r<.72?vec3(1.45,.46,.035):vec3(.74,.075,.012);a=1.-smoothstep(.72,1.,age);add=.12;}
+    else if(L.x<1.5){float y=(q.y+1.)*.5,t=age*5.5;float sw=(n2(vec2(q.x*.7,q.y*1.5-t),k)*.17+.10*sin(q.y*5.-t*3.+k))*y;float x=q.x+sw;float w=.66*pow(max(0.,1.-y),.62)*smoothstep(0.,.16,y)*(1.-.35*age);
+      float tn=n2(vec2(q.x*3.4,q.y*2.3-t*2.),k*1.3);float r=abs(x)/max(w,.01)+tn*.20*y+max(0.,tn)*.55*smoothstep(.35,1.,y)+.75*age*age*y;if(r>1.)discard;
+      c=r<.34?vec3(2.1,1.75,.85):r<.58?vec3(1.85,.98,.16):r<.82?vec3(1.5,.40,.035):r<.94?vec3(.78,.085,.012):vec3(.10,.012,.01);a=1.-smoothstep(.80,1.,age);add=.05;}
     else if(L.x<2.5){float r=length(q);if(r>1.)discard;a=(1.-r)*(1.-age);c=mix(C,vec3(3.),smoothstep(.55,0.,r));add=1.;}
     else if(L.x<3.5){if(abs(q.x)>.86||abs(q.y)>.86-.3*q.x*L.z)discard;c*=q.y>.1?1.12:.72;a=1.-smoothstep(.8,1.,age);}
     else {float r=abs(q.y);a=(1.-r)*(1.-smoothstep(.2,1.,abs(q.x)))*(1.-age)*.75;add=.7;}
@@ -45,9 +46,9 @@ var impact60=(()=>{
  const stone={rock:[0x5c5b5b,0x495150,0x766f72,0x525248,0x50575f],top:0x161624,deep:0x0d110d,dust:0xc6bdb4,chip:0x9aa0aa};
  const mats=[stone,asphalt,earth,brick,stone,asphalt,wood,court,asphalt,earth],here=()=>mats[bs.place60?.()??0]||stone;
  function palette(place,S,M,k,m){const w=mats[place]||stone;S.splice(0,S.length,...w.rock);if(w!==stone){k.setHex(w.top);M.setHex(w.deep);m.uniforms.warmDeck.value=0}return !!w.long}
- function smoke(p,n,power,dir,o={}){const w=here(),count=Math.round(n*quality());
+ function smoke(p,n,power,dir,o={}){const w=here(),calm=typeof fin65==='object'&&fin65?.on?.45:1,count=Math.round(n*quality()*calm);
   for(let i=0;i<count;i++){const a=(i+rnd()*.8)/count*6.283,s=R(1.6,4.6)*power*(o.speed||1),v=V(Math.cos(a)*s,R(.2,1.5)*power*(o.lift||1),Math.sin(a)*s);if(dir)v.addScaledVector(dir,R(.4,2.2)*power);
-   put(0,p.clone().add(V(Math.cos(a)*.22,R(.04,.22),Math.sin(a)*.22)),v,R(.26,.62)*(.55+.7*power),R(.38,.78)*(.8+.45*power),o.color||w.dust,{grow:1.25,drag:3.6,spin:.4})}}
+   put(0,p.clone().add(V(Math.cos(a)*.22,R(.04,.22),Math.sin(a)*.22)),v,R(.26,.62)*(.55+.7*power),R(.38,.78)*(.8+.45*power)*(calm<1?.7:1),o.color||w.dust,{grow:1.25,drag:3.6,spin:.4})}}
  function chips(p,n,power,dir,color){const w=here();for(let i=0,c=Math.round(n*quality());i<c;i++){const v=V(R(-3,3),R(2,6.2),R(-3,3)).multiplyScalar(.55+.6*power);if(dir)v.addScaledVector(dir,R(0,2.4));
   put(3,p.clone().add(V(R(-.3,.3),R(.05,.3),R(-.3,.3))),v,R(.035,.10),R(.7,1.5),color??(i%3?w.chip:w.dust),{g:-9.5,drag:.9,spin:3.2,grow:0})}}
  function embers(p,n,color,gain=3){for(let i=0,c=Math.round(n*quality());i<c;i++)put(2,p.clone().add(V(R(-.4,.4),R(0,.5),R(-.4,.4))),V(R(-2.4,2.4),R(1.4,5.6),R(-2.4,2.4)),R(.025,.07),R(.5,1.5),color,{g:-1.6,drag:1.3,grow:-.4,gain})}
@@ -67,13 +68,13 @@ var impact60=(()=>{
   reset(){pool.length=fires.length=queue.length=0;wear=0;for(const b of body){b.s=b.v=b.jolt=0;b.when=-9}for(const f of Ht)f.splat60=null;mesh.visible=false;stats[0]=stats[1]=0},
   strike(t,f,key,power,dir,point,combo){const heavy=['l','o','launch','t','beam'].includes(key),b=body[f.i];
    b.jolt=heavy?1:.45;b.x=dir.x;b.z=dir.z;squash(f,heavy?.16:.07);squash(t,heavy?-.10:-.04);
-   if(heavy){smoke(point.clone().add(V(0,-.05,0)),5,.5,dir,{color:0xf4eee6,speed:.7});embers(point,9,t.col,3)}
+   if(heavy){smoke(point.clone().add(V(0,-.05,0)),3,.3,dir,{color:0xf4eee6,speed:.7});embers(point,9,t.col,3)}
    if(f.y<.1&&heavy)smoke(V(f.x,.02,f.z),6,.42,dir)},
   slam(f,power){const p=V(f.x,.03,f.z),d=V(f.vx,0,f.vz);squash(f,.34*power);smoke(p,12,power);chips(p,18,power);
    hurt(f,14+58*power,power>.72?'GROUND SMASH':null);wear+=power;
    if(power>.9||wear>2.6){if(wear>2.6)wear-=2.6;fissure(p,d,f.drive?.color??f.col,power);Ss('STAGE <b>BREAK</b>',.7);embers(p,16,0xff9a3c)}},
   wall(f,power,sx,sz,vx,vz){const n=V(sx?Math.sign(f.x):0,0,sz?Math.sign(f.z):0),p=V(f.x,f.y+.9,f.z).addScaledVector(n,.35),ring=bs.place60?.()===6;
-   squash(f,.42*power);smoke(p,13,power,n.clone().negate());chips(p,ring?6:22,power,n.clone().negate());wear+=power*.7;
+   squash(f,.42*power);smoke(p,7,power*.75,n.clone().negate());chips(p,ring?6:22,power,n.clone().negate());wear+=power*.7;
    hurt(f,30+72*power,ring?'ROPE WHIP':'WALL SMASH');
    // Ropes throw the fighter back in. Solid walls hold them for a beat, then let go.
    if(ring){f.vx=sx?-vx*.62:f.vx;f.vz=sz?-vz*.62:f.vz;f.vy=Math.max(f.vy,3.1);f.stun=Math.max(f.stun,.5)}
@@ -83,7 +84,7 @@ var impact60=(()=>{
    for(const f of Ht)if((f.drive||f.stun>0)&&Math.hypot(f.x-at.x,f.z-at.z)<2.1&&!f.cut60){f.cut60=.5;hurt(f,26+20*power,'SMASHED THROUGH')}},
   blast(x,z,wreck){const p=V(x,.35,z);chips(p,14,.8,null,0xc9d3dc);if(!wreck){smoke(p,6,.6);return}
    smoke(p,18,1.15,null,{color:0x4a4247,lift:2.6});smoke(p,9,.9,null,{color:0xffa24a,lift:2.1,speed:.6});embers(p,46,0xff7a22,4);
-   for(let i=0;i<16;i++)put(1,p.clone().add(V(R(-.8,.8),R(0,.7),R(-.8,.8))),V(R(-1.4,1.4),R(1.6,4),R(-1.4,1.4)),R(.6,1.25),R(.35,.75),0xffffff,{grow:.7,drag:2,spin:.1});
+   for(let i=0;i<16;i++)put(1,p.clone().add(V(R(-.8,.8),R(0,.7),R(-.8,.8))),V(R(-1.4,1.4),R(1.6,4),R(-1.4,1.4)),R(.8,1.7),R(.35,.75),0xffffff,{grow:.7,drag:2,spin:.1});
    k0=Math.max(k0,.12);d0=1.3;Qs=Math.max(Qs,.1);Un(90,24,.7,.5);Un(1800,200,.5,.3);
    const ix=cl(x,-8.7,8.7),iz=cl(z,-5.7,5.7);fires.push({x:ix,z:iz,r:1.25,t:4.2,e:0,b:[0,0]});if(fires.length>3)fires.shift();
    for(const f of Ht){const d=Math.hypot(f.x-x,f.z-z);if(d<3.4&&f.y<2.4){const k=1-d/3.4,u=V(f.x-x,0,f.z-z).normalize();hurt(f,46+64*k,'CAR BLAST');
@@ -113,6 +114,11 @@ var impact60=(()=>{
     if(p.kind===3&&p.p.y<.03){p.p.y=.03;p.v.set(0,0,0);p.spin=0}p.rot+=p.spin*dt}cursor=0;
    for(const p of pool){const u=p.age/p.life,w=p.size*Math.max(.05,1+p.grow*(1-(1-u)*(1-u)));A.at.setXYZW(n,p.p.x,p.kind?p.p.y:Math.max(p.p.y,w*.40),p.p.z,w);A.look.setXYZW(n,p.kind,u,p.seed,p.rot);A.ink.setXYZ(n,p.c.r,p.c.g,p.c.b);A.run.setXYZ(n,p.v.x,p.v.y,p.v.z);n++}
    geo.instanceCount=n;mesh.visible=n>0;if(n)for(const k in A)A[k].needsUpdate=true},
+  // Study 65: rock and sparks lifted by a beam struggle, and the burst behind a cinematic hit.
+  storm65(p,cb,time){const w=here();for(let i=0;i<(Ra===0?1:2);i++){const f=cb[i%2].f,a=rnd()*6.283,r=R(.5,2.9),q=V(p.x+Math.cos(a)*r,.05,p.z+Math.sin(a)*r);if(rnd()<.55)put(3,q,V(R(-.5,.5),R(1.4,4.2),R(-.5,.5)),R(.05,.15),R(.6,1.3),w.rock[(rnd()*w.rock.length)|0],{g:.6,drag:.8,spin:2,grow:0});
+    put(2,p.clone().add(V(R(-.4,.4),R(-.4,.4),R(-.4,.4))),V(R(-7,7),R(-3,7),R(-7,7)),R(.03,.07),R(.25,.6),f.col,{drag:1.6,grow:-.4,gain:3.4});if(rnd()<.3)put(0,q,V(Math.cos(a)*3.4,R(.3,1),Math.sin(a)*3.4),R(.3,.6),R(.4,.7),w.dust,{grow:1.3,drag:2.6,spin:.4})}k0=Math.max(k0,.012+.00012*time)},
+  burst65(p,power,dir,f,floor){smoke(V(p.x,.05,p.z),2+4*power,.45+.4*power,floor?null:dir);chips(V(p.x,.1,p.z),6+18*power,.6+.6*power,dir);embers(p,10+26*power,f.col,3.6)},
+  slam65(p,dir,color){for(let i=0;i<4;i++){const a=i*1.571+.4;fissure(p,V(Math.cos(a),0,Math.sin(a)),color,1)}smoke(p,9,.9);chips(p,40,1.2)},
   // Presentation only: squash, stretch and the hitstop rattle. Never written back to the fight.
   pose(f,dt){const b=body[f.i],p=f.profile;if(!f.root.visible)return;
    if(ve!=='fight'&&ve!=='round'&&ve!=='pause'){if(b.s||b.v){b.s=b.v=0;f.root.scale.set(p.build,p.height,1+.55*(p.build-1))}return}
