@@ -30,6 +30,17 @@ export async function mountHome({games, openGame, openProfile, enter, toggleMute
   const sound=button(tools,'Music',()=>{toggleMute();sync()});
   function sync(){
     const p=player();
+    // The Cedar cabinet may open while a returning player's session is loading.
+    if(p){
+      const prompt=$('#pbody form#quickNick[data-game="cedar"]');
+      const play=$('#pbody #gplay');
+      if(prompt && play){
+        const focused=prompt.contains(document.activeElement);
+        prompt.remove();
+        play.hidden=false;
+        if(focused)play.focus({preventScroll:true});
+      }
+    }
     account.textContent=p ? 'ACCOUNT' : 'SIGN IN';
     account.title=p ? p.name+' · '+p.tokens+' tokens' : 'Sign in';
     account.setAttribute('aria-label',account.title);
@@ -49,7 +60,7 @@ export async function mountHome({games, openGame, openProfile, enter, toggleMute
     const play=$('#gplay');
     if(!play || player() || $('#pbody form#quickNick') || id==='cacheout')return;
     const f=document.createElement('form');
-    f.id='quickNick'; f.className='cf';
+    f.id='quickNick'; f.className='cf'; f.dataset.game=id;
     f.innerHTML='<input aria-label="Player name" placeholder="PLAYER NAME" minlength="2" maxlength="16" required autocomplete="off"><button class="btn go">JOIN FREE</button>';
     play.before(f);
     play.hidden=true;
