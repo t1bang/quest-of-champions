@@ -19,11 +19,11 @@ EDITS=[
  ('glass rail','return GA.has(iA)||(GA.set(iA,rA.clone()),sA(pA)),PA.copy(XA.localToWorld(rA)),pA}','return GA.has(iA)||(GA.set(iA,rA.clone()),sA(pA),impact60.shatter(PA.clone(),1.2,.6,0xbfe9f7,0x7fc4dc,.9)),PA.copy(XA.localToWorld(rA)),pA}'),
  ('boards','T.stress<T.threshold))){T.m.visible=!1,w=1;','T.stress<T.threshold))){T.m.visible=!1,w=1;impact60.shatter(T.m.position,T.width,T.height,T.fg,T.bg,I);'),
  ('vehicles','L.hp=Math.max(0,L.hp-(W>.82?2:1)),L.kick=1,w=1;','L.hp=Math.max(0,L.hp-(W>.6?2:1)),L.kick=1,w=1,impact60.blast(L.x,L.z,!L.hp&&!L.cart);'),
- ('face module','function sculpt38(t){',src('print61.js')+'\n'+src('hair61.js')+'\n'+src('face60.js')+'\nfunction sculpt38(t){'),
+ ('face module','function sculpt38(t){',src('print61.js')+'\n'+src('leg64.js')+'\n'+src('drape62.js')+'\n'+src('joint63.js')+'\n'+src('hair61.js')+'\n'+src('face60.js')+'\nfunction sculpt38(t){'),
  ('face dress',' const shader=o.shader=new It.ShaderMaterial({\n  uniforms:Object.fromEntries(Object.entries(u)',' face61.dress(u,id,m);\n const shader=o.shader=new It.ShaderMaterial({\n  uniforms:Object.fromEntries(Object.entries(u)'),
  ('face paint','paint+(ink59[id]||"")+"\\n if(floor','paint+(ink59[id]||"")+(m.iris?face61.paint:"")+"\\n if(floor'),
  ('face head',"fragmentShader:('uniform mat3 normalMatrix;","fragmentShader:((m.iris?face61.head:'')+'uniform mat3 normalMatrix;"),
  ('face shape','for(const part of unpack55(id)){','for(const part of face61.shape(unpack55(id),id,m)){'),
- ('collar seam',' split51(t);\n if(id===',' split51(t);collar61(t);print61.body(t);\n if(id==='),
+ ('collar seam',' split51(t);\n if(id===',' split51(t);collar61(t);print61.body(t);leg64.apply(t);drape62.apply(t);joint63.paint(t,joint63.sculpt(t));joint63.press(t);\n if(id==='),
  ('jory face','const old=id==="jory", color','const old=id==="jory"&&!m.iris, color'),
 ]

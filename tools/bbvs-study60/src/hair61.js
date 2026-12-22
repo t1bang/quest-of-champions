@@ -25,7 +25,11 @@ const hair61=(()=>{
   }
   return {out,rest};
  }
- function at(st,s){
+ function at(st,s){const o=base(st,s),f=st.flow;if(!f)return o;const u=clamp(s/(st.L||1),0,1);
+  // Lift the bundle off the head and sweep it back, more toward the tips. Strands that frame the face stay put.
+  const root=st.rings[0].c,face=clamp((o.c[2]-.15)/.45,0,1)*clamp((.75-o.c[1])/.4,0,1),k=Math.pow(u,1.15)*(1-.85*face),r=Math.hypot(o.c[0],o.c[2]+.25)||1,L=Math.min(1,st.L/2.2),j=.7+.6*H(st.id*3.7);
+  o.c=[o.c[0]+o.c[0]/r*f[0]*L*Math.sqrt(u)*(1-.6*face)*j,o.c[1]+f[2]*L*k*j*(1-.35*u),o.c[2]-f[1]*L*k*j+(o.c[2]+.25)/r*f[0]*.5*L*Math.sqrt(u)*(1-.8*face)];if(f[3])o.c[1]+=f[3]*Math.sin(Math.PI*Math.min(1,u*1.35))*(1-.55*u);return o}
+ function base(st,s){
   const R=st.rings;let k=1;while(k<R.length-1&&R[k].s<s)k++;const a=R[k-1],b=R[k],u=clamp((s-a.s)/((b.s-a.s)||1),0,1);
   // Catmull-Rom centre line keeps the long curves smooth at the higher ring count.
   const z=R[Math.max(0,k-2)].c,y=R[Math.min(R.length-1,k+1)].c,mix=(p,q)=>p.map((x,i)=>x+(q[i]-x)*u);
@@ -62,16 +66,65 @@ const hair61=(()=>{
    return {attributes,ix:(this.n>65535?Uint32Array:Uint16Array).from(this.ix),k:3};
   }
  }
- const blend=(a,b,u)=>a.map((x,i)=>x+(b[i]-x)*u);
+ var blend=(a,b,u)=>a.map((x,i)=>x+(b[i]-x)*u);
+ const pulled=s=>{const t=s.rings[s.rings.length-1].c;return s.L>1.1&&s.L<2.7&&t[1]>.25&&t[2]<-.2};
+ // Close bald gaps in tied hair: slip a new row between any two neighbours that sit too far apart.
+ function fill(list){
+  for(let pass=0;pass<2;pass++){
+   const S=list.filter(s=>pulled(s)&&s.R>.05).map(s=>{const p=at(s,s.L*.45).c;return{s,p}}),add=[];
+   S.forEach((A,i)=>{let near=S.map((B,j)=>({B,j,d:Math.hypot(...A.p.map((x,k)=>x-B.p[k]))})).filter(q=>q.j!==i).sort((x,y)=>x.d-y.d).slice(0,5);
+    for(const {B,j,d} of near){if(j<i||d<A.s.R*2.3||d>.62)continue;
+     const N=14,rings=[],mid=A.p.map((x,k)=>(x+B.p[k])/2);if([...S,...add].some(q=>q!==A&&q!==B&&Math.hypot(...q.p.map((x,k)=>x-mid[k]))<A.s.R*1.25))continue;
+     for(let k=0;k<=N;k++){const u=k/N,a=at(A.s,u*A.s.L),b=at(B.s,u*B.s.L),c=blend(a.c,b.c,.5),o=[0,.25,-.05],l=len(c.map((x,q)=>x-o[q])),w=(len(a.c.map((x,q)=>x-o[q]))+len(b.c.map((x,q)=>x-o[q])))/2;
+      rings.push({c:c.map((x,q)=>o[q]+(x-o[q])*w/l),r:(a.r+b.r)/2,q:blend(a.q,b.q,.5),m:a.m.map((m,i)=>blend(m,b.m[i],.5))})}
+     let L=0;rings.forEach((r,k)=>{r.s=k?L+=len(r.c.map((x,q)=>x-rings[k-1].c[q])):0;r.t=r.s});
+     const s={rings,L,R:A.s.R,props:A.s.props,v:[]};add.push({s,p:mid});
+    }});
+   list.push(...add.map(a=>a.s));
+  }
+ }
  function rebuild(parts,id,o){
   const w=o.w,long=parts.find(p=>p.k===3),mesh=new Mesh(),st=o.st&&o.st.slice(0,3).map(x=>x*255),mob=typeof compact55!=='undefined'&&compact55;
   if(w===undefined||(!long&&w!==3))return parts;
   const {out,rest}=long?read(long):{out:[],rest:new Set()};if(long)mesh.copy(long,rest);
-  const strands=out.filter(s=>s.L>1.05||w!==3),dye=o.hc&&o.hc.map(x=>x*255);
-  const tint=(q,u,seed)=>{let c=dye?blend(dye.map(x=>x*(.72+.5*H(seed+3))),q,.15):q;if(!st)return c;
+  const strands=out.filter(s=>s.L>1.05||w!==3);if(o.tie)fill(strands);const dye=o.hc&&o.hc.map(x=>x*255);let strandL=9;
+  const tint=(q,u,seed)=>{let c=dye?blend(dye.map(x=>x*(.72+.5*H(seed+3))),q,.15):q;if(!st||w!==2&&o.flow&&strandL<1.9)return c;
    if(w===2)return H(seed)<o.st[3]?blend(c,st,.92):c;
    return H(seed)<.3+o.st[3]*.8?blend(c,st,clamp((u-.25)*1.6,0,1)*(.45+.5*H(seed+1))):c};
+  const S01=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
+  // Combed-back hair: broad flat ribbons hugging the scalp, meeting at the tie.
+  const flat=(s,n)=>{
+   const L=s.L,N=mob?9:16,path=[];for(let k=0;k<=N;k++){const u=k/N,p=at(s,u*L),q=nrm([p.c[0],p.c[1]-.25,p.c[2]+.05]);path.push({...p,c:p.c.map((x,i)=>x-q[i]*(.045-.02*Math.sin(Math.PI*u))),r:s.R*(1.25-.35*u)*(.72+.28*S01(0,.12,u)),t:u*L,q:tint(p.q,0,n).map(x=>x*(.84+.3*H(n*3.1)))})}
+   mesh.tube(path,8,s.props,(a,t)=>1+.10*Math.sin(3*a+n),.62);
+  };
+  // Drawn locks: thick clumps that wave or curl and end in a point.
+  const locks=(s,n)=>{
+   const L=s.L,[amp,turn,thick,count]=o.clump,C=mob?Math.min(2,count):count;
+   for(let h=0;h<C;h++){
+    const seed=n*4.7+h*19,len=L*(h?.80+.24*H(seed+1):1),N=clamp(Math.round(len/(mob?.15:turn<.5?.13:.095)),9,58),path=[],ph=H(seed)*6.28,dir=H(seed+2)>.5?1:-1,rate=turn*(.85+.35*H(seed+4)),shade=.80+.42*H(seed+6),oa=h*2.4+n;
+    let u0=[1,0,0];
+    for(let k=0;k<=N;k++){const u=k/N,l=u*len,p=at(s,l),q=at(s,Math.min(L,l+.05)),b=at(s,Math.max(0,l-.05)),T=nrm(q.c.map((x,i)=>x-b.c[i])),v=nrm(cross(T,u0));u0=nrm(cross(v,T));
+     const a=ph+dir*l*rate*6.283,A=amp*S01(0,.3,u)*(.75+.5*H(seed+3))*(1-.25*u),off=h?s.R*(.75+.9*u):0;
+     path.push({...p,c:p.c.map((x,i)=>x+(u0[i]*Math.cos(a)+v[i]*Math.sin(a))*A+(u0[i]*Math.cos(oa)+v[i]*Math.sin(oa))*off),r:s.R*thick*(h?.74:1)*(.70+.30*S01(0,.2,u))*Math.max(.05,Math.pow(1-u*u*u,.8)),t:l,q:tint(p.q,u,seed).map(x=>x*shade)})}
+    mesh.tube(path,mob?5:7,s.props,(a,t)=>1+.10*Math.sin(3*a+t*2),.66);
+   }
+  };
+  // A gathered puff: curls wrapped over a ball.
+  if(o.bun&&strands.length){
+   const [bx,by,bz,BR,num]=o.bun,src=strands[0],m=[0,1,2,3].map(()=>[0,0,0]),q0=src.rings[0].q,lat=[];
+   for(let k=0;k<=10;k++){const a=k/10*Math.PI;lat.push({c:[bx,by-BR*.8*Math.cos(a),bz],r:Math.max(.02,BR*.82*Math.sin(a)),t:k*.1,q:tint(q0,0,1).map(x=>x*.62),m})}
+   mesh.tube(lat,12,src.props);
+   for(let n=0;n<(mob?num*.6|0:num);n++){const path=[],f=n*2.39996,h0=1-2*(n+.5)/num,tw=(H(n)>.5?1:-1)*(.7+.6*H(n+2)),sh=.82+.38*H(n+5);
+    for(let k=0;k<=16;k++){const u=k/16,th=Math.acos(clamp(h0,-1,1))+(u-.5)*1.1,az=f+tw*u,w2=Math.sin(u*11+n)*.05,rr=BR*(.93+.12*Math.sin(Math.PI*u)+.05*H(n+7));
+     path.push({c:[bx+rr*Math.sin(th+w2)*Math.cos(az+w2),by+rr*Math.cos(th+w2)*.92,bz+rr*Math.sin(th+w2)*Math.sin(az+w2)],r:BR*.21*Math.max(.12,Math.sin(Math.PI*clamp(u*.92+.06,0,1))),t:u*BR*2,q:tint(q0,u*.5,n).map(x=>x*sh),m})}
+    mesh.tube(path,6,src.props,(a,t)=>1+.10*Math.sin(3*a+t*3),.7)}
+  }
   strands.forEach((s,n)=>{
+   // Hair pulled into a tie lies flat on the head. Only the loose tail gets swept.
+   const swept=o.tie&&pulled(s),frame=o.tie&&s.L<2.9&&s.rings[0].c[2]>.1;
+   s.id=n;s.flow=swept||frame?0:o.flow;strandL=s.L;
+   if(swept&&(w===0||w===3)){flat(s,n);return}
+   if(o.clump){locks(s,n);return}
    const L=s.L,R=s.R,many=strands.length;
    if(w===2){
     // Three-strand plait. Alternate lobes swell left and right, the shader draws the crossings.
@@ -106,11 +159,11 @@ const hair61=(()=>{
     }
    }else{
     // Waves: a flat main lock plus two fine ones that leave the bundle at the ends.
-    const extra=many>66||mob?1:2;
+    const extra=(many>66||mob?1:2)+(o.fill>1.8&&!mob?2:0);
     for(let h=0;h<=extra;h++){
      const seed=n*3.3+h*23,N=clamp(Math.round(L/.11),6,44),path=[],ph=H(seed)*6.28;
-     for(let k=0;k<=N;k++){const u=k/N,p=at(s,u*L),spread=h?R*(.7+1.3*u*H(seed+2)):0,wav=.035*Math.sin(u*L*4.5+ph)*u;
-      path.push({...p,c:[p.c[0]+Math.cos(ph)*spread+wav,p.c[1]+Math.sin(ph*1.7)*spread*.5,p.c[2]+Math.sin(ph)*spread-wav],r:p.r*(h?.42:.92)*(1-.75*u*u*u),t:p.t,q:tint(p.q.map(x=>x*(h?1.12:1)),u,seed)})}
+     for(let k=0;k<=N;k++){const u=k/N,p=at(s,u*L),spread=h?R*(.7+1.3*u*H(seed+2))*(o.fill||1):0,wav=.035*Math.sin(u*L*4.5+ph)*u;
+      path.push({...p,c:[p.c[0]+Math.cos(ph)*spread+wav,p.c[1]+Math.sin(ph*1.7)*spread*.5,p.c[2]+Math.sin(ph)*spread-wav],r:p.r*(h?(o.fill?.62:.42):.92)*(1-.75*u*u*u),t:p.t,q:tint(p.q.map(x=>x*(h?1.12:1)),u,seed)})}
      mesh.tube(path,h?5:8,s.props,h?null:(a,t)=>1+.09*Math.sin(3*a+t*2.5),h?1:.72);
     }
    }
@@ -128,15 +181,15 @@ const hair61=(()=>{
   if(o.afro)order.push(...[...Array(cap.ix.length/3|0).keys()].map(i=>-1-i).sort((a,b)=>H(a)-H(b)));
   const top=out.length?Math.min(...out.map(s=>s.rings[0].c[1])):.6;
   for(let i of order){
-   let c;if(i<0){const f=(-1-i)*3,v=[cap.ix[f],cap.ix[f+1],cap.ix[f+2]],a=H(i),b=H(i+.5)*(1-a);i=v[0];if(pr[i*4]!==5)continue;c=[0,1,2].map(j=>P[v[0]*3+j]*(1-a-b)+P[v[1]*3+j]*a+P[v[2]*3+j]*b)}else c=[P[i*3],P[i*3+1],P[i*3+2]];const l=(Q[i*3]+Q[i*3+1]+Q[i*3+2])/3;if(!o.afro&&(c[1]<Math.max(.44,top-.02)&&c[2]>-.2||c[1]<.5&&c[2]<=-.2))continue;if(!o.st&&!o.afro&&l>95)continue;
+   let c;if(i<0){const f=(-1-i)*3,v=[cap.ix[f],cap.ix[f+1],cap.ix[f+2]],a=H(i),b=H(i+.5)*(1-a);i=v[0];if(pr[i*4]!==5)continue;c=[0,1,2].map(j=>P[v[0]*3+j]*(1-a-b)+P[v[1]*3+j]*a+P[v[2]*3+j]*b)}else c=[P[i*3],P[i*3+1],P[i*3+2]];const l=(Q[i*3]+Q[i*3+1]+Q[i*3+2])/3;if(!o.afro&&(c[1]<Math.max(o.low?.36:.44,o.low?.3:top-.02)&&c[2]>-.2||c[1]<(o.low??.5)&&c[2]<=-.2))continue;if(!o.st&&!o.afro&&l>95)continue;
    if(pts.some(q=>Math.hypot(q.c[0]-c[0],q.c[1]-c[1],q.c[2]-c[2])<gap*.82))continue;pts.push({c,i});if(pts.length>(mob?220:o.afro?900:380))break;
   }
   for(const {c,i} of pts){
-   const nn=nrm([N[i*3],N[i*3+1],N[i*3+2]]),u=nrm(cross(nn,[.3,.2,1])),v=cross(nn,u),K=o.afro?7:8,seed=i*1.7+c[0]*31,path=[],R=gap*(.32+.10*H(seed)),dir=H(seed+3)>.5?1:-1;
+   const nn=nrm([N[i*3],N[i*3+1],N[i*3+2]]),u=nrm(cross(nn,[.3,.2,1])),v=cross(nn,u),K=o.afro?7:8,seed=i*1.7+c[0]*31,path=[],R=gap*(o.afro?.32+.10*H(seed):.20+.10*H(seed)),dir=H(seed+3)>.5?1:-1;
    let q=[Q[i*3],Q[i*3+1],Q[i*3+2]].map(x=>x*.9+10);if(o.st){const s=c[0]*.55+c[2]*.12+c[1]*.35,m=Math.abs(((s*2.6+9)%1)-.5);if(m<.16*o.st[3])q=o.st.slice(0,3).map(x=>x*255*(.8+.4*H(seed)));else q=[30,17,19]}
    if(o.hc)q=o.hc.map(x=>x*255*(.7+.5*H(seed)));
    if(o.front&&blond(...c))q=o.front.map(x=>x*255*(.8+.25*H(seed)));
-   for(let k=0;k<=K;k++){const a=k/K*(o.afro?5.6:6.4)*dir+seed,r=R*(1-.45*k/K),h=gap*(.02+.50*k/K);path.push({c:c.map((x,j)=>x+nn[j]*h+(u[j]*Math.cos(a)+v[j]*Math.sin(a))*r),r:gap*(o.afro?.27:.31)*(k===K?.5:1),t:k/K*.4,q,m:[[0,0,0],[0,0,0],[0,0,0],[0,0,0]]})}
+   for(let k=0;k<=K;k++){const a=k/K*(o.afro?5.6:4.4)*dir+seed,r=R*(1-.35*k/K),h=gap*(o.afro?.02+.50*k/K:.02+(.62+.5*H(seed+9))*k/K);path.push({c:c.map((x,j)=>x+nn[j]*h+(u[j]*Math.cos(a)+v[j]*Math.sin(a))*r),r:gap*(o.afro?.27*(k===K?.5:1):.40*(1-.55*(k/K)**2)),t:k/K*.4,q,m:[[0,0,0],[0,0,0],[0,0,0],[0,0,0]]})}
    mesh.tube(path,5,[5,1,3,0]);
   }
  }
@@ -160,18 +213,18 @@ const hair61=(()=>{
     ink=.42*(1.-edge61(.13,q))*(1.-.6*far);L+=.16*sin(q*3.1416)-.07;gl=edge61(.60,sin(q*3.1416)*.4+n.y*.42-n.x*.22);
    }else if(strand>.5&&W<.5){
     float s=sin(a*6.+2.*sin(t*3.)+t*1.3),s2=sin(a*13.-t*2.);
-    ink=.7*edge61(.62,s)*(1.-far);L+=.12*s2;float sh=n.y*.60-n.x*.32+n.z*.42;gl=edge61(.74,sh+.09*s2+.05*sin(t*5.))*(1.-ink);
+    ink=.5*edge61(.70,s)*(1.-far);L+=.12*s2;float sh=n.y*.60-n.x*.32+n.z*.42;gl=edge61(.74,sh+.09*s2+.05*sin(t*5.))*(1.-ink);
    }else if(strand>.5){gl=edge61(.74,n.y*.6-n.x*.35+n.z*.42+.10*sin(t*9.));L+=.10;float cs=sin(a*5.+1.6*sin(t*6.)+t*4.);ink=.5*edge61(.70,cs)*(1.-far);L+=.10*sin(a*9.+t*7.);}
    if(cap>.5){
     // Scalp under long hair: dark roots with parted rows, blended into a drawn hairline.
-    float rows=sin(atan(local.x,local.y+.25)*34.);ink=.55*edge61(.55,rows);L-=.1;
+    float rows=sin(atan(local.x,local.y+.25)*34.);ink=(W>.5?.55:.18)*edge61(.55,rows);L-=.1;if(weave61.z>.5)base=hairInk61*.8;
    }
    vec3 dk=base*vec3(.34,.29,.38),md=base,hi=mix(base*1.5+vec3(.035,.025,.03),hairLit61,weave61.z>.5?.62:.20+.35*band(.10,.5,lumB));
    if(W<.5&&lumB>.1)hi=mix(hi,color*2.1+vec3(.16,.09,.05),.75);
    if(lumB<.16&&W>.5)hi=vec3(.24,.185,.19)+base*.8;
    vec3 h=mix(dk,md,edge61(.12,L));h=mix(h,mix(md,hi,.38),edge61(.56,L));h=mix(h,hi,gl*band(.1,.5,L)*.92);
    h=mix(h,dk*.45,ink*.85);
-   h*=1.-.72*(1.-band(.02,.22,n.z));
+   h*=1.-(W<.5?.42:.72)*(1.-band(.02,.22,n.z));
    h+=backColor*.42*band(.74,.95,n.x*.88+n.y*.45)*(1.-band(.15,.55,n.z));
    c=h*mix(vec3(1.),keyColor.rgb,.25);
   }

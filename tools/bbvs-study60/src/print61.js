@@ -1,6 +1,12 @@
 // ---- Study 61. Drawn shirt art, camouflage and face marks. Original artwork, painted once to a small canvas ----
 const print61=(()=>{
  const art={
+  arnold:[0,1.385,.150,.150,(c)=>{ // plain player number, outlined
+   c.textAlign='center';c.lineJoin='miter';c.miterLimit=3;c.font='900 330px Impact,"Arial Black",sans-serif';c.save();c.translate(256,390);c.scale(1.12,1);c.lineWidth=52;c.strokeStyle='#f3eee2';c.strokeText('10',0,0);c.lineWidth=30;c.strokeStyle='#c4141c';c.strokeText('10',0,0);c.fillStyle='#f3eee2';c.fillText('10',0,0);c.restore()}],
+  skinny:[0,1.395,.125,.125,(c)=>{ // star roundel
+   c.fillStyle='#e3186a';c.beginPath();c.arc(256,256,246,0,7);c.fill();c.fillStyle='#120d18';c.beginPath();c.arc(256,256,206,0,7);c.fill();c.fillStyle='#2347b8';c.beginPath();c.arc(256,256,194,0,7);c.fill();
+   c.fillStyle='#16307f';for(let i=0;i<9;i++){c.beginPath();c.moveTo(90+i*42,430-i*8);c.lineTo(150+i*42,300-i*6);c.lineTo(110+i*42,440-i*8);c.fill()}
+   const st=(r,q)=>{c.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,R=i%2?r*.40:r;c.lineTo(256+R*Math.cos(a),262+R*Math.sin(a))}c.closePath();c.fillStyle=q;c.fill()};st(198,'#120d18');st(182,'#f6f4ff');c.fillStyle='#b9c3ee';c.beginPath();c.moveTo(256,262);c.lineTo(256,80);c.lineTo(299,203);c.moveTo(256,262);c.lineTo(429,206);c.lineTo(325,284);c.moveTo(256,262);c.lineTo(363,409);c.lineTo(256,335);c.fill()}],
   felixjones:[.005,1.412,.128,.135,(c)=>{ // slanted title over a lifter, pink on black
    c.save();c.translate(256,120);c.transform(1,-.10,-.24,1,0,0);c.textAlign='center';c.lineJoin='round';
    for(const [t,y,s] of [['FELIX',-28,118],['JONES',66,118]]){c.font=`900 ${s}px Impact,"Arial Black",sans-serif`;c.lineWidth=16;c.strokeStyle='#2a0618';c.strokeText(t,0,y);c.fillStyle='#f0388f';c.fillText(t,0,y);c.fillStyle='#ff9ccb';c.save();c.beginPath();c.rect(-260,y-s*.74,520,s*.24);c.clip();c.fillText(t,0,y);c.restore()}

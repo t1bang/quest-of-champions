@@ -65,6 +65,28 @@ function forge60(profile,rig){
  make({...rig,profile,torso,surface,sheet,panel,ring,ribbon,tint,drop,clamp,ease,bell});
 }
 forge60.cast={
+ // Reference: plain pink hoodie under a biker jacket.
+ bigd:({chest,drop})=>drop(chest,(g,n)=>n===972),
+ skinny:({chest,drop})=>drop(chest,(g,n)=>[252,30,510,612].includes(n)),
+ // Reference: open-collar black leather shirt.
+ ejswavv(rig){const {chest,arms,drop}=rig;forge60.polo(rig,{cloth:0x1a1a1f,tip:0x4a4a55,lines:1});drop(chest,(g,n)=>n===420);
+  for(const b of [chest,...arms.flatMap(a=>[a.a,a.e])])for(const g of b.parts)if(g.userData.surface==='cloth')g.userData.surface='leather'},
+ // Plain shirts in the portraits: remove the invented chest graphics.
+ rich:({chest,drop})=>drop(chest,(g,n)=>n===1821),silence:({chest,drop})=>drop(chest,(g,n)=>n===1140||n===12),malachi:({chest,drop})=>drop(chest,(g,n)=>n===1674),
+ saan:({chest,drop})=>drop(chest,(g,n)=>n===1104&&g.userData.surface==='cloth'),streetguy:({chest,drop})=>drop(chest,(g,n)=>n===1209),aelo:({chest,drop})=>drop(chest,(g,n)=>n===792),
+ baetresy:({chest,drop})=>drop(chest,(g,n)=>n===918),zaya:({chest,drop})=>drop(chest,(g,n)=>n===1878),tufflaun:({chest,drop})=>drop(chest,(g,n)=>n===1524),
+ // Reference: navy jersey, contrast V at the neck, outlined number.
+ arnold({chest,torso,drop,surface,panel}){
+  drop(chest,(g,n)=>n===24&&g.attributes.position.getZ(0)>0);const skin=surface([torso]);
+  for(const s of [-1,1])for(const [d,h,c,l] of [[0,.013,0xc9c5bb,.009],[.013,.010,0xc65a1e,.007]])panel(skin,c,.165,.292,v=>{const a=.004+.082*Math.pow(v,.85)+d,b=a+h;return s>0?[a,b]:[-b,-a]},l,.005,{nu:3,nv:12,bevel:.2});
+ },
+ // Reference: black track jacket with gold stripes.
+ djcommando({chest,drop,arms,legs}){
+  drop(chest,(g,n)=>n===1578);
+  const gold=b=>{for(const g of b.parts){if(!/cloth|knit|leather/.test(g.userData.surface))continue;const c=g.attributes.color;for(let i=0;i<c.count;i++){const v=Math.max(c.getX(i),c.getY(i),c.getZ(i));if(v>.35&&c.getZ(i)>c.getX(i)*.6)c.setXYZ(i,.82*v,.47*v,.035*v)}}};
+  gold(chest);for(const a of arms){gold(a.a);gold(a.e)}for(const l of legs){gold(l.l);gold(l.k)}
+ },
+
  // Shared polo collar: two folded leaves with a contrast tipping line and a short placket.
  // Reference: white polo, two navy lines on the collar.
  royce(rig){forge60.polo(rig,{cloth:0xe9e4ea,tip:0x1b2238,lines:2,placket:0xdad5dd});rig.drop(rig.chest,(g,n)=>n===420||n===1014)},
@@ -193,19 +215,19 @@ forge60.cast={
   const skin=surface([torso,shirt]),cord=(U)=>1-.17*(Math.round(U*28)%2),edge=y=>y<-.045?-.010:.092*Math.pow((y+.045)/.29,.8);
   for(const s of [1,-1]){
    const side=(a,b)=>s>0?[a,b]:[-b,-a],lap=s>0?.004:0;
-   panel(skin,TAN,-.335,.25,v=>{const y=-.335+.585*v;return side(edge(y),.158)},.006+lap,.008,{nu:24,nv:26,bevel:.04,tone:cord});
+   panel(skin,TAN,-.335,.25,v=>{const y=-.335+.585*v;return side(edge(y),.158)},.015+lap,.008,{nu:24,nv:26,bevel:.04,tone:cord});
    // Notched lapel: lower blade, then the collar leaf above the notch.
    const blade=y=>edge(y)+.066*ease((y+.045)/.17);
-   panel(skin,0xb98948,-.045,.150,v=>{const y=-.045+.195*v;return side(edge(y),blade(y)+.002)},.015+lap,.009,{nu:12,nv:14,bevel:.1,tone:cord});
-   panel(skin,0xb98948,.163,.258,v=>{const y=.163+.095*v;return side(edge(y),edge(y)+.052-.016*v)},.015+lap,.010,{nu:10,nv:7,bevel:.1,tone:cord});
-   panel(skin,0x6b4a22,-.045,.25,v=>{const y=-.045+.295*v;return side(edge(y)-.003,edge(y)+.003)},.0225+lap,.003,{nu:1,nv:18});
+   panel(skin,0xb98948,-.045,.150,v=>{const y=-.045+.195*v;return side(edge(y),blade(y)+.002)},.025+lap,.009,{nu:12,nv:14,bevel:.1,tone:cord});
+   panel(skin,0xb98948,.163,.258,v=>{const y=.163+.095*v;return side(edge(y),edge(y)+.052-.016*v)},.025+lap,.010,{nu:10,nv:7,bevel:.1,tone:cord});
+   panel(skin,0x6b4a22,-.045,.25,v=>{const y=-.045+.295*v;return side(edge(y)-.003,edge(y)+.003)},.0335+lap,.003,{nu:1,nv:18});
    // Patch pocket and flap.
-   panel(skin,0xb98948,-.27,-.165,()=>side(.062,.140),.014+lap,.007,{nu:8,nv:6,tone:cord});
-   panel(skin,TAN,-.178,-.150,()=>side(.059,.143),.021+lap,.007,{nu:8,nv:2,bevel:.3});
+   panel(skin,0xb98948,-.27,-.165,()=>side(.062,.140),.024+lap,.007,{nu:8,nv:6,tone:cord});
+   panel(skin,TAN,-.178,-.150,()=>side(.059,.143),.031+lap,.007,{nu:8,nv:2,bevel:.3});
   }
   // Pocket square, then two leather buttons.
-  panel(skin,0xe2705a,.072,.112,v=>[-.128+.012*Math.abs(2*v-1),-.093-.010*v],.022,.006,{nu:3,nv:4});
-  for(const y of [-.085,-.165]){Cs(chest,new It.SphereGeometry(.0135,14,10).scale(1,1,.42),0x4a2c16,0,y,skin.front(0,y)+.027);Object.assign(chest.parts.at(-1).userData,{surface:'leather',garment:1})}
+  panel(skin,0xe2705a,.072,.112,v=>[-.128+.012*Math.abs(2*v-1),-.093-.010*v],.032,.006,{nu:3,nv:4});
+  for(const y of [-.085,-.165]){Cs(chest,new It.SphereGeometry(.0135,14,10).scale(1,1,.42),0x4a2c16,0,y,skin.front(0,y)+.037);Object.assign(chest.parts.at(-1).userData,{surface:'leather',garment:1})}
   // Bow tie, modelled as two pinched wings around a knot, with leopard rosettes.
   const by=.243,bz=skin.front(0,.225)+.020;
   for(const s of [1,-1]){

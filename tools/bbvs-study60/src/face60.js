@@ -4,48 +4,48 @@
 // eye: extra squint, jaw/cheek/nose/lip: shape, brow: thickness, tilt: anger, line: hairline y, edge: 1 sharp line-up / 0 soft
 Object.assign(meta55.jory,{iris:[.300,.030,.0585,.066],irisColor:[104,60,30],skin:[238,156,92],lip:[176,82,60],mouth:[.185,-.615,0,.012],nose:[.118,-.385,.13],chin:-.955,teeth:0,female:0,age:0});
 const cast61={
- tone:{b:'f',w:1,grey:.12,jaw:.05,brow:1.35},
- windsay:{w:0,hc:[.50,.17,.075],hl:[1,.66,.38],lip:.35,soft:1},
- dachaman:{b:'g',w:3,front:[.95,.70,.30],brow:1.25},
+ tone:{flow:[.20,.45,.05],b:'f',w:1,grey:.12,jaw:.05,brow:1.35},
+ windsay:{flow:[.16,.12,.10],clump:[.075,.42,1.28,3],w:0,hc:[.50,.17,.075],hl:[1,.66,.38],lip:.35,soft:1},
+ dachaman:{b:'g',w:3,low:-.05,front:[.95,.70,.30],brow:1.25},
  streetguy:{b:'g',w:0,brow:1.3},
- saan:{b:'s',w:2,st:[.78,.47,.16,.45],brow:1.3},
- unclu:{b:'f',w:2,grey:.08,nose:.12,jaw:.06,brow:1.35},
+ saan:{flow:[.10,.30,0],b:'s',w:2,st:[.78,.47,.16,.45],brow:1.3},
+ unclu:{tie:1,flow:[.22,.35,.15],b:'f',w:2,grey:.08,nose:.12,jaw:.06,brow:1.35},
  jory:{b:'n',keep:1,brow:1.15,jaw:-.01},
- uncridikolous:{b:'s',w:1,brow:1.2,tilt:-.3},
- tufflaun:{b:'g',w:2,brow:1.3},
+ uncridikolous:{flow:[.30,.70,.28],b:'s',w:1,brow:1.2,tilt:-.3},
+ tufflaun:{flow:[.25,.15,0],b:'g',w:2,brow:1.3},
  tonyt:{b:'g',grey:.5,jaw:.05,brow:1.35,tilt:.5},
- ikemidas:{b:'f',w:1,st:[.80,.50,.17,.5],brow:1.3},
+ ikemidas:{flow:[.34,.62,.42],b:'f',w:1,st:[.92,.60,.16,.9],brow:1.3},
  zaya:{b:'g',w:3,st:[.58,.03,.05,.62],brow:1.3},
  jlimm:{b:'g',brow:1.2},
- aelo:{w:1,lip:.3},
+ aelo:{tie:1,flow:[.42,.10,.20,.42],w:1,lip:.3},
  rich:{b:'f',w:3,jaw:.09,nose:.14,brow:1.3,tilt:.6},
- loukane:{b:'f',w:1,brow:1.25,tilt:-.2},
- jkilla:{b:'s',w:1,jaw:.05,brow:1.35},
+ loukane:{flow:[.34,.25,.04],b:'f',w:1,brow:1.25,tilt:-.2},
+ jkilla:{flow:[.28,.62,.18],b:'s',w:1,jaw:.05,brow:1.35},
  roro:{b:'n',w:0,brow:1.1,soft:.4},
  mills:{b:'s',w:3,brow:1.2,tilt:-.4},
  jbooth:{b:'f',w:3,brow:1.35},
- baetresy:{w:2,st:[.95,.74,.27,.42],lip:.45,lipc:[.76,.05,.08]},
- amtrak:{b:'g',w:1,brow:1.25},
+ baetresy:{tie:1,flow:[.18,.34,.10,.2],w:2,st:[.95,.74,.27,.42],lip:.45,lipc:[.76,.05,.08]},
+ amtrak:{flow:[.34,.38,.14],b:'g',w:1,brow:1.25},
  bigd:{b:'f',jaw:.12,nose:.1,brow:1.35},
  klazik:{b:'k',jaw:.09,brow:1.3},
  silence:{b:'f',brow:1.35},
- aliciamonee:{w:3,hc:[1,.64,.13],hl:[1,.90,.50],lip:.4},
+ aliciamonee:{tie:1,bun:[0,1.36,-.36,.50,40],clump:[.13,.62,1.25,4],flow:[.16,.42,.06,.1],w:3,hc:[.93,.56,.15],hl:[1,.86,.50],lip:.4},
  neil:{b:'f',bc:[.24,.10,.06],w:0,brow:1.3},
- malachi:{b:'f',w:2,brow:1.3},
+ malachi:{flow:[.55,.40,.35],b:'f',w:2,brow:1.3},
  tevin:{b:'f',brow:1.2,tilt:-.3},
  royce:{b:'g',brow:1.15},
  skinny:{b:'f',brow:1.35},
- ember:{w:0,lip:.35},
+ ember:{tie:1,flow:[.42,1.05,.62,.25],clump:[.085,.36,1.05,4],w:0,st:[.95,.40,.08,.42],hc:[.46,.09,.035],hl:[1,.55,.20],lip:.35},
  djbryan:{b:'f',bc:[.30,.13,.06],brow:1.3},
  nate:{b:'f',w:3,brow:1.25},
- chapis:{w:3,lip:.4},
- chichi:{w:0,lip:.45,lipc:[.70,.10,.20]},
+ chapis:{clump:[.12,.62,1.15,4],flow:[.34,.18,.08],w:3,lip:.4},
+ chichi:{tie:1,flow:[.30,.62,.34,.25],clump:[.07,.36,1.05,4],st:[.98,.47,.10,.9],w:0,lip:.45,lipc:[.70,.10,.20]},
  bfields:{b:'f',w:3,grey:.3,jaw:.08,nose:.1,brow:1.35},
  djcommando:{b:'g',jaw:.07,brow:1.35},
  beezy:{b:'g',brow:1.3},
- ti:{w:3,st:[.80,.47,.13,.34],hl:[1,.74,.30],hc:[.17,.085,.05],lip:.4,eye:.12},
+ ti:{clump:[.10,1.15,1.02,4],flow:[.36,.12,.08],w:3,st:[.72,.40,.12,.10],hl:[1,.74,.30],hc:[.115,.055,.038],lip:.4,eye:.12},
  jay:{b:'g',w:2,brow:1.25},
- arnold:{b:'g',w:1,brow:1.25},
+ arnold:{flow:[.26,.12,.05],b:'g',w:1,brow:1.25},
  capone:{b:'f',bc:[.42,.24,.11],jaw:.05,brow:1.1},
  coache:{b:'f',w:3,jaw:.08,brow:1.2},
  dna:{b:'f',grey:.75,brow:1.25},
@@ -84,10 +84,26 @@ const face61=(()=>{
    return [s*X,Y,Z];
   };
  }
+ // Hats. Rounder crowns, curved peaks, and brims as wide as the portraits draw them.
+ const hats={};for(const [k,l] of Object.entries({cap:'uncridikolous tufflaun jlimm roro bigd silence malachi tevin djbryan capone souljagp',dome:'beezy',wide:'otbkb loukane',bucket:'klazik royce'}))for(const i of l.split(' '))hats[i]=k;
+ function brim(part,type){
+  const p=part.attributes.position[0],pr=part.attributes.props[0],n=p.length/3;
+  for(let i=0;i<n;i++){let x=p[i*3],y=p[i*3+1],z=p[i*3+2];const g=pr[i*4];if(!(g===7||g===1&&y>.36&&Math.hypot(x,z)>.45))continue;
+   const r=Math.hypot(x,z);
+   if(type==='cap'||type==='dome'){
+    const u=S(.55,1.18,y),k=1-.20*u*u;x*=k;z=z*k-.03*u;y-=.05*u*u*S(.2,.8,r);               // dome instead of a drum
+    if(type==='cap'&&z>.86&&y<.62){const d=S(.86,1.38,z);y-=.055*d*Math.min(1,(x/.55)**2)+.022*d;}          // curved, dipped peak
+   }else if(type==='wide'){
+    const o=S(.90,1.08,r);x*=1+.30*o;z*=1+.24*o;const q=Math.atan2(x,z);y+=o*(.055*Math.sin(q)*Math.sin(q)-.040*Math.max(0,Math.cos(q)));
+    const u=S(.62,1.2,y)*(1-o);x*=1-.13*u;z*=1-.06*u;y-=.07*u*Math.exp(-((x/.20)**2))*S(.9,1.18,y);          // pinched crown
+   }else{const o=S(.86,1.22,r);y-=.19*o;x*=1+.05*o;z*=1+.05*o;const u=S(.45,1.18,y);x*=1-.13*u;z*=1-.13*u}
+   p[i*3]=x;p[i*3+1]=y;p[i*3+2]=z;}
+ }
  function shape(parts,id,m){
   const o=cast61[id]||{};if(!m.iris)return parts;
   const f=field(m,o),F=m.female,h=.004;
   for(const part of parts){
+   if(part.k===0&&hats[id])brim(part,hats[id]);
    if(part.k>2)continue;
    const p=part.attributes.position[0],pr=part.attributes.props[0],n=p.length/3,keep=part.k===0;
    const deltas=[];for(let j=0;j<6;j++)if(part.attributes['d'+j])deltas.push(part.attributes['d'+j][0]);
@@ -117,7 +133,7 @@ const face61=(()=>{
   Object.assign(u,{
    mouth61:[m.mouth[0],m.mouth[1],m.chin,m.iris[1]],
    beard61:[wrap[o.b]||0,o.grey||0,m.female?1:0,m.age||0],
-   weave61:[o.keep?-1:o.w??0,o.st?o.st[3]:0,o.hc?1:0,o.soft||0],
+   weave61:[o.keep?-1:o.clump?0:o.w??0,o.st?o.st[3]:0,o.hc?1:0,o.soft||0],
    mark61:print61.mark(id),marked61:print61.marked(id)?1:0,
    lip61:o.lipc?[...o.lipc,.8]:[0,0,0,0],
    beardInk61:o.bc||[.065,.038,.037],
@@ -246,7 +262,7 @@ const face61=(()=>{
 })();
 // ---- Study 61. Clean collar seam: the shirt yoke no longer pushes through the open neckline ----
 function collar61(t){
- build61(t);elbow61(t);
+ build61(t);
  const geo=t.skinMesh.geometry,a=geo.attributes,p=a.position,s=a.surface,n=p.count,ix=geo.index.array,u=new Uint32Array(n).map((_,i)=>i),f=i=>{while(u[i]!==i)i=u[i]=u[u[i]];return i};
  for(let i=0;i<ix.length;i+=3){u[f(ix[i])]=f(ix[i+1]);u[f(ix[i+1])]=f(ix[i+2])}
  const parts=new Map();for(let i=0;i<n;i++)if(p.getY(i)>1.49&&p.getY(i)<1.72&&Math.abs(p.getX(i))<.3){const r=f(i);if(!parts.has(r))parts.set(r,[]);parts.get(r).push(i)}
@@ -274,23 +290,10 @@ function build61(t){
    const nk=S(1.64,1.68,y)*(1-S(1.78,1.82,y))*(1-S(.10,.13,X));x*=1+wide*nk;z=z<0?z*(1+wide*.8*nk):z;
    y+=trap*G((X-.105)/.05)*S(1.55,1.65,y)*(1-S(1.67,1.72,y))*(1-S(.03,.11,z));
   }else if(s.getX(i)!==1){
-   const c=Math.sign(x)*(t.skinMesh.female?.188:.215),w=S(1.44,1.58,y)*cap;x=c+(x-c)*(1-w);z*=1-w;y=1.56+(y-1.56)*(1-w*.9);
+   const c=Math.sign(x)*(F?.170:.200),w=S(1.40,1.57,y)*cap*1.9;x=c+(x-c)*(1-w);z*=1-w*.8;if(y>1.54)y=1.54+(y-1.54)*(F?.86:.74);
   }
   if(t.profile.id==='beezy'&&s.getX(i)===1&&s.getY(i)===1&&y<1.665&&z>0){z*=.86;y-=.012}
   p.setXYZ(i,x,y,z);
  }
 }
 
-// The upper arm and forearm met edge to edge, so the outline showed through as a dotted seam. Tuck one inside the other.
-function elbow61(t){
- const a=t.skinMesh.geometry.attributes,p=a.position,sk=t.skinMesh.skeleton.bones,jobs=[];
- for(const side of ['L','R'])for(const cloth of [0,1]){
-  const up=[],lo=[];let seam=9;
-  for(let i=0;i<p.count;i++){if((a.surface.getX(i)!==1)!==!!cloth)continue;const b=sk[a.skinIndex.getX(i)].name;if(b==='Shoulder'+side){up.push(i);seam=Math.min(seam,p.getY(i))}else if(b==='Twist'+side||b==='Forearm'+side)lo.push(i)}
-  if(seam>1.29||seam<1.08||!lo.length)continue;
-  const ring=up.filter(i=>p.getY(i)<seam+.0025);if(ring.length<8)continue;let x=0,z=0;for(const i of ring){x+=p.getX(i)/ring.length;z+=p.getZ(i)/ring.length}
-  for(const i of ring)jobs.push([i,x+(p.getX(i)-x)*.86,p.getY(i)-.022,z+(p.getZ(i)-z)*.86]);
-  for(const i of lo)if(p.getY(i)>seam-.0025&&p.getY(i)<seam+.01)jobs.push([i,x+(p.getX(i)-x)*1.004,p.getY(i)+.008,z+(p.getZ(i)-z)*1.004]);
- }
- for(const j of jobs)p.setXYZ(...j);p.needsUpdate=true;
-}
