@@ -1,0 +1,125 @@
+// Study 60 • Impact. Stage damage that hurts, material-aware rubble, cel smoke and body motion.
+var impact60=(()=>{
+ const CARRY=5.5,MAX=720,V=(x=0,y=0,z=0)=>new It.Vector3(x,y,z),cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+ const pool=[],fires=[],queue=[];let wear=0,cursor=0,seed=60607;
+ const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223)>>>0)/4294967296,R=(a,b)=>a+(b-a)*rnd();
+ // kind: 0 cel smoke, 1 flame lick, 2 ember, 3 chip or paper, 4 wind streak
+ const geo=new It.InstancedBufferGeometry(),quad=new It.PlaneGeometry(1,1);geo.index=quad.index;geo.setAttribute('position',quad.attributes.position);geo.setAttribute('uv',quad.attributes.uv);
+ const buf=(name,n)=>{const a=new It.InstancedBufferAttribute(new Float32Array(MAX*n),n).setUsage(It.DynamicDrawUsage);geo.setAttribute(name,a);return a};
+ const A={at:buf('at',4),look:buf('look',4),ink:buf('ink',3),run:buf('run',3)};
+ const mat=new It.ShaderMaterial({transparent:true,depthWrite:false,blending:It.CustomBlending,blendSrc:It.OneFactor,blendDst:It.OneMinusSrcAlphaFactor,
+  vertexShader:`attribute vec4 at,look;attribute vec3 ink,run;varying vec2 q;varying vec4 L;varying vec3 C;
+   void main(){q=uv*2.-1.;L=look;C=ink;vec4 o=viewMatrix*vec4(at.xyz,1.);float s=sin(look.w),c=cos(look.w);vec2 p=position.xy;
+    if(look.x>3.5||(look.x>1.5&&look.x<2.5)){vec3 v=mat3(viewMatrix)*run;vec2 d=normalize(v.xy+vec2(1e-4));float len=look.x>3.5?min(length(v.xy)*.13,1.9):min(length(v.xy)*.03,.2);
+     o.xy+=d*p.x*(at.w+len)+vec2(-d.y,d.x)*p.y*at.w*(look.x>3.5?.10:.8);}
+    else {p*=at.w;if(look.x>2.5)p.y*=.25+.75*abs(cos(look.w*2.3));o.xy+=vec2(p.x*c-p.y*s,p.x*s+p.y*c);}
+    gl_Position=projectionMatrix*o;}`,
+  fragmentShader:`varying vec2 q;varying vec4 L;varying vec3 C;
+   float n2(vec2 p,float k){return sin(p.x*3.1+k)+sin(p.y*3.7-k*1.7+p.x*1.4)+.6*sin(p.x*6.3-p.y*5.1+k*2.3);}
+   void main(){float age=L.y,k=L.z*37.,add=0.,a=0.;vec3 c=C;
+    if(L.x<.5){float n=n2(q*1.25,k)*.2;float r=length(q)+n*.42;
+      float hole=n2(q*2.3+4.,k*1.9)*.27+.5;float cut=mix(-.3,1.08,age*age);
+      if(r>.80||hole<cut)discard;
+      float lit=dot(q,vec2(-.42,.74))+n*1.1;c*=lit>.30?1.18:lit>-.24?.80:.50;
+      if(r>.735||hole<cut+.055)c*=.42;a=.94*(1.-smoothstep(.82,1.,age));}
+    else if(L.x<1.5){vec2 p=q;p.x+=.22*sin(p.y*4.+k+age*9.);float w=.62*(1.-smoothstep(-.9,.95,p.y))*(1.-.5*age);float r=abs(p.x)/max(w,.01);
+      if(r>1.||p.y<-.92)discard;c=r<.36?vec3(1.75,1.12,.30):r<.72?vec3(1.45,.46,.035):vec3(.74,.075,.012);a=1.-smoothstep(.72,1.,age);add=.12;}
+    else if(L.x<2.5){float r=length(q);if(r>1.)discard;a=(1.-r)*(1.-age);c=mix(C,vec3(3.),smoothstep(.55,0.,r));add=1.;}
+    else if(L.x<3.5){if(abs(q.x)>.86||abs(q.y)>.86-.3*q.x*L.z)discard;c*=q.y>.1?1.12:.72;a=1.-smoothstep(.8,1.,age);}
+    else {float r=abs(q.y);a=(1.-r)*(1.-smoothstep(.2,1.,abs(q.x)))*(1.-age)*.75;add=.7;}
+    gl_FragColor=vec4(c,1.);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+    gl_FragColor=vec4(gl_FragColor.rgb*a,a*(1.-add));}`});
+ const mesh=new It.Mesh(geo,mat);mesh.name='Study 60 • cel impact';mesh.frustumCulled=false;mesh.renderOrder=6;mesh.visible=false;df.add(mesh);
+ const calm=()=>B7.matches,quality=()=>Ra===0?.45:1;
+ function put(kind,p,v,size,life,color,o={}){const c=new It.Color(color);if(o.gain)c.multiplyScalar(o.gain);
+  const n={kind,p:p.clone(),v:v.clone(),size,life,age:0,c,seed:rnd(),spin:R(-3,3)*(o.spin??1),rot:rnd()*6.28,grow:o.grow??.8,drag:o.drag??2.5,g:o.g??0};
+  if(pool.length<MAX)pool.push(n);else{pool[cursor]=n;cursor=(cursor+1)%MAX}}
+ // Ground character for each arena: rubble, torn surface, dust and chip colours.
+ const wood={rock:[0xb07c46,0x8b5c30,0xc99a5e,0x6d4522,0xa56f3b],top:0xd9481c,deep:0x2a160c,dust:0xe9c79c,chip:0xe2612d,long:1};
+ const asphalt={rock:[0x35363c,0x2a2b31,0x46474e,0x3c3c43,0x55565c],top:0x24252b,deep:0x0b0b10,dust:0xa9a6ad,chip:0x5a5a62};
+ const court={rock:[0x4c6a78,0x39525f,0x7a7d80,0x5b5e63,0x8b8d90],top:0x2c4a5c,deep:0x10161c,dust:0xb9c3c9,chip:0x4c7f9c};
+ const earth={rock:[0x6b4a2c,0x523820,0x7f5b38,0x46301c,0x4d6a2c],top:0x40602a,deep:0x1c120a,dust:0xc4a077,chip:0x5f8a35};
+ const brick={rock:[0x8f4a35,0x743a2a,0xa65f46,0x5e5f64,0x83583f],top:0x4a4348,deep:0x140d0e,dust:0xc9a898,chip:0xa65f46};
+ const stone={rock:[0x5c5b5b,0x495150,0x766f72,0x525248,0x50575f],top:0x161624,deep:0x0d110d,dust:0xc6bdb4,chip:0x9aa0aa};
+ const mats=[stone,asphalt,earth,brick,stone,asphalt,wood,court,asphalt,earth],here=()=>mats[bs.place60?.()??0]||stone;
+ function palette(place,S,M,k,m){const w=mats[place]||stone;S.splice(0,S.length,...w.rock);if(w!==stone){k.setHex(w.top);M.setHex(w.deep);m.uniforms.warmDeck.value=0}return !!w.long}
+ function smoke(p,n,power,dir,o={}){const w=here(),count=Math.round(n*quality());
+  for(let i=0;i<count;i++){const a=(i+rnd()*.8)/count*6.283,s=R(1.6,4.6)*power*(o.speed||1),v=V(Math.cos(a)*s,R(.2,1.5)*power*(o.lift||1),Math.sin(a)*s);if(dir)v.addScaledVector(dir,R(.4,2.2)*power);
+   put(0,p.clone().add(V(Math.cos(a)*.22,R(.04,.22),Math.sin(a)*.22)),v,R(.26,.62)*(.55+.7*power),R(.38,.78)*(.8+.45*power),o.color||w.dust,{grow:1.25,drag:3.6,spin:.4})}}
+ function chips(p,n,power,dir,color){const w=here();for(let i=0,c=Math.round(n*quality());i<c;i++){const v=V(R(-3,3),R(2,6.2),R(-3,3)).multiplyScalar(.55+.6*power);if(dir)v.addScaledVector(dir,R(0,2.4));
+  put(3,p.clone().add(V(R(-.3,.3),R(.05,.3),R(-.3,.3))),v,R(.035,.10),R(.7,1.5),color??(i%3?w.chip:w.dust),{g:-9.5,drag:.9,spin:3.2,grow:0})}}
+ function embers(p,n,color,gain=3){for(let i=0,c=Math.round(n*quality());i<c;i++)put(2,p.clone().add(V(R(-.4,.4),R(0,.5),R(-.4,.4))),V(R(-2.4,2.4),R(1.4,5.6),R(-2.4,2.4)),R(.025,.07),R(.5,1.5),color,{g:-1.6,drag:1.3,grow:-.4,gain})}
+ // Every environmental hit goes through here. Training refills, and burns never take the last point.
+ // Hits in the same instant (car plus wall, glass plus wall) count once, at the larger value.
+ function hurt(f,n,label,floor=0){if(ve!=='fight'||f.ko)return 0;n=Math.round(n);const b=body[f.i];
+  if(!floor){if(wn-b.when<.14){const more=Math.max(0,n-b.last);if(more)b.last=n;n=more;label=more?label:null}else{b.when=wn;b.last=n}}
+  if(!n)return 0;const was=f.hp;f.hp=Math.max(floor,f.hp-n);if(zt&&f.hp<=0)f.hp=1000;
+  f.blink=Math.max(f.blink,.09);stats[f.i]+=Math.max(0,was-f.hp);if(label)Ss(label+' <b>'+(floor?n:b.last)+'</b>',.62);return was-f.hp}
+ const stats=[0,0];
+ const body=[0,1].map(()=>({s:0,v:0,x:0,z:0,jolt:0,foot:0,trail:0,when:-9,last:0}));
+ const squash=(f,k)=>{const b=body[f.i];b.v-=k*15};
+ function fissure(p,dir,color,power){const d=V(dir.x,0,dir.z);if(d.lengthSq()<.01)d.set(rnd()-.5,0,rnd()-.5);d.normalize();
+  for(let i=1;i<=3;i++){const at=p.clone().addScaledVector(d,i*1.25);at.x+=R(-.35,.35);at.z+=R(-.35,.35);if(Math.abs(at.x)<9.4&&Math.abs(at.z)<6.4)queue.push({t:.07*i,at,power:power*(1-.17*i),color,d})}}
+ return {
+  palette,stats,pool,fires,
+  reset(){pool.length=fires.length=queue.length=0;wear=0;for(const b of body){b.s=b.v=b.jolt=0;b.when=-9}for(const f of Ht)f.splat60=null;mesh.visible=false;stats[0]=stats[1]=0},
+  strike(t,f,key,power,dir,point,combo){const heavy=['l','o','launch','t','beam'].includes(key),b=body[f.i];
+   b.jolt=heavy?1:.45;b.x=dir.x;b.z=dir.z;squash(f,heavy?.16:.07);squash(t,heavy?-.10:-.04);
+   if(heavy){smoke(point.clone().add(V(0,-.05,0)),5,.5,dir,{color:0xf4eee6,speed:.7});embers(point,9,t.col,3)}
+   if(f.y<.1&&heavy)smoke(V(f.x,.02,f.z),6,.42,dir)},
+  slam(f,power){const p=V(f.x,.03,f.z),d=V(f.vx,0,f.vz);squash(f,.34*power);smoke(p,12,power);chips(p,18,power);
+   hurt(f,14+58*power,power>.72?'GROUND SMASH':null);wear+=power;
+   if(power>.9||wear>2.6){if(wear>2.6)wear-=2.6;fissure(p,d,f.drive?.color??f.col,power);Ss('STAGE <b>BREAK</b>',.7);embers(p,16,0xff9a3c)}},
+  wall(f,power,sx,sz,vx,vz){const n=V(sx?Math.sign(f.x):0,0,sz?Math.sign(f.z):0),p=V(f.x,f.y+.9,f.z).addScaledVector(n,.35),ring=bs.place60?.()===6;
+   squash(f,.42*power);smoke(p,13,power,n.clone().negate());chips(p,ring?6:22,power,n.clone().negate());wear+=power*.7;
+   hurt(f,30+72*power,ring?'ROPE WHIP':'WALL SMASH');
+   // Ropes throw the fighter back in. Solid walls hold them for a beat, then let go.
+   if(ring){f.vx=sx?-vx*.62:f.vx;f.vz=sz?-vz*.62:f.vz;f.vy=Math.max(f.vy,3.1);f.stun=Math.max(f.stun,.5)}
+   else if(power>.55){f.splat60={t:.21,x:f.x,y:f.y,z:f.z,vx:f.vx,vz:f.vz};f.stun=Math.max(f.stun,.62);Qs=Math.max(Qs,.085)}},
+  // Signs, barriers and glass: shards cut whoever was thrown through them.
+  shatter(at,width,height,fg,bg,power=.7){for(let i=0;i<3;i++)chips(at.clone().add(V(R(-.5,.5)*width,R(-.5,.5)*height,0)),7,.9,null,i%2?fg:bg);smoke(at,6,.45);
+   for(const f of Ht)if((f.drive||f.stun>0)&&Math.hypot(f.x-at.x,f.z-at.z)<2.1&&!f.cut60){f.cut60=.5;hurt(f,26+20*power,'SMASHED THROUGH')}},
+  blast(x,z,wreck){const p=V(x,.35,z);chips(p,14,.8,null,0xc9d3dc);if(!wreck){smoke(p,6,.6);return}
+   smoke(p,18,1.15,null,{color:0x4a4247,lift:2.6});smoke(p,9,.9,null,{color:0xffa24a,lift:2.1,speed:.6});embers(p,46,0xff7a22,4);
+   for(let i=0;i<16;i++)put(1,p.clone().add(V(R(-.8,.8),R(0,.7),R(-.8,.8))),V(R(-1.4,1.4),R(1.6,4),R(-1.4,1.4)),R(.6,1.25),R(.35,.75),0xffffff,{grow:.7,drag:2,spin:.1});
+   k0=Math.max(k0,.12);d0=1.3;Qs=Math.max(Qs,.1);Un(90,24,.7,.5);Un(1800,200,.5,.3);
+   const ix=cl(x,-8.7,8.7),iz=cl(z,-5.7,5.7);fires.push({x:ix,z:iz,r:1.25,t:4.2,e:0,b:[0,0]});if(fires.length>3)fires.shift();
+   for(const f of Ht){const d=Math.hypot(f.x-x,f.z-z);if(d<3.4&&f.y<2.4){const k=1-d/3.4,u=V(f.x-x,0,f.z-z).normalize();hurt(f,46+64*k,'CAR BLAST');
+     f.vx+=u.x*(4+7*k);f.vz+=u.z*(4+7*k);f.vy=Math.max(f.vy,3.4+4*k);f.att=null;f.guard=false;f.stun=Math.max(f.stun,.55);f.hitDuration=f.stun;f.reaction='launch';squash(f,-.2)}}},
+  // The hit flash used to freeze on a knocked-out fighter through the result screen.
+  fade(dt){if(ve==='round'||ve==='result')for(const f of Ht)f.blink=Math.max(0,f.blink-dt)},
+  // Fight clock only, so hitstop and pause freeze it with everything else.
+  tick(dt){for(let i=queue.length-1;i>=0;i--){const q=queue[i];if((q.t-=dt)<=0){queue.splice(i,1);bs.hit(q.at,cl(q.power,.3,1),q.color,'slam',q.d);smoke(q.at,6,q.power,q.d);chips(q.at,9,q.power);k0=Math.max(k0,.05)}}
+   for(const f of Ht){const b=body[f.i],h=f.splat60;f.cut60=Math.max(0,(f.cut60||0)-dt);
+    if(h){h.t-=dt;f.x=h.x;f.z=h.z;f.y=Math.max(0,h.y-.05*(1-h.t/.21));f.vx=f.vz=f.vy=0;if(h.t<=0){f.vx=h.vx;f.vz=h.vz;f.splat60=null}}
+    let v=Math.hypot(f.vx,f.vz);
+    // Hard blowbacks keep their speed on the way out, so the edge of the stage is in reach.
+    if(f.drive&&f.stun>0&&!h&&v>2.4&&v<17&&(f.x*f.vx+f.z*f.vz)>0){const k=Math.exp(CARRY*dt*(.35+.65*(f.drive.power||0)));f.vx*=k;f.vz*=k;v*=k}
+    if(f.drive&&(v>4||Math.abs(f.vy)>5)&&(b.trail-=dt)<=0){b.trail=.028;put(4,V(f.x+R(-.35,.35),f.y+R(.3,1.5),f.z+R(-.35,.35)),V(f.vx,f.vy,f.vz).multiplyScalar(.9),R(.22,.42),.2,f.drive.color??0xffffff,{gain:2.4,drag:0,grow:0});
+     if(f.y<.35)smoke(V(f.x,.03,f.z),1,.4)}
+    if(f.y<=.01&&!f.stun&&(f.dash>0||f.pursuit>0||v>6)&&(b.foot-=dt)<=0){b.foot=.055;put(0,V(f.x-f.vx*.03,.09,f.z-f.vz*.03),V(-f.vx*.12,.5,-f.vz*.12),R(.2,.34),R(.26,.42),here().dust,{grow:1.2,drag:3,spin:.3})}}
+   this.burn(dt);
+   this.flow(dt)},
+  // Wrecks keep burning through the win banner. Only the live fight takes damage from them.
+  burn(dt){
+   for(let i=fires.length-1;i>=0;i--){const q=fires[i];q.t-=dt;if(q.t<=0){fires.splice(i,1);continue}
+    if((q.e-=dt)<=0){q.e=.045/quality();const a=rnd()*6.283,r=Math.sqrt(rnd())*q.r*cl(q.t*1.5,.3,1);put(1,V(q.x+Math.cos(a)*r,.24,q.z+Math.sin(a)*r),V(0,R(.7,1.7),0),R(.42,.85),R(.35,.62),0xffffff,{grow:.1,drag:.5,spin:.05});
+     if(rnd()<.3)put(0,V(q.x+Math.cos(a)*r,.9,q.z+Math.sin(a)*r),V(R(-.2,.2),R(1,1.8),0),R(.3,.5),R(.7,1.2),0x3b353b,{grow:1.3,drag:.4,spin:.3});if(rnd()<.5)embers(V(q.x,.3,q.z),1,0xff8a2a,4)}
+    if(ve==='fight')for(const f of Ht){q.b[f.i]-=dt;if(f.y<.5&&q.b[f.i]<=0&&Math.hypot(f.x-q.x,f.z-q.z)<q.r){q.b[f.i]=.34;hurt(f,9,'BURN',1);embers(V(f.x,.5,f.z),5,0xff8a2a,4)}}}},
+  flow(dt){let n=0;for(let i=pool.length-1;i>=0;i--){const p=pool[i];p.age+=dt;if(p.age>=p.life){pool[i]=pool.at(-1);pool.pop();continue}
+    const d=Math.exp(-p.drag*dt);p.v.x*=d;p.v.z*=d;if(!p.g)p.v.y*=d;p.v.y+=p.g*dt;p.p.addScaledVector(p.v,dt);
+    if(p.kind===3&&p.p.y<.03){p.p.y=.03;p.v.set(0,0,0);p.spin=0}p.rot+=p.spin*dt}cursor=0;
+   for(const p of pool){const u=p.age/p.life,w=p.size*Math.max(.05,1+p.grow*(1-(1-u)*(1-u)));A.at.setXYZW(n,p.p.x,p.kind?p.p.y:Math.max(p.p.y,w*.40),p.p.z,w);A.look.setXYZW(n,p.kind,u,p.seed,p.rot);A.ink.setXYZ(n,p.c.r,p.c.g,p.c.b);A.run.setXYZ(n,p.v.x,p.v.y,p.v.z);n++}
+   geo.instanceCount=n;mesh.visible=n>0;if(n)for(const k in A)A[k].needsUpdate=true},
+  // Presentation only: squash, stretch and the hitstop rattle. Never written back to the fight.
+  pose(f,dt){const b=body[f.i],p=f.profile;if(!f.root.visible)return;
+   if(ve!=='fight'&&ve!=='round'&&ve!=='pause'){if(b.s||b.v){b.s=b.v=0;f.root.scale.set(p.build,p.height,1+.55*(p.build-1))}return}
+   if(ve!=='pause'&&Qs<=0){const n=Math.max(1,Math.ceil(dt*180)),h=dt/n;for(let i=0;i<n;i++){b.v+=(-430*b.s-23*b.v)*h;b.s+=b.v*h}b.s=cl(b.s,-.2,.2);b.jolt*=Math.exp(-dt*16)}
+   const air=!f.splat60&&f.y>.2?cl(Math.abs(f.vy)*.0065,0,.075):0,k=(calm()?.35:1)*(b.s+air),w=1-k*.55;
+   f.root.scale.set(p.build*w,p.height*(1+k),(1+.55*(p.build-1))*w);
+   if(Qs>0&&b.jolt>.05&&!calm()){const s=Math.sin(Qs*330)*.042*b.jolt;f.root.position.x+=b.x*s;f.root.position.z+=b.z*s}
+   f.root.updateMatrixWorld(true)}
+ }
+})();
