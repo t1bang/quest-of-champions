@@ -33,5 +33,5 @@ var land66=(()=>{
   const n=Math.max(.5,Math.min(3,dt*60)),max=.50*n;let moved=false;for(let i=0;i<20;i++){const b=bone(f,J[i]);if(!b)continue;const g=p.q[i].angleTo(b.quaternion),lim=i<6?max*.62:max;if(g>lim){q4.copy(b.quaternion);b.quaternion.copy(p.q[i]).slerp(q4,lim/g);moved=true}}
   const h=f.hip.position,d=h.distanceTo(p.h),m=.085*n;if(d>m){h.sub(p.h).multiplyScalar(m/d).add(p.h);moved=true}if(moved)f.root.updateMatrixWorld(true)}
  function keep(f){let p=old.get(f);if(!p)old.set(f,p={q:J.map(()=>new It.Quaternion()),h:V()});p.ok=ve==='fight'||ve==='round';p.sk=f.skinMesh.skeleton;for(let i=0;i<20;i++){const b=bone(f,J[i]);b&&p.q[i].copy(b.quaternion)}p.h.copy(f.hip.position)}
- return {smooth,keep,step,near,point:f=>{const s=st.get(f);return s&&s.point&&s.w>.05?s.point:null},gap(f){const s=st.get(f);if(!s?.goal)return 9;return at(f,LIMB[s.limb][2]).distanceTo(s.goal)},reset(){for(const f of Ht){const s=st.get(f);if(s){s.w=0;s.goal=s.point=s.id=null}}},kick}
+ return {reach,at,bone,limb:f=>st.get(f)?.limb,smooth,keep,step,near,point:f=>{const s=st.get(f);return s&&s.point&&s.w>.05?s.point:null},gap(f){const s=st.get(f);if(!s?.goal)return 9;return at(f,LIMB[s.limb][2]).distanceTo(s.goal)},reset(){for(const f of Ht){const s=st.get(f);if(s){s.w=0;s.goal=s.point=s.id=null}}},kick}
 })();

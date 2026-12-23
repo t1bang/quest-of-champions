@@ -70,7 +70,7 @@ var impact60=(()=>{
    b.jolt=heavy?1:.45;b.x=dir.x;b.z=dir.z;squash(f,heavy?.16:.07);squash(t,heavy?-.10:-.04);
    if(heavy){smoke(point.clone().add(V(0,-.05,0)),3,.3,dir,{color:0xf4eee6,speed:.7});embers(point,9,t.col,3)}
    if(f.y<.1&&heavy)smoke(V(f.x,.02,f.z),6,.42,dir)},
-  slam(f,power){const p=V(f.x,.03,f.z),d=V(f.vx,0,f.vz);squash(f,.34*power);smoke(p,12,power);chips(p,18,power);
+  slam(f,power){const p=V(f.x,.03,f.z),d=V(f.vx,0,f.vz);squash(f,.34*power);smoke(p,7,power*.8);chips(p,18,power);
    hurt(f,14+58*power,power>.72?'GROUND SMASH':null);wear+=power;
    if(power>.9||wear>2.6){if(wear>2.6)wear-=2.6;fissure(p,d,f.drive?.color??f.col,power);Ss('STAGE <b>BREAK</b>',.7);embers(p,16,0xff9a3c)}},
   wall(f,power,sx,sz,vx,vz){const n=V(sx?Math.sign(f.x):0,0,sz?Math.sign(f.z):0),p=V(f.x,f.y+.9,f.z).addScaledVector(n,.35),ring=bs.place60?.()===6;
@@ -117,6 +117,12 @@ var impact60=(()=>{
   // Study 65: rock and sparks lifted by a beam struggle, and the burst behind a cinematic hit.
   storm65(p,cb,time){const w=here();for(let i=0;i<(Ra===0?1:2);i++){const f=cb[i%2].f,a=rnd()*6.283,r=R(.5,2.9),q=V(p.x+Math.cos(a)*r,.05,p.z+Math.sin(a)*r);if(rnd()<.55)put(3,q,V(R(-.5,.5),R(1.4,4.2),R(-.5,.5)),R(.05,.15),R(.6,1.3),w.rock[(rnd()*w.rock.length)|0],{g:.6,drag:.8,spin:2,grow:0});
     put(2,p.clone().add(V(R(-.4,.4),R(-.4,.4),R(-.4,.4))),V(R(-7,7),R(-3,7),R(-7,7)),R(.03,.07),R(.25,.6),f.col,{drag:1.6,grow:-.4,gain:3.4});if(rnd()<.3)put(0,q,V(Math.cos(a)*3.4,R(.3,1),Math.sin(a)*3.4),R(.3,.6),R(.4,.7),w.dust,{grow:1.3,drag:2.6,spin:.4})}k0=Math.max(k0,.012+.00012*time)},
+  // Study 67: body falls, footfalls, sweat, broken props.
+  thud67(p,k,v){smoke(p,2+5*k,.22+.42*k,v.lengthSq()>1?v.clone().normalize():null);if(k>.35)chips(p,2+8*k,.4+.4*k)},
+  step67(p){if(rnd()<.6)smoke(V(p.x,.02,p.z),1,.16)},
+  sweat67(p,dir,q){const n=Math.round((4+7*q)*quality());for(let i=0;i<n;i++)put(2,p.clone(),V(dir.x*R(1,4.5)+R(-1.4,1.4),R(.6,3.4),dir.z*R(1,4.5)+R(-1.4,1.4)),R(.014,.034),R(.28,.6),0xe8f6ff,{g:-9,drag:1.1,grow:-.3,gain:1.25})},
+  crash67(p,dir,cols,k){for(const c of cols)chips(V(p.x,p.y+.1,p.z),5+5*k,.6+.5*k,dir,c);smoke(V(p.x,.06,p.z),4,.5,dir)},
+  crashHurt67(f,n){hurt(f,n,'CRASH')},
   burst65(p,power,dir,f,floor){smoke(V(p.x,.05,p.z),2+4*power,.45+.4*power,floor?null:dir);chips(V(p.x,.1,p.z),6+18*power,.6+.6*power,dir);embers(p,10+26*power,f.col,3.6)},
   slam65(p,dir,color){for(let i=0;i<4;i++){const a=i*1.571+.4;fissure(p,V(Math.cos(a),0,Math.sin(a)),color,1)}smoke(p,9,.9);chips(p,40,1.2)},
   // Presentation only: squash, stretch and the hitstop rattle. Never written back to the fight.

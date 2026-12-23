@@ -30,8 +30,8 @@ var mo65=(()=>{
   if(h&&!h.ki&&!h.command&&!h.signature&&h.key!=='t'&&!f.beam&&!f.stun){let c=f.y>.32&&'uio'.includes(h.key)?st.air:st[h.key];if(c&&h.def&&(h.def[0]>.06)){
     const [,n,ci]=motion65.m[c],b=h.def[0],x=h.def[1],T=h.time,s=Math.max(0,ci-9),fr=T<b?s+(ci-s)*Math.pow(cl(T/b),1.2):ci+(n-1-ci)*.86*cl((T-b)/Math.max(.05,x-b));
     k=ss(0,.42,T/b)*(1-ss(.55,.98,(T-b)/Math.max(.05,x-b)));sample(c,fr,mir!==!!f.tone&&'jk'.includes(h.key)?!mir:mir);apply(f,.96*k,.35,f.y<.05&&!['fly','butterfly','bicycle','backflip'].includes(c))}}
-  const busy=h||f.stun>0||f.guard||f.dash>0||f.chase>0||f.beam||f.charge||f.slip||f.signature||f.skill||f.route||f.roll||f.landing||f.pursuit||f.y>.02||f.ko,mv=cl(Math.hypot(f.vx,f.vz)*.8+Math.abs(f.walk||0));
-  const goal=busy?0:st.w*(1-mv*.92);f.st65=(f.st65||0)+(goal-(f.st65||0))*(1-Math.exp(-dt*(goal<(f.st65||0)?22:9)));
+  const reel=f.stun>0&&f.y<.05&&!f.guard&&!f.freeze&&!f.ko&&!h,busy=!reel&&(h||f.stun>0||f.guard||f.dash>0||f.chase>0||f.beam||f.charge||f.slip||f.signature||f.skill||f.route||f.roll||f.landing||f.pursuit||f.y>.02||f.ko),mv=cl(Math.hypot(f.vx,f.vz)*.8+Math.abs(f.walk||0));
+  const goal=busy?0:reel?.94:st.w*(1-mv*.92);f.st65=(f.st65||0)+(goal-(f.st65||0))*(1-Math.exp(-dt*(reel?40:goal<(f.st65||0)?22:9)));
   if(f.st65>.01&&!k){const [,n,ci]=motion65.m[st.st];sample(st.st,ci+(n/2-1)*.9*Math.sin(f.animTime*(3.1+.7*(f.i))+f.i),mir);apply(f,f.st65,0,true)}}
  // Which hand or foot is furthest forward when a clip makes contact (worked out once per clip).
  const limbs={},punch=new Set(['jab','cross','straight','lunge','spear']);
@@ -40,5 +40,5 @@ var mo65=(()=>{
   const o=b[0].getWorldPosition(new It.Vector3()),r=(punch.has(c)?[[9,'HandL'],[13,'HandR']]:[[16,'AnkleL'],[19,'AnkleR']]).map(([i,n])=>[n,b[i].getWorldPosition(new It.Vector3()).sub(o).dot(fw)]).sort((x,y)=>y[1]-x[1])[0][0];
   for(let k=0;k<20;k++)keep[k]&&b[k].quaternion.copy(keep[k]);f.root.updateMatrixWorld(true);return limbs[id]=r}
  const play=(f,clip,fr,o={})=>{f.mo={clip,fr,...o}};
- return {limbOf,pose,play,stop:f=>{f.mo=null},clip:n=>motion65.m[n],get ready(){return !!D},S,who}
+ return {limbOf,rig,raw:(n,fr,m)=>{sample(n,fr,m);return {Q,P}},ground(f,w){let low=9;for(const L of f.legs)low=Math.min(low,L.shoe.getWorldPosition(a).y-.095,L.toe.getWorldPosition(a).y-.028);for(const L of f.arms)low=Math.min(low,L.f.getWorldPosition(a).y-.06);low=Math.min(low,f.head.getWorldPosition(a).y-.10,f.hip.getWorldPosition(a).y-.13);low-=f.root.position.y;if(low<0||low<.3){f.hip.position.y-=low*(low<0?1:w)/f.root.scale.y;f.root.updateMatrixWorld(true)}},pose,play,stop:f=>{f.mo=null},clip:n=>motion65.m[n],get ready(){return !!D},S,who}
 })();

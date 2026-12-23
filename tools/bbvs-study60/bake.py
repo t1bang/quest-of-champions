@@ -14,19 +14,22 @@ C={
  'jab':('143_23',98,114,132,'LeftHand'),'cross':('143_23',142,158,178,'RightHand'),'straight':('13_17',98,119,142,'RightHand'),'lunge':('113_13',85,109,134,'RightHand'),'spear':('80_10',306,321,346,'RightHand'),
  'backflip':('87_03',54,78,100,'face'),'monkey':('90_19',317,347,372,'face'),'cart':('144_01',1090,1112,1150,'face'),
  'ragdoll':('90_12',232,262,300,'back'),'faceplant':('90_16',186,226,250,'face'),
+ 'getF':('139_16',106,130,212,'end',4),'getB':('140_08',138,204,348,'end',6),'slip':('90_17',168,206,234,'face',2),'rug':('90_18',42,70,100,'face',2),
  'karate':('135_03',270,280,290,'feet'),'guardS':('144_21',196,200,206,'feet'),'boxS':('13_17',84,92,100,'feet'),'sideS':('135_11',270,274,278,'RightFootF'),
 }
 def norm(v): return v/(np.linalg.norm(v)+1e-9)
 def between(a,b): return Rot.align_vectors([b],[a])[0] if np.dot(a,b)<.999 else Rot.identity()
 blob=[];meta={};off=0
-for name,(cap,a,c,b,face) in C.items():
+for name,(cap,a,c,b,face,*st) in C.items():
+    st=st[0] if st else 2
     d=np.load(f'npz/{cap}.npz');n=list(d['n']);ix={k:i for i,k in reversed(list(enumerate(n)))};P=d['P'].astype(float);W=d['W'].astype(float)
     leg=np.linalg.norm(P[0,ix['LeftUpLeg']]-P[0,ix['LeftLeg']])+np.linalg.norm(P[0,ix['LeftLeg']]-P[0,ix['LeftFoot']]);k=.968/leg
     fl=np.percentile(P[1:,:,1].min(1),4); ank=np.percentile(np.minimum(P[1:,ix['LeftFoot'],1],P[1:,ix['RightFoot'],1]),6)
-    fr=sorted(set(list(range(c,a-1,-2))+list(range(c,b+1,2)))); ci=fr.index(c); F=np.array(fr)+1
+    fr=sorted(set(list(range(c,a-1,-st))+list(range(c,b+1,st)))); ci=fr.index(c); F=np.array(fr)+1
     hip=P[F,ix['Hips']]; 
     def xz(v): v=np.array([v[0],0,v[2]]); return norm(v)
     if face=='face' or face=='back': h=P[F[0],ix['LeftUpLeg']]-P[F[0],ix['RightUpLeg']]; fw=xz(np.cross(h,[0,1,0])); fw=-fw if False else fw
+    elif face=='end': h=P[F[-1],ix['LeftUpLeg']]-P[F[-1],ix['RightUpLeg']]; fw=xz(np.cross(h,[0,1,0]))
     elif face=='feet':
         x=P[F[ci],ix['LeftFoot']]-P[F[ci],ix['RightFoot']]; h=P[F[ci],ix['LeftUpLeg']]-P[F[ci],ix['RightUpLeg']]; ff=np.cross(h,[0,1,0]); fw=xz(x if np.dot(x,ff)>0 else -x)
     elif face=='RightFootF': q=np.load(f'npz/{cap}.npz')['P'][305]; fw=xz(q[ix['RightFoot']]-q[ix['Hips']])

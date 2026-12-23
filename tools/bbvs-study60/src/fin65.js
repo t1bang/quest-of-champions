@@ -38,13 +38,13 @@ var cine65=(()=>{
   // and anything right in front of the lens
   if(ve==='fight'){const w=V(0,0,-1).applyQuaternion(Je.quaternion),e=V();for(const p of props){if(p.r<.12||p.r>1.6||seen.has(p))continue;e.copy(p.c).sub(c);const d=e.length();if(d<1.9&&e.dot(w)>d*.72&&p.c.y>.35)seen.add(p)}}
   // take the whole prop, not one piece of it
-  for(const p of [...seen]){const q=p.o.parent;for(const x of props)if(p.i<0?x.i<0&&q?.type==='Group'&&q.parent?.parent&&q.children.length<40&&x.o.parent===q:x.i>=0&&x.r<1.8&&Math.hypot(x.c.x-p.c.x,x.c.z-p.c.z)<.8)seen.add(x)}
+  for(const p of [...seen]){const q=p.o.parent;for(const x of props)if(p.i<0?x.i<0&&(x.o.parent===p.o||q?.isMesh&&(x.o===q||x.o.parent===q))||x.i<0&&q?.type==='Group'&&q.parent?.parent&&q.children.length<40&&x.o.parent===q:x.i>=0&&x.r<1.8&&Math.hypot(x.c.x-p.c.x,x.c.z-p.c.z)<.8)seen.add(x)}
   for(const p of seen){const h=hid.get(p.k);if(h)h.t=8;else if(p.i<0){hid.set(p.k,{p,m:p.o.layers.mask,t:8});p.o.layers.mask=128}else{const m=new It.Matrix4();p.o.getMatrixAt(p.i,m);hid.set(p.k,{p,m,t:8});p.o.setMatrixAt(p.i,MZ);p.o.instanceMatrix.needsUpdate=true}}
   const ks=new Set([...seen].map(p=>p.k));for(const [k,h] of [...hid])if(!ks.has(k)&&--h.t<=0)show(k,h)}
  const mI=new It.Matrix4();
  // Keep the everyday camera inside fences and walls: slide it forward along its own view.
  function inside(){if(Je.aspect<1||ve!=='fight'&&ve!=='round')return;const p=Je.position,f=V(0,0,-1).applyQuaternion(Je.quaternion);let t=0;if(Math.abs(p.x)>12.4&&p.x*f.x<0)t=Math.max(t,(Math.abs(p.x)-12.4)/Math.abs(f.x));if(Math.abs(p.z)>9.4&&p.z*f.z<0)t=Math.max(t,(Math.abs(p.z)-9.4)/Math.abs(f.z));if(t>0)p.addScaledVector(f,Math.min(t,3))}
- function camera(dt){if(to.active||YA||_t){return}if(!fin65.on&&!Zf.duel&&hold<=0)inside();try{unblock()}catch(e){if(!badProp){badProp=1;console.warn('Study 66 view',e?.message)}}
+ function camera(dt){if(to.active||YA||_t){return}if(duel67.cam(dt))return;if(!fin65.on&&!Zf.duel&&hold<=0)inside();try{unblock()}catch(e){if(!badProp){badProp=1;console.warn('Study 66 view',e?.message)}}
   if(fin65.on){fin65.cam(dt);return}
   const q=Zf.duel;if(q&&!B7.matches){clash(q,dt);hold=.85;was=q;return}
   if(hold>0&&ve==='fight'&&!B7.matches){hold-=dt;if(was){was=null;shot='x'}const [A,B]=Ht,a=at(A),b=at(B),lose=A.stun>B.stun?a:b,m=lose.clone().lerp(lose===a?b:a,thin()?0:.22),L=5.4,k=ss(.35,0,hold),p=m.clone().addScaledVector(side,thin()?5.6:Math.max(4.8,reach(L+3))).add(V(0,1.15,0)),l=m.clone().add(V(0,1.3,0));p.lerp(Je.position.clone(),k);set(p,l.lerp(Je.position.clone().add(V(0,0,-1).applyQuaternion(Je.quaternion).multiplyScalar(5)),k),0,.02*(1-k));if(hold<=0){shot='';letterbox(false)}return}
@@ -65,10 +65,10 @@ var fin65=(()=>{
  function hurtPose(k,key){const l=s.l;l.stun=.26;l.hitDuration=.30;l.reaction=key;l.blink=.10}
  function start(w,l,last){if(_t||zt||YA||!mo65.ready||B7.matches||l.hp>0||Ra===undefined)return false;s={w,l,t:0,last,type:last?kind[w.profile.motion]||'rush':'short',end:0};fired.clear();sf={};document.body.classList.add('fin65');cine65.letterbox(true);
   l.ko=false;w.beam=l.beam=null;w.att=l.att=null;w.freeze=l.freeze=0;w.guard=l.guard=false;ki65.ink(true);
-  if(last)place(s.type==='air'?1.9:1.55);else{const a=V(l.x-w.x,0,l.z-w.z);if(a.lengthSq()<.01)a.set(1,0,0);s.a=a.normalize();s.W=V(w.x,0,w.z);s.L=V(l.x,0,l.z);s.y0=l.y;w.y=0;cine65.pickSide(s.W,s.L.clone().addScaledVector(s.a,.5));s.side=cine65.side.clone()}
+  l.rag67=0;if(last){hurt67.clear(l);place(s.type==='air'?1.9:1.55)}else{const a=V(l.x-w.x,0,l.z-w.z);if(a.lengthSq()<.01)a.set(1,0,0);s.a=a.normalize();s.W=V(w.x,0,w.z);s.L=V(l.x,0,l.z);s.y0=l.y;w.y=0;cine65.pickSide(s.W,s.L.clone().addScaledVector(s.a,.5));s.side=cine65.side.clone()}
   s.end=last?{rush:4.36,air:4.35,beam:4.35}[s.type]:1.25;return true}
  // Throw the loser along an arc and leave them on the floor.
- function toss(t0,dur,dist,top,fall='ragdoll',y0=0){const l=s.l,k=cl((s.t-t0)/dur),p=s.L.clone().addScaledVector(s.a,dist*(1-(1-k)*(1-k)));l.x=cl(p.x,-8.3,8.3);l.z=cl(p.z,-5.4,5.4);l.y=Math.max(0,y0*(1-k)+4*top*k*(1-k));l.stun=0;const c=mo65.clip(fall);mo65.play(l,fall,(c[1]-1)*cl(.12+.88*k),{w:1,mir:false,ground:k>.92});
+ function toss(t0,dur,dist,top,fall='ragdoll',y0=0){const l=s.l,k=cl((s.t-t0)/dur),p=s.L.clone().addScaledVector(s.a,dist*(1-(1-k)*(1-k)));l.x=cl(p.x,-8.3,8.3);l.z=cl(p.z,-5.4,5.4);l.y=Math.max(0,y0*(1-k)+4*top*k*(1-k));l.stun=0;if(!l.rag67)hurt67.blow(l,s.a,fall==='faceplant'?.75:1,s.type!=='short');l.mo=null;l.rag67=s.slow||1;
   if(k>=1)once('land'+t0,t0+dur,()=>{const q=V(l.x,.05,l.z);bs.hit(q,.95,s.w.col,'slam',s.a);impact60.burst65?.(q,.8,s.a,s.w,true);k0=Math.max(k0,.10);Un(120,26,.5,.5)})}
  function acts(){const {w,l,t}=s,ult=w.profile.ultimate;
   if(s.type==='short'){toss(0,.85,2.1,.55+.2*(s.y0||0),'faceplant',s.y0);const st=mo65.S[mo65.who[w.profile.id]]||mo65.S.brawl;clip(w,st.o,1+Math.max(0,t-.08)*1.1,{ground:true,n:'s',land:1-ss(.08,.22,t)});return}
@@ -88,7 +88,7 @@ var fin65=(()=>{
    if(t>=up+.46&&t<hit){const rise=ss(up+.46,up+.62,t),near=t<H1[1]+g?.98:nt(.98,.80,ss(H1[1]+g,hit,t)),p=s.L.clone().addScaledVector(s.a,-near+.10*p1+.12*p2);w.x=p.x;w.z=p.z;w.y=y*rise+.42*ss(H1[1]+g,hit-.05,t);
     let i=t>=H1[1]?1:0;if(t<H1[0])clip(w,'fly',.1,{sway:0,n:'a0'});else if(t<H1[i]+g){const k=(t-H1[i])/g;clip(w,i?'bicycle':'fly',beat(k),{sway:0,n:'a'+i,mir:!!i,land:touch(k)});once('a'+i,H1[i]+g*.4,()=>blow(land66.point(w)||V(l.x,l.y+1.1,l.z),.5,.35,{rings:1,life:.24}))}
     else{const k=(t-H1[1]-g)/(hit-H1[1]-g);clip(w,'butterfly',k,{sway:0,n:'sp',land:ss(.66,.98,k)})}}
-   if(t>=hit){once('spike',hit,()=>{ki65.ink(true);blow(land66.point(w)||V(l.x,l.y+1,l.z),1.5,.9)});const k=cl((t-hit-.06)/.24);if(k<1){l.y=3.5*(1-k*k);mo65.play(l,'ragdoll',5.5+16*k,{mir:false})}else{l.y=0;once('crater',hit+.30,()=>{const q=V(l.x,.05,l.z);ki65.boom(V(l.x,.4,l.z),2.7,w);bs.hit(q,1,w.col,'slam',s.a);impact60.slam65?.(q,s.a,w.col);k0=.18;Un(90,20,.9,.7);Un(2600,120,.5,.4)});mo65.play(l,'ragdoll',mo65.clip('ragdoll')[1]-1,{mir:false,ground:true})}
+   if(t>=hit){once('spike',hit,()=>{ki65.ink(true);blow(land66.point(w)||V(l.x,l.y+1,l.z),1.5,.9)});const k=cl((t-hit-.06)/.24);l.mo=null;l.rag67=s.slow||1;if(k<1)l.y=3.5*(1-k*k);else{l.y=0;once('crater',hit+.30,()=>{const q=V(l.x,.05,l.z);ki65.boom(V(l.x,.4,l.z),2.7,w);bs.hit(q,1,w.col,'slam',s.a);impact60.slam65?.(q,s.a,w.col);k0=.18;Un(90,20,.9,.7);Un(2600,120,.5,.4)});}
     const e0=t-hit-.06,d=cl(e0/.75),bk=s.L.clone().addScaledVector(s.a,-.58-1.5*ss(.1,1,d));w.x=bk.x;w.z=bk.z;w.y=3.92*(1-d*d);clip(w,d<.6?'butterfly':'backflip',d<.6?1+d:1.3+(d-.6)*1.7,{ground:d>=1,sway:0,n:'sp',land:d<.12?1-ss(0,.12,d):0})}}
   else{const c0=1.14,fire=1.86,off=2.95;const aim=V(l.x,1.2,l.z);
    if(t<off+.3){const b=w.beam||(w.beam={age:6,stage:'WINDUP',aim,power:0,charge:0,lock:true,edge:.5,resolved:true,connected:true,wind65:true});b.aim=s.L.clone().addScaledVector(s.a,t>fire?8*ss(0,.25,t-fire):0).add(V(0,1.22,0));b.charge=ss(0,fire-c0-.12,t-c0);b.age=t<fire?6+26*ss(0,fire-c0,t-c0):36;b.stage=t<fire?'WINDUP':'BEAM';b.power=t<fire?0:ss(0,.07,t-fire)*(1-ss(off,off+.28,t))}else w.beam=null;
@@ -111,10 +111,10 @@ var fin65=(()=>{
  function follow(k,sh){if(k>1.35){aftermath();return}const m=cine65.at(s.l,.7).lerp(cine65.at(s.w,1),.32*(1-ss(0,.5,k)));cine65.set(m.clone().addScaledVector(s.side,Math.max(3.9,cine65.reach(5.6))).addScaledVector(s.a,.8).setY(.75),m,-.05,sh)}
  function aftermath(){const {w,l,a,side}=s,z=Math.min(1.35,Math.max(1,1.05/Je.aspect)),look=V(w.x,1.0,w.z).lerp(V(l.x,.5,l.z),.55),b=V(l.x,.46,l.z),c=(f,d,y=0)=>b.clone().addScaledVector(a,f*z).addScaledVector(side,d*z).add(V(0,y,0));if(!s.after){const near=V(l.x,.5,l.z);s.after=cine65.clear([...(cine65.thin()?[c(1.9,.7,.5),c(1.7,-.7,.5),c(1.4,1.4,.5)]:[]),c(1.9,1.8),c(1.2,2.4,.1),c(.2,2.9,.2),c(1.2,-2.4,.1),c(.2,-2.9,.2),c(-1.6,2.6,.5),c(-1.6,-2.6,.5)],near)}cine65.set(s.after.clone(),look,.04,.003)}
  function step(dt){const skip=s.t>.7&&Object.values(sf||{}).some(Boolean);sf={};
-  const T=s.t,slow=s.type==='short'?.55:s.type==='rush'&&T>2.24&&T<2.90?.72:s.type==='air'&&T>1.75&&T<2.5?.78:1;s.t+=dt*slow;s.w.stun=0;s.l.stun=Math.max(0,s.l.stun-dt);acts();
+  const T=s.t,slow=s.type==='short'?.55:s.type==='rush'&&T>2.24&&T<2.90?.72:s.type==='air'&&T>1.75&&T<2.5?.78:1;s.slow=slow;s.t+=dt*slow;s.w.stun=0;s.l.stun=Math.max(0,s.l.stun-dt);acts();
   if(s.t>=s.end-.85)once('win',s.end-.85,()=>{if(s.type!=='short'&&!s.w.beam){const st=mo65.S[mo65.who[s.w.profile.id]]||mo65.S.brawl;s.w.y=0;mo65.play(s.w,st.st,3,{w:.7,ground:true})}});
   if(s.t>=s.end||skip)finish()}
- function finish(){const {w,l}=s;w.y=l.y=0;w.beam=null;w.surge65=0;w.mo=null;l.stun=0;l.ko=true;const c=mo65.clip('ragdoll');mo65.play(l,'ragdoll',c[1]-1,{mir:false,ground:true});if(s.type==='short')mo65.play(l,'faceplant',mo65.clip('faceplant')[1]-1,{mir:false,ground:true});
+ function finish(){const {w,l}=s;w.y=l.y=0;w.beam=null;w.surge65=0;w.mo=null;l.stun=0;l.ko=true;l.mo=null;l.rag67=1;
   document.body.classList.remove('fin65');cine65.reset();s=null;B0=1.25;Oi(w.name+' WINS',1.2);bf(325,.64,'triangle',.25,93)}
  return {start,step,cam,get on(){return !!s},get state(){return s},get big(){return s?.type==='beam'?2.3:1},get mood(){return !s||s.type==='short'?0:s.t<.30?.35:s.t>s.end-.7?.25:.86},get lines(){return !s||s.type==='short'?0:s.t>.34&&s.t<1.12?.8:s.t>s.end-1.3?0:.55},reset(){if(s){document.body.classList.remove('fin65')}s=null;for(const f of Ht){f.mo=null;f.st65=0}cine65.reset()}}
 })();
