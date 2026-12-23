@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>Big Bang Golf · Big Bang Arcade</title>
+    <meta name="theme-color" content="#072c2b" />
+    <meta
+      name="description"
+      content="Play 3D golf across 356 layouts, take on Daily Three or invite up to three friends. Optional webcam swing and a course designer."
+    />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath stroke='%23124736' stroke-width='3' d='M7 3v26'/%3E%3Cpath fill='%23f53536' d='M8 3l21 6-21 7z'/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="golf.css" />
+    <link rel="preload" as="font" href="fonts/bungee.woff2" type="font/woff2" crossorigin />
+  </head>
+  <body>
+    <main id="home" class="screen">
+      <div class="scene"></div>
+      <header>
+        <a class="brand" id="arcade" href="../../" target="_top">◀ &nbsp; Big Bang Arcade</a
+        ><button data-help>How to play</button>
+      </header>
+      <section class="menu">
+        <h1><span>Big Bang</span>Golf</h1>
+        <div class="stats" id="count">Loading courses…</div>
+        <nav id="actions" inert>
+          <button id="resume" hidden>Continue round <small></small></button>
+          <button class="gold" id="tour">Cedar Rapids Tour <small>5 holes</small></button>
+          <button id="browse">Choose course <small>All courses</small></button>
+          <button id="multi">Multiplayer <small>2–4 players</small></button>
+          <button id="daily">Daily three <small>3 holes</small></button>
+        </nav>
+        <div id="record"></div>
+      </section>
+      <footer>
+        <button data-import>+ Add a course</button
+        ><a
+          id="source"
+          href="https://github.com/t1bang/quest-of-champions/tree/main/games/golf"
+          target="_blank"
+          rel="noopener"
+          >Source code ↗</a
+        >
+      </footer>
+    </main>
+    <main id="library" class="screen" hidden>
+      <header>
+        <button data-home>◀ Home</button>
+        <h2>Course select</h2>
+        <button data-import>+ Add</button>
+      </header>
+      <section id="pick">
+        <div class="catalog">
+          <div class="search">
+            <input
+              id="find"
+              type="search"
+              placeholder="Search course, city or architect"
+              aria-label="Search course, city or architect"
+            /><select id="filter" aria-label="Collection">
+              <option value="">All courses</option>
+              <option value="iowa">Cedar Rapids</option>
+              <option>Donald Ross</option>
+              <option>Alister MacKenzie</option>
+              <option>Pete Dye</option>
+              <option>Coore &amp; Crenshaw</option>
+              <option value="stars">Favorites</option>
+            </select>
+          </div>
+          <div class="mono" id="matches" aria-live="polite"></div>
+          <div id="courses"></div>
+        </div>
+        <section id="details" aria-live="polite">
+          <div id="preview">
+            <canvas width="570" height="240" aria-label="Course routing overview"></canvas>
+          </div>
+          <div class="title">
+            <h3 id="courseName"></h3>
+            <button id="star" aria-label="Favorite course">☆</button>
+          </div>
+          <p id="where"></p>
+          <p class="mono" id="facts"></p>
+          <div class="row">
+            <select id="first" aria-label="Starting hole"></select
+            ><select id="length" aria-label="Round length"></select>
+            <button class="gold" id="start">Tee off ▶</button>
+          </div>
+          <button id="vsCourse">Play with friends</button>
+          <div id="extras"></div>
+          <p id="notes"></p>
+        </section>
+      </section>
+    </main>
+    <main id="designer" class="screen" hidden>
+      <header>
+        <button id="draftHome">◀ Home</button>
+        <h2>Course designer</h2>
+        <span id="draftYards" class="mono"></span>
+      </header>
+      <div class="workbench">
+        <div class="drawing">
+          <canvas
+            width="720"
+            height="1200"
+            id="draftMap"
+            aria-label="Draw your hole by tapping the grid"
+          ></canvas>
+        </div>
+        <section class="tools">
+          <input
+            id="draftName"
+            aria-label="Course name"
+            maxlength="60"
+            autocomplete="off"
+            placeholder="My course"
+          />
+          <div class="row">
+            <select id="draftHole" aria-label="Edit hole"></select>
+            <select id="draftPar" aria-label="Hole par">
+              <option value="3">Par 3</option>
+              <option value="4">Par 4</option>
+              <option value="5">Par 5</option>
+            </select>
+            <button id="draftNew">+ Hole</button>
+          </div>
+          <div class="row">
+            <button data-brush="route">Route</button><button data-brush="water">Water</button
+            ><button data-brush="bunker">Sand</button>
+          </div>
+          <p id="draftHelp" aria-live="polite"></p>
+          <div class="row">
+            <button id="draftUndo">Undo</button><button id="draftDrop">Remove hole</button>
+          </div>
+          <div class="row">
+            <button id="draftTest" class="gold">Play ▶</button
+            ><button id="draftExport">Export JSON ↓</button>
+          </div>
+          <p class="fine">One draft on this device. Export to keep a copy or share it.</p>
+        </section>
+      </div>
+    </main>
+    <main id="game" class="screen" hidden>
+      <header>
+        <button id="pause" aria-label="Round menu">☰</button>
+        <div id="hole"></div>
+        <button id="score" title="Scorecard"></button><button id="map">Map</button>
+      </header>
+      <section class="field">
+        <canvas id="fairway3d" aria-hidden="true" hidden></canvas>
+        <canvas
+          id="links"
+          aria-label="Golf hole. Tap the fairway to aim or use left and right arrows."
+        ></canvas>
+        <div class="pinData"><b id="distance"></b> <span id="lie"></span></div>
+        <div id="wind"><b>➜</b> <span></span></div>
+        <div id="feedback" role="status"></div>
+        <div id="turn" aria-live="polite" hidden></div>
+        <div id="tools">
+          <button id="scout" hidden>Flyover</button>
+          <button id="camera" aria-label="Webcam swing">Webcam</button>
+          <button id="perspective" title="Change view">3D</button>
+        </div>
+        <div id="caddie" aria-live="polite"></div>
+        <section id="liveCam" hidden>
+          <video muted playsinline></video><canvas width="320" height="240"></canvas>
+          <strong id="phase" role="status"></strong><button id="camOff" aria-label="Stop camera">✕</button>
+          <button id="arm">Arm swing</button>
+        </section>
+      </section>
+      <section class="deck">
+        <div class="club">
+          <label for="club">Club</label>
+          <select id="club" aria-label="Select club"></select>
+          <select id="shape" aria-label="Shot type">
+            <option value="normal">Normal</option>
+            <option value="punch">Punch</option>
+            <option value="loft">Loft</option>
+          </select>
+        </div>
+        <div class="aim">
+          <button id="left" aria-label="Aim left">◀</button
+          ><button id="reset" aria-label="Reset aim">Aim</button
+          ><button id="right" aria-label="Aim right">▶</button>
+        </div>
+        <div id="swing">
+          <div id="instructions"></div>
+          <div id="meter">
+            <div id="fill"></div>
+            <i id="target"></i><i id="cursor"></i>
+          </div>
+        </div>
+        <button class="gold" id="hit">Swing</button>
+      </section>
+    </main>
+    <aside class="credit">
+      <a target="_blank" rel="noopener" href="https://www.openstreetmap.org/copyright"
+        >© OpenStreetMap contributors</a
+      >
+      · <a target="_blank" rel="noopener" href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a> ·
+      <a
+        id="landCredit"
+        target="_blank"
+        rel="noopener"
+        href="https://github.com/t1bang/quest-of-champions/tree/main/games/golf/terrain"
+        >Terrain</a
+      >
+    </aside>
+    <dialog id="dialog"><div id="inside"></div></dialog>
+    <div id="notice" role="status" hidden></div>
+    <input type="file" id="file" accept=".json,application/json" hidden />
+    <script type="module" src="gift-lab.js"></script>
+  </body>
+</html>
