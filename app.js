@@ -1,5 +1,5 @@
 import { createLobbySounds } from './lobby-sounds.js?v=hall-1';
-import { GAMES as baseGames, SONGS, MUSIC_PAGES, DONATE, SOCIALS, CLAIM_HELP, BGM, SOON, MACHINES, VAULT, SOCIAL_AUTH, JUKEBOX_PLAYLIST, WALL_VIDEO, WALL_SONG } from './config.js?v=strays-1';
+import { GAMES as baseGames, SONGS, MUSIC_PAGES, DONATE, SOCIALS, CLAIM_HELP, BGM, SOON, MACHINES, VAULT, SOCIAL_AUTH, JUKEBOX_PLAYLIST, WALL_VIDEO, WALL_SONG } from './config.js?v=versus-17';
 import { PRIZES, REWARDS, REAL_PRIZES_LIVE, BAR, TOKEN_PACK, WEAR, SLOTS, JEWELRY, DEFAULT_FIT, MOVES, UPGRADES } from './prizes.js?v=crew-2';
 import { TITLES,reactions,beatCopy,challenge } from './encore.js?v=encore-1';
 import { createMoves, SPRITE } from './moves.js?v=crew-2';
@@ -9,7 +9,7 @@ import { openBartender, BARTENDER } from './bartender.js';
 import { createVoice } from './voice.js';
 import { createVersus } from './versus.js';
 import { EMOTES,drawAvatar as artAvatar, paintIcons, iconTag } from './avatar.js?v=crew-2';
-import { COVERS, playTrailer } from './art.js';
+import { COVERS, playTrailer } from './art.js?v=versus-17';
 import { buildRoom, DIMS } from './room.js?v=blackout-1';
 import { createX2 } from './x2.js?v=stats-1';
 import { supabase, authHeaders, playerCall, enabledProviders, escapeHtml, createActivityTracker } from './player-services.js';

@@ -11,11 +11,11 @@ export const GAMES = [
     art: 'assets/qoc-title.jpg', poster: 'assets/qoc-play.jpg',
     shots: ['assets/qoc-title.jpg', 'assets/qoc-play.jpg'] },
   { id: 'vendetta', title: 'T1 Versus', genre: 'Fighting', color: '#ffb400', trim: '#d2142a',
-    blurb: '21 fighters, one on one. Settle the score, round after round.',
-    play: 'https://t1game.chucksi.com', trailer: '',
+    blurb: '32 fighters, 14 arenas. Climb the ladder, throw rivals through the scenery and finish the round.',
+    play: 'https://t1game.chucksi.com/?v=0.17', trailer: '',  // bump v when a big update ships so nobody gets a saved copy
     cab: 'assets/cabs/versus',           // cabinet art wrap: -marquee, -screen, -side, -panel, -base, -coin
     art: 'assets/cabs/versus-cabinet.jpg',
-    shots: ['assets/cabs/versus-screen.jpg', 'assets/cabs/versus-cabinet.jpg'] },
+    shots: ['assets/cabs/versus-play-throw.jpg', 'assets/cabs/versus-play-super.jpg', 'assets/cabs/versus-play-select.jpg', 'assets/cabs/versus-play-finish.jpg', 'assets/cabs/versus-play-dread.jpg', 'assets/cabs/versus-play-hit.jpg'] },
   { id: 'guerilla', title: 'Gorilla City 2032', genre: 'Open World', color: '#35e06f', trim: '#16a08e',
     blurb: 'The whole city is yours. Go anywhere, run everything.',
     play: 'https://gorillacity.bigbangarcade.com/', trailer: '',
