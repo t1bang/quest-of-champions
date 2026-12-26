@@ -266,6 +266,7 @@ export function buildRoom(canvas, GAMES, PRIZES, handlers, MACHINES = [], opts =
   };
   const place = g => {
     // Main floor, between Credits and High Scores. Keep the lounge doors and all existing slots free.
+    if (g.id === 'one') return { x: 620, z: -506, th: 0 };
     if (g.id === 'cacheout') return { x: -815, z: ZF - 2, th: Math.PI };
     if (g.id === 'bbvs') return { x: 815, z: ZF - 2, th: Math.PI };
     return g.hallSlot != null ? hallPosition(g.hallSlot) : (g.room !== 'east' && (g.backRight ? BACK.pop() : BACK.shift())) || takeWing(g) || hallPosition(0);

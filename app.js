@@ -10,7 +10,7 @@ import { createVoice } from './voice.js';
 import { createVersus } from './versus.js';
 import { EMOTES,drawAvatar as artAvatar, paintIcons, iconTag } from './avatar.js?v=crew-2';
 import { COVERS, playTrailer } from './art.js?v=versus-17';
-import { buildRoom, DIMS } from './room.js?v=blackout-1';
+import { buildRoom, DIMS } from './room.js?v=one1';
 import { createX2 } from './x2.js?v=stats-1';
 import { supabase, authHeaders, playerCall, enabledProviders, escapeHtml, createActivityTracker } from './player-services.js';
 import { GAME_SERVICES, saveFor, createSiteTracker } from './game-services.js?v=blackout-1';
@@ -22,7 +22,8 @@ import { CEDAR } from './cedar-cabinet.js?v=cedar-1';
 
 import { BBVS } from './bbvs.js?v=bbvs-1';
 import { CACHEOUT } from './cacheout.js?v=launch-2';
-const GAMES = [...baseGames, CEDAR, BBVS, CACHEOUT];
+const ONE = {id:'one',title:'One of One',genre:'LIVE • Party',color:'#fa532d',trim:'#dbff35',art:'one.svg',play:'https://live.bigbangarcade.com/studio?game=one#gift-lab',blurb:'Pick a rare number. Survive the rooftop. Play solo, simulate 500 viewers or connect your TikTok LIVE.'};
+const GAMES = [...baseGames, CEDAR, BBVS, CACHEOUT, ONE];
 const $ = s => document.querySelector(s);
 // anonymous activity counts for the admin hub (hub.js loads after this file, so early calls wait for it)
 import { createGameStats, createCabinetVisit } from './arcade-stats.js?v=detail1';
@@ -616,6 +617,11 @@ async function payToPlay(g) {
   finally { clearTimeout(timeout); }
 }
 function openGame(g) {
+  if(g.id==='one'){
+    goal=null; cues.play('cabinet'); siteActivity.event('cabinet_view',g.id);
+    show(`<h2>ONE OF ONE</h2><div class="stage">${cover(g)}</div><p>${g.blurb}</p><a class="btn go" href="${g.play}" target="_blank" rel="noopener">OPEN CREATOR STUDIO ↗</a>`,g.color);
+    return
+  }
   goal = null;
   cues.play('cabinet');
   if (drunk) { const others = GAMES.filter(x => x.play && x.id !== g.id); if (others.length) { g = others[Math.floor(Math.random() * others.length)]; setTimeout(() => toast('BEER GOGGLES... IS THIS THE ONE YOU PICKED?'), 300); } }

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="356" height="214" viewBox="0 0 356 214">
+<defs><linearGradient id="b" x2="0" y2="1"><stop stop-color="#1b0e36"/><stop offset="1" stop-color="#ff4c20"/></linearGradient></defs>
+<rect width="356" height="214" fill="url(#b)"/><circle cx="178" cy="104" r="97" fill="#120e19" stroke="#ffb721" stroke-width="4"/><circle cx="178" cy="104" r="81" fill="none" stroke="#9e3358" stroke-width="13" stroke-dasharray="3 5"/><circle cx="178" cy="104" r="51" fill="#ee4630"/>
+<path d="M0 210V60h31v79h22V94h24v116M356 210V82h-38v51h-25V40h-17v170" fill="#180f26"/>
+<g transform="rotate(-7 178 107)" font-family="Arial,sans-serif" font-weight="900" font-style="italic" text-anchor="middle"><rect x="11" y="73" width="334" height="65" fill="#daff30"/><text x="177" y="121" font-size="46" fill="#100b18">ONE OF ONE</text><text x="177" y="162" font-size="16" fill="#fff">ROOFTOP SESSIONS</text></g></svg>
