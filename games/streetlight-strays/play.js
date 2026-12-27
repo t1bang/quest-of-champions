@@ -66,6 +66,7 @@ const keys=new Set();
 const canvas=$("stage"),ctx=canvas.getContext("2d",{alpha:false});
 const saveKey="streetlight-strays-v1";
 function tellArcade(bba, data={}) {
+ if (window.bbaTrack) window.bbaTrack({bba,...data});
  if (parent !== window) parent.postMessage({bba,v:1,game:'strays',...data}, location.origin);
 }
 function reportStage(kind) {

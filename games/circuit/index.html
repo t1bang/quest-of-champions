@@ -72,6 +72,7 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const pegs=[];
 for(let r=0;r<6;r++)for(let x=r%2?120:60;x<710;x+=120)pegs.push([x,125+r*65]);
 function stats(action,score){
+ if(window.bbaTrack)bbaTrack({bba:'stats',game:['bot','pilot','peg'][mode],action,score,mode:practice?'practice':'daily'});
  if(parent!==window)parent.postMessage({bba:'stats',v:1,game:['bot','pilot','peg'][mode],action,score,mode:practice?'practice':'daily'},location.origin);
 }
 function start(){
@@ -184,4 +185,5 @@ function frame(now){
 }
 home();
 </script>
+<script src="/track.js" data-game="bot" data-circuit data-clock data-ready="load" defer></script>
 </html>

@@ -31,7 +31,14 @@ const stats = createGameStats(function publish(id,kind,value,tries=0){
   if (window.bbHubAs) window.bbHubAs(id,kind,value);
   else if (tries<5) setTimeout(()=>publish(id,kind,value,tries+1),500);
 });
-const hub = (kind, val, tries = 0) => { try { if (!tries && window.__bbaLive) { const k = String(kind); if (k.startsWith('open:')) window.__bbaLive.event('game', k.slice(5)); else if (k.startsWith('mini:')) window.__bbaLive.event('mini', 1); } } catch {} try { if (window.bbHub) window.bbHub(kind, val); else if (tries < 20) setTimeout(() => hub(kind, val, tries + 1), 300); } catch {} };
+const hub = (kind, val, tries = 0) => { if (!tries && kind === 'laser_start') sit('lasertag'); if (!tries && kind === 'laser_end') leaveSeat(); try { if (!tries && window.__bbaLive) { const k = String(kind); if (k.startsWith('open:')) window.__bbaLive.event('game', k.slice(5)); else if (k.startsWith('mini:')) window.__bbaLive.event('mini', 1); } } catch {} try { if (window.bbHub) window.bbHub(kind, val); else if (tries < 20) setTimeout(() => hub(kind, val, tries + 1), 300); } catch {} };
+// Time at a lobby game, from sitting down to walking away. Cabinets do the same in launchGame.
+let seat = null, seatFor = null;
+const sit = id => { seat?.close(); seat = createCabinetVisit(seconds => { if (seconds > 4) stats.report(id, 'cabinet_seconds', seconds); }); seat.visible(!document.hidden); };
+const leaveSeat = () => { seat?.close(); seat = null; };
+document.addEventListener('visibilitychange', () => seat?.visible(!document.hidden));
+addEventListener('pagehide', e => { if (e.persisted) seat?.visible(false); else leaveSeat(); });
+addEventListener('pageshow', () => seat?.visible(!document.hidden));
 const view = $('#view'), panel = $('#panel'), pbody = $('#pbody');
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 let toastT;
@@ -579,8 +586,8 @@ $('#act').onclick = useStation;
 
 // ---------------- panels ----------------
 let cleanup = null, panelVersion = 0;
-function closePanel() { panelVersion++; if (cleanup) { cleanup(); cleanup = null; } panel.hidden = true; pbody.innerHTML = ''; $('#act').hidden = !near; }
-function show(html, color) { goal = null; closePanel(); pbody.innerHTML = html; paintIcons(pbody, findItem); panel.hidden = false; $('#act').hidden = true; panel.firstElementChild.style.borderColor = color || ''; panel.firstElementChild.scrollTop = 0; }
+function closePanel() { panelVersion++; leaveSeat(); if (cleanup) { cleanup(); cleanup = null; } panel.hidden = true; pbody.innerHTML = ''; $('#act').hidden = !near; }
+function show(html, color) { goal = null; closePanel(); if (seatFor) { sit(seatFor); seatFor = null; } pbody.innerHTML = html; paintIcons(pbody, findItem); panel.hidden = false; $('#act').hidden = true; panel.firstElementChild.style.borderColor = color || ''; panel.firstElementChild.scrollTop = 0; }
 panel.querySelector('.x').onclick = closePanel;
 panel.addEventListener('pointerdown', e => {
   if (e.target !== panel) return;
@@ -876,7 +883,7 @@ function launchGame(g) {
     stats.ready(g.id,performance.now()-current.startedAt);
     passport = g.id === 'cedar' ? () => {} : () => { try { frame.contentWindow.postMessage({ bba: 'passport', v: 1, game: g.id, player: me ? { name: me.name, level: levelOf(me.earned), avatar: myAv, badge: me.badge || '', tokens: me.tokens || 0, account: me.linked ? 'linked' : auth.pid ? 'guest' : 'local' } : null }, new URL(g.play, location.href).origin); } catch {} };
     frame.focus(); passport();
-    playTimer = setInterval(() => { if (!gf.hidden && !document.hidden) earn('minute', g.id); }, 60000);
+    playTimer = setInterval(() => { if (gf.hidden || document.hidden) return; earn('minute', g.id); if (g.id === 'cedar') stats.report('cedar', 'beat'); }, 60000);   // Cedar Crush lives on another address, so the lobby says somebody is still in it
   };
   frame.onload = readyToPlay;
   if (g.id === 'cacheout') current.boot = data => {
@@ -1012,7 +1019,7 @@ async function broadcastEncore(data) {
 function openEncore(id,invite=null){
   if(!Object.hasOwn(TITLES,id))return;
   show(`<h2>${TITLES[id]}</h2><div id="console">Warming up…</div>`,'#49ead2');
-  hub('mini:'+id);
+  hub('mini:'+id); sit(id);
   stopJuke();prox.pause();proxId=null;pauseBgm(true);lobbyPaused=true;playingStation=id;
   let closed=false,destroy;
   cleanup=()=>{closed=true;destroy?.();playingStation='';lobbyPaused=false;pauseBgm(false)};
@@ -1406,7 +1413,7 @@ async function openPhysics(kind) {
   }
 }
 function openMini(kind, classic) {
-  const g = MINI[kind]; hub('mini:' + kind);
+  const g = MINI[kind]; hub('mini:' + kind); seatFor = kind;
   if (!classic && kind !== 'hockey' && physicsTitles[kind]) return openPhysics(kind);
   if (g.three && !classic) return openDarts();
   if (kind === 'hockey' && !classic) return openAirHockey();

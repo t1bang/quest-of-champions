@@ -41,6 +41,7 @@ const link = (text, href) => {
 const option = (label, value) => new Option(label, String(value));
 const day = () => new Date().toISOString().slice(0, 10);
 const send = (data) => {
+  window.bbaTrack?.(data);
   if (parent !== window) parent.postMessage({ v: 1, game: 'golf', ...data }, location.origin);
 };
 function storage(key, val) {

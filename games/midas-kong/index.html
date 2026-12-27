@@ -843,6 +843,7 @@ function keep(){try{localStorage.setItem(savename,JSON.stringify(save))}catch{}}
 function syncScore(){if(run&&run.kind!=='practice'&&run.score>save.high){save.high=run.score;keep()}}
 // The arcade owns the wallet and leaderboard. Solo practice remains local.
 function sendArcade(bba,data={}){
+ if(window.bbaTrack)window.bbaTrack({bba,...data});
  if(window.parent!==window && /^https?:$/.test(location.protocol))
   window.parent.postMessage({bba,v:1,game:'midas',...data},location.origin)
 }
@@ -1407,4 +1408,5 @@ window.midasReady=boot()
 
 })();
 </script>
+<script src="/track.js" data-game="midas" defer></script>
 </body></html>

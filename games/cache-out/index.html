@@ -3747,7 +3747,7 @@ $('online').hidden=!host
 if(host)$('help').innerHTML+='<br>2P • Arrows move, hold Enter to auto-aim and fire, right Shift dashes, / heals, . uses skill. Match room code, floor, weekly setting and mode for network play.'
 function tone(f,d=.09,end=f,type='sine'){
  if(!audio||!Jukebox.sfx)return;let o=audio.createOscillator(),a=audio.createGain(),t=audio.currentTime;o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(end,t+d);a.gain.setValueAtTime(.07*Jukebox.sfx,t);a.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(a).connect(audio.destination);o.start();o.stop(t+d)}
-function tell(bba,x){if(parent!==window&&location.origin!='null')parent.postMessage({bba,v:1,game:'cacheout',...x},location.origin)}
+function tell(bba,x){if(window.bbaTrack)window.bbaTrack({bba,...x});if(parent!==window&&location.origin!='null')parent.postMessage({bba,v:1,game:'cacheout',...x},location.origin)}
 let practice=false
 function finish(msg){
  const drill=practice;c.style.cursor=''
@@ -6381,4 +6381,4 @@ cabinetLink.onclick=function loadCabinet(){
  script.src='./viewer.js'
  document.head.appendChild(script)
 }
-</script></html>
+</script><script src="/track.js" data-game="cacheout" defer></script></html>

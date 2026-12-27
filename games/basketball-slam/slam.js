@@ -20,6 +20,7 @@ const canvas = $('court'),
   menu = $('menu');
 const demo = location.search === '?demo';
 const post = (bba, props = {}) => {
+  if (!demo) window.bbaTrack?.({ bba, ...props });
   if (!demo && parent !== window) parent.postMessage({ bba, v: 1, game: 'bslam', ...props }, location.origin);
 };
 let r = newRound(),
