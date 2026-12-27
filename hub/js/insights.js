@@ -1,12 +1,11 @@
 // Reads the numbers and writes down what a person would want to know first. Every note states the figures it rests on,
 // and nothing is said about a game until enough people have played it for the change to mean something.
 import { game, isGame, expects, GAMES, SIGNALS } from './catalog.js';
-import { n, many, change, pct, clock, timed, secs, hour, day, dayShort, today, BEFORE, PERIOD } from './ui.js';
+import { n, many, change, pct, clock, timed, each, secs, hour, day, dayShort, today, BEFORE, PERIOD } from './ui.js';
 import { busiest } from './charts.js';
 import { places } from './words.js';
 
 const word = r => { const a = Math.abs(r); return a >= 1.85 ? `${(a + 1).toFixed(a < 9 ? 1 : 0).replace('.0', '')} times as many` : `${Math.round(a * 100)}% ${r > 0 ? 'more' : 'fewer'}`; };
-const each = g => g.people ? g.minutes * 60 / g.people : 0;
 
 // The first sentence on the page.
 export function headline(d, { live, now } = {}) {

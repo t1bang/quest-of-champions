@@ -48,7 +48,8 @@ export const compare = (now, before, days) => { const c = change(now, before); r
 const REGION = new Intl.DisplayNames('en', { type: 'region' }); const THE = /^(United|Philippines|Netherlands|Dominican|Bahamas|Maldives|Gambia|Czech Republic|Cayman|Congo|Central African)/;
 export const country = (c, inside) => { try { const t = /^[A-Z]{2}$/.test(c || '') ? REGION.of(c) : 'Unknown'; return inside && THE.test(t) ? 'the ' + t : t; } catch { return c; } };
 // How long people stay in a game, or a plain statement when that game doesn't measure it.
-export const timed = g => g.people > 0 && g.minutes * 60 / g.people >= 5, stay = g => timed(g) ? clock(g.minutes * 60 / g.people) : 'not measured';
+// The average counts only the people whose time was measured, so a game that began measuring last week isn't made to look short.
+export const each = g => g.people ? g.minutes * 60 / (g.timed || g.people) : 0, timed = g => each(g) >= 5, stay = g => timed(g) ? clock(each(g)) : 'not measured';
 export const DEVICE = { phone: 'Phone', desktop: 'Computer', tablet: 'Tablet', headset: 'VR headset', unknown: 'Unknown' }, INPUT = { touch: 'Touch', keys: 'Keyboard', mouse: 'Mouse', pad: 'Controller', vr: 'VR hands' };
 
 // ---------- icons: one weight, drawn for this hub ----------

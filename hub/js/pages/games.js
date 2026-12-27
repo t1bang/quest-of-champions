@@ -2,12 +2,11 @@
 import { overview, report, keep } from '../api.js';
 import { filters, wire } from '../main.js';
 import { GAMES, SITE, game, isGame } from '../catalog.js';
-import { html, fill, $, $$, pic, to, n, many, pct, clock, secs, stay, timed, delta, change, dates, PERIOD, esc } from '../ui.js';
+import { html, fill, $, $$, pic, to, n, many, pct, clock, secs, stay, timed, each, delta, change, dates, PERIOD, esc } from '../ui.js';
 import { lines, spark } from '../charts.js';
 
 const SORTS = { players: 'Most players', rise: 'Rising fastest', stay: 'Longest stays', hook: 'Best at getting a start', slow: 'Slowest to open', name: 'A to Z' };
 let site = '', sort = 'players', find = '', pair = keep.get('pair', null);
-const each = g => g.people ? g.minutes * 60 / g.people : 0;
 
 export default {
   title: 'Games',

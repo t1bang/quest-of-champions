@@ -58,7 +58,7 @@ export function bars(rows, { color = 'var(--main)', say = n, max, empty = 'Nothi
   return html`<div class="bars">${rows.map(r => { const inside = html`<span class="l">${r.name}${r.note ? html` <small>${r.note}</small>` : ''}</span><span class="n">${r.text ?? say(r.v)}</span><span class="t"><i style="width:${Math.max(0, 100 * r.v / top).toFixed(1)}%;--c:${r.color || color}"></i></span>`; return r.href ? html`<a href="${r.href}">${inside}</a>` : html`<div>${inside}</div>`; })}</div>`;
 }
 
-// The usual week: darker means busier.
+// The usual week: stronger colour means busier.
 export function week(rows) {
   const v = Array.from({ length: 7 }, () => Array(24).fill(0)); let max = 0; for (const [w, h, c] of rows) { v[w][h] = c; max = Math.max(max, c); }
   const D = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], order = [1, 2, 3, 4, 5, 6, 0], full = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
