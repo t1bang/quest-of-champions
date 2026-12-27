@@ -97,7 +97,7 @@ var impact60=(()=>{
     if(h){h.t-=dt;f.x=h.x;f.z=h.z;f.y=Math.max(0,h.y-.05*(1-h.t/.21));f.vx=f.vz=f.vy=0;if(h.t<=0){f.vx=h.vx;f.vz=h.vz;f.splat60=null}}
     let v=Math.hypot(f.vx,f.vz);
     // Hard blowbacks keep their speed on the way out, so the edge of the stage is in reach.
-    if(f.drive&&f.stun>0&&!h&&v>2.4&&v<17&&(f.x*f.vx+f.z*f.vz)>0){const k=Math.exp(CARRY*dt*(.35+.65*(f.drive.power||0)));f.vx*=k;f.vz*=k;v*=k}
+    if(f.drive&&f.stun>0&&!h&&!(f.arc70&&f.y>.02)&&v>2.4&&v<17&&(f.x*f.vx+f.z*f.vz)>0){const k=Math.exp(CARRY*dt*(.35+.65*(f.drive.power||0)));f.vx*=k;f.vz*=k;v*=k}
     if(f.drive&&(v>4||Math.abs(f.vy)>5)&&(b.trail-=dt)<=0){b.trail=.028;put(4,V(f.x+R(-.35,.35),f.y+R(.3,1.5),f.z+R(-.35,.35)),V(f.vx,f.vy,f.vz).multiplyScalar(.9),R(.22,.42),.2,f.drive.color??0xffffff,{gain:2.4,drag:0,grow:0});
      if(f.y<.35)smoke(V(f.x,.03,f.z),1,.4)}
     if(f.y<=.01&&!f.stun&&(f.dash>0||f.pursuit>0||v>6)&&(b.foot-=dt)<=0){b.foot=.055;put(0,V(f.x-f.vx*.03,.09,f.z-f.vz*.03),V(-f.vx*.12,.5,-f.vz*.12),R(.2,.34),R(.26,.42),here().dust,{grow:1.2,drag:3,spin:.3})}}

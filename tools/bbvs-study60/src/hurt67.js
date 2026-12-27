@@ -47,12 +47,14 @@ var hurt67=(()=>{
  function sim(f,R,dt){const h=1/120,ground=-f.y;R.acc=(R.acc||0)+Math.min(dt,.05);const now=V(f.x,f.y,f.z);if(dt<=1e-5)return;
   const vr=T4.subVectors(now,R.o).divideScalar(dt).clone();if(vr.length()>40)vr.set(0,0,0);const dv=vr.clone().sub(R.vr).clampLength(0,15);R.o.copy(now);R.vr.copy(vr);
   for(let i=0;i<N;i++)R.q[i].addScaledVector(dv,(i<4?.55:.85)*h);
+  if(!f.rag67&&f.y>.06&&f.y<2.7&&vr.y<0&&!f.splat60)level(f,R,dt,vr);
+  const low=!f.rag67&&vr.y<-1&&!f.splat60?1-ss(0,1.7,f.y):0,tall=mix(R.hp+.24,.34,low);
   const air=f.y>.06&&!f.splat60,wx=9.72-0,wz=6.62;let steps=0;
   while(R.acc>=h&&steps++<7){R.acc-=h;const F=frame(R),D=air?(vr.y<-5?DIR.fall:DIR.air):DIR.down;
    for(let i=0;i<N;i++){const p=R.p[i],q=R.q[i];T0.subVectors(p,q);const c=Math.min(.5,DR[i]*h);T0.addScaledVector(vr,-c*h*(air?1:.15)).multiplyScalar(1-c*.6);if(T0.length()>.16)T0.setLength(.16);q.copy(p);p.add(T0);p.y-=(air?13:24)*h*h}
    muscles(R,F,air?.020:R.t<.25?.012:.018,D);
    // keep the body on the fighter's own path
-   T1.addVectors(R.p[0],R.p[1]).add(R.p[2]).add(R.p[3]).multiplyScalar(.25);const k=air?.10:.085;T2.set(-T1.x*k,air?(R.hp+.24-T1.y)*k:0,-T1.z*k);for(let i=0;i<N;i++){R.p[i].add(T2);R.q[i].add(T2)}
+   T1.addVectors(R.p[0],R.p[1]).add(R.p[2]).add(R.p[3]).multiplyScalar(.25);const k=air?.10:.085;T2.set(-T1.x*k,air?(tall-T1.y)*(low?.20:k):0,-T1.z*k);for(let i=0;i<N;i++){R.p[i].add(T2);R.q[i].add(T2)}
    for(let it=0;it<7;it++){for(let j=0;j<LINK.length;j++){const [a,b,s]=LINK[j],A=R.p[a],B=R.p[b];T0.subVectors(B,A);const d=T0.length()||1e-5,g=(d-R.len[j])/d*.5*s;A.addScaledVector(T0,g);B.addScaledVector(T0,-g)}
     for(let j=0;j<4;j++){const [a,b,m]=FAR[j];T0.subVectors(R.p[b],R.p[a]);const d=T0.length()||1e-5,L=R.far[j]*m;if(d<L){const g=(d-L)/d*.5;R.p[a].addScaledVector(T0,g*.4);R.p[b].addScaledVector(T0,-g*1.6)}}
     for(const [a,b,m] of NEAR){T0.subVectors(R.p[b],R.p[a]);const d=T0.length()||1e-5;if(d<m){const g=(d-m)/d*.5;R.p[a].addScaledVector(T0,g);R.p[b].addScaledVector(T0,-g)}}
@@ -60,10 +62,14 @@ var hurt67=(()=>{
     hinge(R,0,9,11,F.pel,1);hinge(R,1,10,12,F.pel,1);hinge(R,2,5,7,F.che,-1);hinge(R,3,6,8,F.che,-1);
     for(let i=0;i<N;i++){const p=R.p[i],q=R.q[i],lo=ground+RAD[i];if(p.y<lo){const v=p.y-q.y;if(v<-.028&&i<5)thud(f,R,i,-v/h);p.y=lo;q.y=lo+v*(i<5?.30:.12)*(R.hits<3?1:0);q.x=mix(q.x,p.x,i<5?.10:.22);q.z=mix(q.z,p.z,i<5?.10:.22)}
      const gx=f.x+p.x,gz=f.z+p.z;if(Math.abs(gx)>wx){p.x=Math.sign(gx)*wx-f.x;q.x=p.x}if(Math.abs(gz)>wz){p.z=Math.sign(gz)*wz-f.z;q.z=p.z}}}}}
+ // coming down: the body tips toward flat, so it lands on its back or front instead of on its feet
+ function level(f,R,dt,vr){const p=R.p,lo=V().addVectors(p[0],p[1]).multiplyScalar(.5),hi=V().addVectors(p[2],p[3]).multiplyScalar(.5),u=hi.sub(lo).normalize(),h=V(u.x,0,u.z);if(h.length()<.25){h.set(vr.x,0,vr.z);if(h.length()<.2)h.set(Math.sin(f.root.rotation.y),0,Math.cos(f.root.rotation.y)).negate();if(u.y<0)h.negate()}h.normalize();
+  const a=Math.asin(cl(u.y,-1,1)),t=Math.max(.05,f.y/Math.max(1,-vr.y)),g=Math.sign(a)*Math.min(Math.abs(a),dt*cl(Math.abs(a)/t*1.25,0,9)*ss(2.7,1.9,f.y));if(Math.abs(g)<1e-4)return;
+  const ax=V(h.z,0,-h.x);/* turns up toward h */const c=V();for(let i=0;i<4;i++)c.addScaledVector(p[i],.25);for(let i=0;i<N;i++){p[i].sub(c).applyAxisAngle(ax,g).add(c);R.q[i].sub(c).applyAxisAngle(ax,g).add(c)}}
  function hinge(R,a,b,c,q,sg){T0.addVectors(R.p[a],R.p[c]).multiplyScalar(.5);T1.subVectors(R.p[b],T0);T2.set(0,0,sg).applyQuaternion(q);const d=T1.dot(T2);if(d<.015)R.p[b].addScaledVector(T2,(.015-d)*.35)}
  function thud(f,R,i,v){if(R.t-(R.last??-9)<.10)return;R.last=R.t;R.hits++;const k=cl((v-2.2)/8);if(k<=.02)return;const p=V(f.x+R.p[i].x,.03,f.z+R.p[i].z);impact60.thud67?.(p,k,V(f.vx,0,f.vz));env67?.shock?.(p,.35+.6*k,f);duel67.dirt(f,.05+.13*k);Un(150-60*k,34,.22,.10+.22*k);Un(900,140,.10,.05+.08*k);k0=Math.max(k0,.012+.04*k)}
  // turn particles back into bones
- function dress(f,R,w){const b=mo65.rig(f),F=frame(R),o=O(f),set=(i,q)=>{b[i].parent.getWorldQuaternion(Q0).invert().multiply(q);b[i].quaternion.slerp(Q0,w);b[i].updateMatrixWorld(true)};
+ function dress(f,R,w){const b=mo65.rig(f),F=frame(R),o=O(f),set=(i,q)=>{b[i].parent.getWorldQuaternion(Q0).normalize().invert().multiply(q).normalize();b[i].quaternion.slerp(Q0,w).normalize();b[i].updateMatrixWorld(true)};
   T0.copy(R.pel).applyQuaternion(F.pel).add(F.m).add(o);f.hip.parent.worldToLocal(T0);f.hip.position.lerp(T0,w);f.root.updateMatrixWorld(true);
   set(0,F.pel);set(1,Q1.copy(F.pel).slerp(F.che,.33));set(2,Q1.copy(F.pel).slerp(F.che,.7));set(3,F.che);
   const hd=T0.subVectors(R.p[4],F.c).normalize(),cu=T1.copy(Y).applyQuaternion(F.che);Q2.setFromUnitVectors(cu,hd);const a=2*Math.acos(cl(Math.abs(Q2.w),0,1));if(a>.75)Q2.slerp(Q1.identity(),1-.75/a);const hq=Q2.clone().multiply(F.che);set(4,Q1.copy(F.che).slerp(hq,.55));set(5,hq);
@@ -76,7 +82,7 @@ var hurt67=(()=>{
  const UP=.62;
  function rise(f,R,k){const b=mo65.rig(f);if(!R.up){const F=frame(R),face=T0.copy(Z).applyQuaternion(F.che).y,clip=face>-.05?'getB':'getF',q=mo65.raw(clip,0,false),hx=V().subVectors(F.c,F.m);
     // line the clip up with the way the body is lying, then turn back to the fight as it stands
-    const cq=q.Q[0].clone(),cu=V(0,1,0).applyQuaternion(cq);let a=Math.atan2(hx.x,hx.z)-f.root.rotation.y-Math.atan2(cu.x,cu.z);a=Math.atan2(Math.sin(a),Math.cos(a));R.up={clip,a,off:V().addVectors(R.p[0],R.p[1]).multiplyScalar(.5).setY(0),q:b.map(x=>x.quaternion.clone()),h:f.hip.position.clone()};if(Math.abs(a)>2.6)R.up.a=a}
+    const cq=q.Q[0].clone(),cu=V(0,1,0).applyQuaternion(cq);let a=Math.atan2(hx.x,hx.z)-f.root.rotation.y-Math.atan2(cu.x,cu.z);a=Math.atan2(Math.sin(a),Math.cos(a));R.up={clip,a,off:V().addVectors(R.p[0],R.p[1]).multiplyScalar(.5).setY(0),q:b.map((x,i)=>R.last67?.[i]?R.last67[i].clone():x.quaternion.clone()),h:R.lh67?.clone()||f.hip.position.clone()};if(Math.abs(a)>2.6)R.up.a=a}
   const U=R.up,n=mo65.clip(U.clip)[1],e=ss(0,1,k),fr=(n-1)*(k*.35+.65*e),q=mo65.raw(U.clip,fr,false),w=ss(0,.30,k),turn=U.a*(1-ss(.12,.88,k));
   for(let i=0;i<20;i++){if(!b[i])continue;const t=i?q.Q[i]:Q1.setFromAxisAngle(Y,turn).multiply(q.Q[0]);b[i].quaternion.copy(U.q[i]).slerp(t,w)}
   const s=1-ss(.15,.95,k),y=q.P.y;T0.copy(U.off).multiplyScalar(s).applyAxisAngle(Y,-f.root.rotation.y);f.hip.position.copy(U.h).lerp(T1.set(T0.x,y,T0.z),w);f.root.updateMatrixWorld(true);mo65.ground(f,1)}
@@ -86,7 +92,8 @@ var hurt67=(()=>{
   const cine=f.rag67; // a finisher is driving the body
   if(!s.rag&&(cine||ve==='fight'&&(air&&hurt&&(f.y>.22||f.splat60)||f.down67>0))){begin(f,'air');kickOff(f,s)}
   let R=s.rag;
-  if(R){R.t+=d;const free=!cine&&!f.down67&&(!hurt||!air)&&ve==='fight';
+  if(R){R.t+=d;if(!R.out)for(const k of K){const e=Math.exp(-d*11);s.x[k]*=e;s.v[k]*=e;s.t[k]=0} // the flinch dies out in the air, so it can't snap back in on landing
+   const free=!cine&&!f.down67&&(!hurt||!air)&&ve==='fight';
    if(cine||f.down67>0||!free){R.w=Math.min(1,R.w+dt*16);R.out=0;sim(f,R,d);
     if(!cine&&f.down67>0&&!air&&f.down67<UP&&!f.ko){rise(f,R,1-f.down67/UP);R.rose=1;s.feet=[null,null];return}
     if(!R.up)dress(f,R,ss(0,1,R.w));s.feet=[null,null];return}
@@ -131,6 +138,6 @@ var hurt67=(()=>{
  function wall(f,power){const s=get(f);if(power>.55&&!f.ko&&ve==='fight'){s.wall67=1;s.wt=0;s.last={power:.5,side:1,dir:V(-Math.sign(f.vx||1),0,0),up:0};if(f.y<.2){f.down67=1.3;f.stun=Math.max(f.stun,1.3);f.inv=Math.max(f.inv,1.36)}}}
  function quick(f){if(!(f.down67>UP+.06)||f.ko)return false;f.down67=UP;f.stun=UP;f.inv=Math.max(f.inv,UP+.08);Un(900,300,.12,.10);Ss('QUICK RISE',.4);return true}
  function tick(f,dt){const s0=get(f);if(s0.wall67&&(s0.wt=(s0.wt||0)+dt)>.8)s0.wall67=s0.wt=0;if(f===Co&&f.down67>.9&&!f.qr67){f.qr67=Math.random()<.35?1:2}if(f.qr67===1&&f.down67<.86&&f.down67>.7)quick(f);if(!f.down67)f.qr67=0;if(f.down67>0){if(f.stun<=0||f.ko&&!f.rag67){f.down67=0}else f.down67=Math.max(0,f.down67-dt)}}
- function struck(t,f,key,power,dir,point){const c=Math.cos(f.yaw),n=Math.sin(f.yaw);get(f).last={power:cl(power/120,.3,1),side:Math.sign((point.x-f.x)*c-(point.z-f.z)*n)||1,dir:dir.clone(),up:key==='launch',combo:t.combo};hit(t,f,key,power,dir,point)}
+ function struck(t,f,key,power,dir,point){const c=Math.cos(f.yaw),n=Math.sin(f.yaw);get(f).last={power:cl(power/120,.3,1),side:Math.sign((point.x-f.x)*c-(point.z-f.z)*n)||1,dir:dir.clone(),up:key==='launch',combo:t.combo};hit(t,f,key,power,dir,point);body70.fling(t,f,key)}
  return {blow(f,dir,power,up){get(f).last={power,side:Math.random()<.5?-1:1,dir:dir.clone(),up,combo:1}},quick,pose,store,tick,struck,fell,wall,kick,begin,clear,get,frame,down:f=>f.down67>0||!!get(f).rag,reset(){for(const f of Ht){clear(f);f.rag67=0;f.qr67=0}}}
 })();

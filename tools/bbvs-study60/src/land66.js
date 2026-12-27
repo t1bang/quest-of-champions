@@ -20,18 +20,21 @@ var land66=(()=>{
  function step(f,dt){if(!f.root.visible||f.freeze)return;let s=st.get(f);if(!s)st.set(f,s={w:0,id:null,limb:'HandR',off:V(),part:null});const o=Ls(f),ph=o&&(ve==='fight'||ve==='round')&&!YA?phase(f):null;
   if(ph&&ph.w>.01){if(s.id!==ph.id){s.id=ph.id;s.limb=ph.limb||(f.mo?.limb)||mo65.limbOf(f)||pick(f,ph.key);s.part=null;s.w=0}s.w=Math.max(ph.w,s.w*Math.exp(-dt*26));if(!ph.hit&&!f.mo)s.w=ph.w}
   else{s.w*=Math.exp(-dt*22);if(s.w<.02){s.w=0;s.point=null;return}}
-  const L=LIMB[s.limb],root=at(f,L[0]),tip=at(f,L[2]),live=ph&&ph.w>.01;
+  const L=LIMB[s.limb],root=at(f,L[0]),tip=at(f,L[2]),live=ph&&ph.w>.01&&(f.mo||body70.inRange(f,o,f.att));
   if(live&&!(o.slip||o.ko&&!f.mo)){const t=near(o,tip,root,s.part);if(!t)return;if(ph.w>.75&&s.part==null)s.part=t.i;s.goal=t.p.clone().addScaledVector(t.dir,L[3]);s.point=t.p}
   if(!s.goal||s.w<.01)return;
   const len=root.distanceTo(at(f,L[1]))+at(f,L[1]).distanceTo(tip),to=s.goal.clone().sub(root),gap=to.length()-len*.97,ok=1-ss(.42,.70,gap);if(ok<=0){s.point=null;return}
-  const w=s.w*ok;if(gap>0||to.length()<len*.52){const m=to.normalize().multiplyScalar(gap>0?Math.min(.5,gap):-Math.min(.22,len*.52-to.length()));const g=m.multiplyScalar(w);g.y=cl(g.y,f.y>.05?-.4:-.16,f.y>.05?.4:.05);
+  const w=s.w*ok,far=to.length(),near70=len*.60;if(gap>0||far<near70){const m=to.normalize().multiplyScalar(gap>0?Math.min(.5,gap,f.mo?9:body70.room(f)+.04):-Math.min(.40,near70-far));const g=m.multiplyScalar(w);g.y=cl(g.y,f.y>.05?-.4:-.16,f.y>.05?.4:.05);
    const p=f.hip.parent;q1.identity();p.getWorldQuaternion(q1).invert();g.applyQuaternion(q1).divideScalar(p.getWorldScale(V()).x||1);f.hip.position.add(g);f.root.updateMatrixWorld(true)}
   reach(f,L,at(f,L[2]).lerp(s.goal,w));f.root.updateMatrixWorld(true)}
+ // After the pose is eased, put the hitting hand or foot back on its spot.
+ function again(f){const s=st.get(f),h=f.att||f.mo;if(!s||!s.goal||!s.point||!h||f.freeze||!f.root.visible||hurt67.get(f).rag)return false;const ph=phase(f);if(!ph||ph.id!==s.id||ph.w<.5)return false;const L=LIMB[s.limb],o=Ls(f),r=at(f,L[0]),t=near(o,at(f,L[2]),r,s.part);if(!t)return false;const g=t.p.clone().addScaledVector(t.dir,L[3]);
+  const len=r.distanceTo(at(f,L[1]))+at(f,L[1]).distanceTo(at(f,L[2])),w=ss(.55,.95,Math.min(ph.w,s.w))*(1-ss(.04,.22,r.distanceTo(g)-len));if(w<=.01)return false;reach(f,L,at(f,L[2]).lerp(g,w));f.root.updateMatrixWorld(true);return true}
  // Moves hand over smoothly: no joint may turn faster than a real snap kick. Cuts in a cinematic skip this.
  const J=['Pelvis','Lumbar','Thorax','Chest','Neck','Head','ClavicleL','ShoulderL','ForearmL','HandL','ClavicleR','ShoulderR','ForearmR','HandR','ThighL','ShinL','AnkleL','ThighR','ShinR','AnkleR'],old=new WeakMap(),q4=new It.Quaternion();
  function smooth(f,dt){const p=old.get(f);if(f.freeze||!f.root.visible||YA||ve!=='fight'&&ve!=='round'||!p||!p.ok||p.sk!==f.skinMesh.skeleton||f.cut66){f.cut66=0;return}
   const n=Math.max(.5,Math.min(3,dt*60)),max=.50*n;let moved=false;for(let i=0;i<20;i++){const b=bone(f,J[i]);if(!b)continue;const g=p.q[i].angleTo(b.quaternion),lim=i<6?max*.62:max;if(g>lim){q4.copy(b.quaternion);b.quaternion.copy(p.q[i]).slerp(q4,lim/g);moved=true}}
   const h=f.hip.position,d=h.distanceTo(p.h),m=.085*n;if(d>m){h.sub(p.h).multiplyScalar(m/d).add(p.h);moved=true}if(moved)f.root.updateMatrixWorld(true)}
  function keep(f){let p=old.get(f);if(!p)old.set(f,p={q:J.map(()=>new It.Quaternion()),h:V()});p.ok=ve==='fight'||ve==='round';p.sk=f.skinMesh.skeleton;for(let i=0;i<20;i++){const b=bone(f,J[i]);b&&p.q[i].copy(b.quaternion)}p.h.copy(f.hip.position)}
- return {reach,at,bone,limb:f=>st.get(f)?.limb,smooth,keep,step,near,point:f=>{const s=st.get(f);return s&&s.point&&s.w>.05?s.point:null},gap(f){const s=st.get(f);if(!s?.goal)return 9;return at(f,LIMB[s.limb][2]).distanceTo(s.goal)},reset(){for(const f of Ht){const s=st.get(f);if(s){s.w=0;s.goal=s.point=s.id=null}}},kick}
+ return {again,reach,at,bone,limb:f=>st.get(f)?.limb,smooth,keep,step,near,point:f=>{const s=st.get(f);return s&&s.point&&s.w>.05?s.point:null},gap(f){const s=st.get(f);if(!s?.goal)return 9;return at(f,LIMB[s.limb][2]).distanceTo(s.goal)},reset(){for(const f of Ht){const s=st.get(f);if(s){s.w=0;s.goal=s.point=s.id=null}}},kick}
 })();
