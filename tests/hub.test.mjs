@@ -12,7 +12,7 @@ const root=new URL('../',import.meta.url), read=p=>readFileSync(new URL(p,root),
 const {GAMES,PAGES,FIGHTERS,FACES,game,isGame,art,expects,bySlug}=await import('../hub/js/catalog.js');
 const {said,label,sort,places,source}=await import('../hub/js/words.js');
 const ui=await import('../hub/js/ui.js'), {notes,headline,quiet,progress}=await import('../hub/js/insights.js');
-const sample=JSON.parse(read('hub/demo/data.json')), week=sample['overview days=7'];
+const sample=Object.fromEntries(JSON.parse(read('hub/demo/data.json')).map(r=>[r.name,r.data])), week=sample['overview days=7'];
 const files=(d,out=[])=>{for(const f of readdirSync(new URL(d,root))){const p=d+f;statSync(new URL(p,root)).isDirectory()?files(p+'/',out):out.push(p);}return out;};
 
 test('every game in the arcade has a row, a picture and a colour in the hub',()=>{

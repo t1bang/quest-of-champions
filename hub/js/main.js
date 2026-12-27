@@ -9,7 +9,7 @@ export const state = { days: keep.get('days', 7), device: keep.get('device', '')
 if (![1, 7, 30, 90].includes(state.days)) state.days = 7; if (!DEVICE[state.device]) state.device = '';
 
 // ---------- the colour behind everything: gold, blue for LIVE, a game's own colour on its page ----------
-const dark = matchMedia('(prefers-color-scheme: dark)'), rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), hex = c => '#' + c.map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
+const system = matchMedia('(prefers-color-scheme: dark)'), dark = { get matches() { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : system.matches; } }, rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), hex = c => '#' + c.map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
 const lum = c => { const [r, g, b] = c.map(v => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b; }, ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + .05) / (y + .05); }, mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 let field = null;
 function paint(color = field) {
@@ -21,7 +21,7 @@ function paint(color = field) {
   } else { s.removeProperty('--field'); s.removeProperty('--on-field'); back = dark.matches ? '#1b1030' : '#ffb71b'; }
   $$('meta[name=theme-color]').forEach(m => { m.content = back; });
 }
-dark.addEventListener('change', () => { paint(); route(); });
+system.addEventListener('change', () => { paint(); route({ hold: true }); });
 
 // ---------- pages ----------
 let leave = [], turn = 0, showing = null;

@@ -4,7 +4,9 @@ const HOME = 'https://tdjvnhuygpobdcmhlcms.supabase.co', PUB = 'sb_publishable_h
 const local = /^(localhost|127\.)/.test(location.hostname), BASE = local ? '' : HOME;
 import { CHANNELS } from './catalog.js';
 export const params = new URLSearchParams(location.search);
-export const demo = { on: params.has('demo') || document.documentElement.dataset.demo === 'yes' };
+// boxed: the sample shown inside Claude, where a page can't save files or open a share sheet.
+const boxed = document.documentElement.dataset.demo === 'yes';
+export const demo = { on: params.has('demo') || boxed, boxed };
 export const keep = { get(k, d = null) { try { return JSON.parse(localStorage.getItem('hub.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('hub.' + k, JSON.stringify(v)); } catch {} } };
 
 // ---------- who is signed in ----------
@@ -32,10 +34,10 @@ export const forget = () => shelf.clear();
 // The samples were saved on one day. Every date in them moves along with the calendar, so they never look old.
 const noon = d => +new Date(new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Chicago' }).format(d) + 'T18:00Z');
 function aged(text) {
-  const at = new Date(JSON.parse(text.slice(0, 60).match(/"at":("[^"]+")/)[1])), gap = Date.now() - at, days = Math.round((noon(new Date()) - noon(at)) / 864e5);
+  const at = new Date(text.slice(0, 80).match(/"at":"([^"]+)"/)[1]), gap = Date.now() - at, days = Math.round((noon(new Date()) - noon(at)) / 864e5);
   return JSON.parse(text.replace(/"(\d{4}-\d\d-\d\d)(T[^"]+)?"/g, (_, d, t) => JSON.stringify(t ? new Date(+new Date(d + t) + gap).toISOString() : new Date(+new Date(d + 'T18:00Z') + days * 864e5).toISOString().slice(0, 10))));
 }
-let samples; const sample = async name => { samples ??= fetch('demo/data.json').then(r => r.text()).then(aged); const all = await samples; if (!(name in all)) throw new Missing(name); return structuredClone(all[name]); };
+let samples; const sample = async name => { samples ??= fetch('demo/data.json').then(r => r.text()).then(t => Object.fromEntries(aged(t).map(r => [r.name, r.data]))); const all = await samples; if (!(name in all)) throw new Missing(name); return structuredClone(all[name]); };
 const tidy = a => Object.fromEntries(Object.entries(a).filter(([, v]) => v != null && v !== ''));
 const named = (r, a) => r + (Object.keys(a).length ? ' ' + Object.keys(a).sort().map(k => k + '=' + a[k]).join(' ') : '');
 

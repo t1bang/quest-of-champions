@@ -1,5 +1,5 @@
 // The front page: a small model of the arcade with everyone who played standing at their machine, and what changed underneath.
-import { overview, report, feed, settings, keep } from '../api.js';
+import { overview, report, feed, settings, keep, demo } from '../api.js';
 import { filters, wire, onNow } from '../main.js';
 import { GAMES, game, isGame } from '../catalog.js';
 import { html, fill, $, $$, icon, pic, to, n, short, many, mins, clock, stay, timed, delta, compare, pct, dates, day, shift, today, hour, ago, time, country, DEVICE, PERIOD, BEFORE, tip, toast, calm } from '../ui.js';
@@ -133,7 +133,7 @@ async function picture(root, ctx, m) {
   const words = say.replace(/, [^,]+ fewer than .*$/, '').split(' '), lines = []; let size = 98; do { size -= 6; g.font = `${size}px "Tilt Warp"`; lines.length = 0; let l = ''; for (const w of words) { if (l && g.measureText(l + ' ' + w).width > W - 128) { lines.push(l); l = w; } else l = l ? l + ' ' + w : w; } lines.push(l); } while (lines.length > 3 && size > 50);
   g.fillStyle = '#1f1235'; lines.forEach((l, i) => g.fillText(l, 64, 142 + i * (size + 14))); g.font = '44px "Tilt Warp"'; g.textAlign = 'right'; g.fillText('bigbangarcade.com', W - 60, H - 62);
   const blob = await new Promise(r => c.toBlob(r, 'image/png')), file = new File([blob], 'big-bang-arcade.png', { type: 'image/png' }), url = URL.createObjectURL(blob), box = document.createElement('div');
-  fill(box, html`<div class="sheet" role="dialog" aria-modal="true" aria-label="A picture to post"><img src="${url}" alt="${say}"><div class="row"><a class="btn onfield" href="${url}" download="big-bang-arcade.png">${icon('save')}Save it</a>${navigator.canShare?.({ files: [file] }) ? html`<button class="btn soft" data-send>${icon('share')}Share</button>` : ''}<button class="btn soft" data-close>Close</button></div></div>`);
+  fill(box, html`<div class="sheet" role="dialog" aria-modal="true" aria-label="A picture to post"><img src="${url}" alt="${say}"><div class="row">${demo.boxed ? html`<p style="color:#fff">Press and hold the picture to save it.</p>` : html`<a class="btn onfield" href="${url}" download="big-bang-arcade.png">${icon('save')}Save it</a>`}${!demo.boxed && navigator.canShare?.({ files: [file] }) ? html`<button class="btn soft" data-send>${icon('share')}Share</button>` : ''}<button class="btn soft" data-close>Close</button></div></div>`);
   const close = () => { box.remove(); URL.revokeObjectURL(url); removeEventListener('keydown', key); }, key = e => { if (e.key === 'Escape') close(); }; document.body.append(box); addEventListener('keydown', key); ctx.off(close); $('[data-close]', box).focus();
   box.onclick = e => { if (e.target.closest('[data-send]')) navigator.share({ files: [file] }).catch(() => {}); else if (e.target.closest('[data-close]') || e.target.classList.contains('sheet')) close(); };
 }

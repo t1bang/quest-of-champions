@@ -56,7 +56,7 @@ function versus(root, ctx, d, t) {
     $$('select', box).forEach(s => { s.onchange = () => { pair[+s.dataset.i] = s.value; keep.set('pair', pair); show(); }; });
     const by = pair.map(id => d.games.find(g => g.game === id) || { game: id, people: 0, minutes: 0, visitors: 0 }), C = ['var(--main)', 'var(--live)'], days = dates(Math.max(14, ctx.days));
     const rows = [['Players', g => n(g.people)], ['Change', g => delta(g.people, g.prev_people)], ['Average stay', g => stay(g)], ['Opened it and started', g => g.visitors ? pct(g.people, g.visitors) : '–'], ['Opens in', g => secs(g.load_ms)], ['Frames a second', g => g.fps ? n(g.fps) : '–'], ['Errors', g => n(g.errors)]];
-    fill(el, html`<div id="vs"></div><table><thead><tr><th></th>${by.map(g => html`<th class="r">${game(g.game).name}</th>`)}</tr></thead><tbody>${rows.map(([k, f]) => html`<tr><td>${k}</td>${by.map(g => html`<td class="r"><b>${f(g)}</b></td>`)}</tr>`)}</tbody></table>`);
+    fill(el, html`<div id="vs"></div><div class="scroll"><table><thead><tr><th></th>${by.map(g => html`<th class="r">${game(g.game).name}</th>`)}</tr></thead><tbody>${rows.map(([k, f]) => html`<tr><td>${k}</td>${by.map(g => html`<td class="r"><b>${f(g)}</b></td>`)}</tr>`)}</tbody></table></div>`);
     if (t) { const at = {}; for (const [x, g, p] of t.games) if (pair.includes(g)) at[g + x] = p; lines($('#vs', el), { days, height: 180, series: by.map((g, i) => ({ name: game(g.game).name, color: C[i], values: days.map(x => at[g.game + x] || 0) })) }); }
   }; show();
 }
