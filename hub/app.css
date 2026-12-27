@@ -143,7 +143,7 @@ tr.extra { display: none; } .open tr.extra { display: table-row; } details[open]
 .sheet { position: fixed; inset: 0; z-index: 70; background: rgba(31, 18, 53, .82); display: grid; place-content: center; justify-items: center; gap: 16px; padding: 20px; } .sheet img { max-width: min(100%, 460px); max-height: calc(100svh - 130px); border-radius: 18px; display: block; } .sheet .row { justify-content: center; }
 @keyframes rise { from { transform: translateY(16px); opacity: 0; } }
 @media (min-width: 900px) {
-  .hero .say { max-width: 1240px; width: 100%; margin: 0 auto; } .stage { height: min(64svh, 660px); min-height: 440px; } .hero > .key { width: 100%; max-width: 1240px; margin: 0 auto; } .replay { max-width: 1240px; width: 100%; margin: 0 auto; grid-template-columns: auto minmax(0, 1fr) auto; } .replay .day { grid-column: auto; } .mapkeys { right: 32px; bottom: 24px; }
+  .hero .say { max-width: 1240px; width: 100%; margin: 0 auto; } .stage { height: min(64svh, 660px); min-height: 440px; } .hero > .key { width: 100%; max-width: 1240px; margin: 0 auto; } .replay { max-width: 1240px; width: 100%; margin: 0 auto; grid-template-columns: auto minmax(0, 1fr) auto; } .replay .day { grid-column: auto; } .mapkeys { right: 24px; top: 10px; bottom: auto; display: flex; }
   .peek { left: auto; right: 32px; bottom: 126px; width: 390px; }
 }
 @media (min-width: 1180px) { .hero .say { position: absolute; z-index: 2; left: max(16px, calc(50vw - 604px)); top: 12px; width: 400px; padding: 0; gap: 10px; pointer-events: none; } .hero .say > * { pointer-events: auto; } .stage { height: min(72svh, 720px); } }
