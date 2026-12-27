@@ -1,0 +1,1 @@
+{"name": "Arcade Hub", "short_name": "Arcade Hub", "start_url": "./", "scope": "./", "display": "standalone", "background_color": "#ffb71b", "theme_color": "#ffb71b", "icons": [{"src": "art/icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any"}, {"src": "art/icon.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}]}
