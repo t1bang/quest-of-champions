@@ -16,6 +16,8 @@
     /bot|crawl|spider|headless|lighthouse|preview|monitor/i.test(navigator.userAgent) || /^(localhost|127\.|192\.168\.|10\.)|\.local$/.test(location.hostname) || location.protocol === 'file:';
   var framed = window.parent !== window, lobby = false;
   if (framed) try { lobby = window.parent.location.origin === location.origin; } catch (e) {}
+  // Cedar Crush lives on another address. In the lobby its browser id would be a second one for the same person, and the lobby counts that visit already.
+  if (framed && !lobby && (q.get('arcade') === '1' || /^https:\/\/(www\.)?bigbangarcade\.com\//.test(document.referrer))) quiet = true;
   // The Daily Circuit opens in a panel, not a cabinet, so nothing else keeps its time.
   var clock = !lobby || tag.hasAttribute('data-clock');
 
@@ -65,7 +67,7 @@
     if (stats) take(d); else if (early.length < 40) early.push(d);
   };
   function take(d) { var m = {}; for (var k in d) m[k] = d[k]; m.v = 1; m.game = game; if (tag.hasAttribute('data-circuit')) stats.circuit(m); else stats.cabinet(page, m); }
-  if (!lobby) import('/arcade-stats.js?v=detail1').then(function (m) {
+  if (!lobby) import(new URL('/arcade-stats.js?v=detail1', tag.src || location.href).href).then(function (m) {
     stats = m.createGameStats(function (g, kind, val) { if (kind === 'play') { if (played) return; played = true; last = Date.now(); } send(kind, 0, val, g); });
     early.splice(0).forEach(take);
   }).catch(function () {});

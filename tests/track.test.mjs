@@ -3,19 +3,19 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
-const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8'), load="import('/arcade-stats.js?v=detail1')", code=read('track.js').replace(load,'loadRules()');
+const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8'), load="import(new URL('/arcade-stats.js?v=detail1', tag.src || location.href).href)", code=read('track.js').replace(load,'loadRules()');
 import * as rules from '../arcade-stats.js';
 const PAGES={golf:'golf','basketball-slam':'bslam','midas-kong':'midas','streetlight-strays':'strays','big-bang-vs':'bbvs','cache-out':'cacheout',sword:'nameless',circuit:'bot'};
 const FIELDS=['p_browser','p_build','p_device','p_game','p_input','p_kind','p_ref','p_sid','p_secs','p_utm','p_val','p_vid','p_w'].sort();
 
-function open({game='golf',attrs={},url='https://bigbangarcade.com/games/golf/',lobby=false,nav={},ready,store={}}={}){
+function open({game='golf',attrs={},url='https://bigbangarcade.com/games/golf/',lobby=false,framed=false,nav={},ready,store={}}={}){
   const u=new URL(url), sent=[], on={}, every=[]; let clock=0;
   const tag={getAttribute:k=>k==='data-game'?game:attrs[k]??null,hasAttribute:k=>k in attrs};
-  const w={console,URL,URLSearchParams,crypto:globalThis.crypto,Uint8Array,Math,JSON,Promise,isFinite,innerWidth:390,screen:{width:390},location:{search:u.search,hostname:u.hostname,origin:u.origin,protocol:u.protocol},
+  const w={console,URL,URLSearchParams,crypto:globalThis.crypto,Uint8Array,Math,JSON,Promise,isFinite,innerWidth:390,screen:{width:390},location:{search:u.search,hostname:u.hostname,origin:u.origin,protocol:u.protocol,href:u.href},
     navigator:{userAgent:'Mozilla/5.0 (iPhone) Safari/605',maxTouchPoints:5,getGamepads:()=>[],...nav},localStorage:{getItem:k=>store[k]??null,setItem:(k,v)=>{store[k]=String(v);}},performance:{now:()=>clock},Date:{now:()=>clock},
     document:{currentScript:tag,readyState:'complete',visibilityState:'visible',referrer:lobby?'':'https://www.tiktok.com/x',querySelector:()=>null},addEventListener:(k,f)=>{(on[k]??=[]).push(f);},requestAnimationFrame(){},
     setTimeout:f=>{queueMicrotask(f);},setInterval:f=>every.push(f),fetch:(_,o)=>{sent.push(JSON.parse(o.body));return Promise.resolve();}};
-  w.window=w; w.parent=lobby?{location:{origin:u.origin}}:w; if(ready)w[game+'Ready']=ready;
+  w.window=w; w.parent=lobby?{location:{origin:u.origin}}:framed?{get location(){throw Error('blocked');}}:w; if(ready)w[game+'Ready']=ready;
   w.loadRules=async()=>rules; vm.runInContext(code,vm.createContext(w));
   return {w,sent,store,kinds:()=>sent.map(r=>r.p_kind),touch:()=>on.pointerdown.forEach(f=>f({type:'pointerdown',pointerType:'touch'})),fail:()=>on.error.forEach(f=>f({message:'x'})),pass(ms){for(let t=0;t<ms;t+=30000){clock+=30000;every.forEach(f=>f());}},settle:()=>new Promise(r=>setTimeout(r,30))};
 }
@@ -44,6 +44,10 @@ test('on its own address it reports the whole visit',async()=>{
 test('messages sent before the rules load are kept, and nothing else gets through',async()=>{
   const g=open({game:'bslam',url:'https://bigbangarcade.com/games/basketball-slam/'}); g.w.bbaTrack({bba:'stats',action:'start',mode:'private text'}); g.w.bbaTrack({bba:'stats',action:'finish',score:8,hits:4,shots:5,streak:3}); g.w.bbaTrack({bba:'anything',name:'Chuck'}); g.w.bbaTrack(null); await g.settle();
   assert.deepEqual(g.kinds().filter(k=>k!=='pageload'),['load','play','round_end','made','shots','best_streak']); assert.doesNotMatch(JSON.stringify(g.sent),/Chuck|private/);
+});
+test('Cedar Crush on its own address is counted, and inside the lobby it is not counted twice',async()=>{
+  const url='https://crush.chucksi.com/', alone=open({game:'cedar',url}); await alone.settle(); alone.touch(); alone.pass(30000); assert.deepEqual(alone.kinds().filter(k=>k!=='pageload'),['load','play','beat']); assert.equal(alone.sent.at(-1).p_secs,30);
+  const inside=open({game:'cedar',url:url+'?arcade=1',framed:true}); await inside.settle(); inside.touch(); inside.pass(60000); assert.equal(inside.sent.length,0);
 });
 test('it stays quiet when it should',async()=>{
   for(const o of [{url:'https://bigbangarcade.com/games/golf/?hub=off'},{store:{'bbh.off':'1'}},{nav:{globalPrivacyControl:true}},{nav:{webdriver:true}},{nav:{userAgent:'Googlebot'}},{url:'http://localhost:8080/games/golf/'},{url:'https://bigbangarcade.com/games/golf/?solo=1'}]){const g=open(o);await g.settle();g.touch();g.pass(60000);g.fail();assert.equal(g.sent.length,0,JSON.stringify(o));}
