@@ -11,7 +11,7 @@ globalThis.document={addEventListener(){},getElementById:()=>null}; globalThis.m
 const root=new URL('../',import.meta.url), read=p=>readFileSync(new URL(p,root),'utf8');
 const {GAMES,PAGES,FIGHTERS,FACES,game,isGame,art,expects,since,bySlug}=await import('../hub/js/catalog.js');
 const {said,label,sort,places,source}=await import('../hub/js/words.js');
-const ui=await import('../hub/js/ui.js'), {notes,headline,quiet,progress,locked,uneven}=await import('../hub/js/insights.js');
+const ui=await import('../hub/js/ui.js'), {notes,headline,quiet,progress,locked,uneven,fair}=await import('../hub/js/insights.js');
 const sample=Object.fromEntries(JSON.parse(read('hub/demo/data.json')).map(r=>[r.name,r.data])), week=sample['overview days=7'];
 const files=(d,out=[])=>{for(const f of readdirSync(new URL(d,root))){const p=d+f;statSync(new URL(p,root)).isDirectory()?files(p+'/',out):out.push(p);}return out;};
 
@@ -53,6 +53,11 @@ test('a game that opens on computers and not on phones is the first thing said',
   const real=g('cruizin',[['phone',182,32,30,42],['desktop',162,117,115,1],['tablet',8,7,7,0]]), d={...week,games:[real,g('quest',[['phone',9,3,3,0],['desktop',30,29,29,0]])],events:[]}, first=notes(d)[0];
   assert.equal(first.title,'GTA380 rarely opens on phones'); assert.match(first.text,/^32 of the 182 people who tried it on phones got in\. On computers it was 117 of 162\. 42 saw it fail to start/); assert.ok(!notes(d).some(x=>/GTA380 loses people/.test(x.title)),'it is said once');
   assert.equal(locked({games:[g('quest',[['phone',9,3,3,0],['desktop',30,29,29,0]])]}),null,'nine people are too few to blame a device'); assert.deepEqual(uneven(g('quest',[['phone',60,20,20,0],['desktop',60,24,24,0]])),{},'slow everywhere is not a phone problem'); assert.equal(locked({games:[{game:'quest'}]}),null,'older reports have no devices');
+});
+test('nothing is compared with a time before counting began',()=>{
+  const d={now:'2026-12-27T18:00:00-06:00',days:30,totals:{people:1083,prev_people:49,prev_minutes:515,prev_visitors:119,minutes:7246,first_event:'2026-11-12T09:00:00-06:00'},games:[{game:'cruizin',people:700,prev_people:12,prev_minutes:90}]};
+  const y=fair(d); assert.ok(y.young&&y.totals.prev_people===null&&y.games[0].prev_people===null); assert.equal(headline(y),'1,083 people played in the last 30 days'); assert.equal(fair({...d,days:7}).totals.prev_people,49,'a week has a full week before it');
+  assert.equal(headline({days:30,totals:{people:300,prev_people:100}}),'300 people played in the last 30 days, 3 times as many as the 30 days before'); assert.equal(headline({days:7,totals:{people:192,prev_people:368}}),'192 people played this week, 48% fewer than the week before');
 });
 test('a few people more is worded as a few people more',()=>{
   const g=(id,people,prev_people)=>({game:id,people,prev_people,visitors:people,minutes:people*3,timed:people,errors:0}), say=(...games)=>notes({days:7,totals:{people:240,prev_people:240,visitors:300,minutes:900},games,retention:{},funnel:{},events:[]}).map(x=>x.title+' '+x.text).join('\n');

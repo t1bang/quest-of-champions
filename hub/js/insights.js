@@ -5,14 +5,19 @@ import { n, many, change, pct, clock, timed, each, secs, hour, day, dayShort, to
 import { busiest } from './charts.js';
 import { places } from './words.js';
 
-const word = r => { const a = Math.abs(r); return a >= 1.85 ? `${(a + 1).toFixed(a < 9 ? 1 : 0).replace('.0', '')} times as many` : `${Math.round(a * 100)}% ${r > 0 ? 'more' : 'fewer'}`; };
+const word = r => { const a = Math.abs(r); return a >= 1.85 ? `${(a + 1).toFixed(a < 9 ? 1 : 0).replace('.0', '')} times as many as` : `${Math.round(a * 100)}% ${r > 0 ? 'more' : 'fewer'} than`; };
 
+// Counting began on a certain day. When "the time before" reaches back past it, part of it is empty and any comparison would flatter us, so nothing is compared.
+export function fair(d) {
+  const from = +new Date(d.totals?.first_event || 0), now = +new Date(d.now || Date.now()); if (!from || from <= now - 2 * d.days * 864e5) return d;
+  return { ...d, young: true, totals: { ...d.totals, prev_people: null, prev_visitors: null, prev_minutes: null }, games: d.games.map(g => ({ ...g, prev_people: null, prev_minutes: null })) };
+}
 // The first sentence on the page.
 export function headline(d, { live, now } = {}) {
   if (live) { const p = now?.all || 0; return p ? `${many(p, 'person is', 'people are')} playing right now` : 'It’s quiet in here right now'; }
   const t = d.totals, c = change(t.people, t.prev_people), when = { 1: 'in the last day', 7: 'this week', 30: 'in the last 30 days', 90: 'in the last 90 days' }[d.days] || PERIOD[d.days];
   if (!t.people) return `Nobody has played ${when}`; const head = `${many(t.people, 'person', 'people')} played ${when}`;
-  return c.way && !c.small && t.prev_people ? `${head}, ${word(c.r)} than ${BEFORE[d.days] || 'before'}` : head;
+  return c.way && !c.small && t.prev_people ? `${head}, ${word(c.r)} ${BEFORE[d.days] || 'before'}` : head;
 }
 
 export function notes(d, { signals, sources, week, records, goals, trend } = {}) {

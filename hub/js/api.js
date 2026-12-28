@@ -2,6 +2,7 @@
 // team's own goals and day notes, and calling a boss out.
 const HOME = 'https://tdjvnhuygpobdcmhlcms.supabase.co', PUB = 'sb_publishable_hQBcSsJqxa9vLTCAwx2W-w_ZlZDVMxy';
 const local = /^(localhost|127\.)/.test(location.hostname), BASE = local ? '' : HOME;
+import { fair } from './insights.js';
 import { CHANNELS } from './catalog.js';
 export const params = new URLSearchParams(location.search);
 // boxed: the sample shown inside Claude, where a page can't save files or open a share sheet.
@@ -52,7 +53,7 @@ export const classic = (fn, body = {}, fresh = 60000) => demo.on ? ask(fn, () =>
 
 // The main report. Before the new reports are installed, an owner's numbers come from the earlier function in the same shape.
 export async function overview({ days = 7, game, device } = {}, fresh = 45000) {
-  try { return await report('overview', { days, game, device }, fresh); } catch (e) {
+  try { return fair(await report('overview', { days, game, device }, fresh)); } catch (e) {
     if (!(e instanceof Missing) || me.role !== 'owner' || demo.on) throw e;
     const d = await classic('hub_stats', { p_days: days, p_game: game || null, p_device: device || null }, fresh);
     const totals = { prev_minutes: null, ...d.totals };                                // it never compared games or minutes with the time before
