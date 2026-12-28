@@ -68,7 +68,7 @@ test('a game that goes quiet is noticed, judged by visits and not by the clock',
   assert.equal(since(game('golf'),'fps'),'2026-12-27'); assert.equal(state(seen('golf',30),days('golf',30,'2026-12-26'),'golf','fps'),'wait','visits from before the counter was added do not count against it'); assert.equal(state(seen('golf',30),days('golf',30,'2026-12-28'),'golf','fps'),'no');
 });
 test('the samples show what the real reports show',()=>{
-  const gta=sample['overview days=7 game=cruizin'], me=week.games.find(g=>g.game==='cruizin'), phone=me.by_device.find(x=>x[0]==='phone'); assert.ok(phone[1]>=phone[2]&&phone[2]>=phone[3]); assert.ok(gta.funnel.visited>=gta.funnel.ready&&gta.funnel.ready>=gta.funnel.played&&gta.versions.length>5); assert.ok(sample.signals.rows.every(r=>r.length===7)&&sample.signals.visits.length);
+  const gta=sample['overview days=7 game=cruizin'], me=week.games.find(g=>g.game==='cruizin'), phone=me.by_device.find(x=>x[0]==='phone'); assert.ok(phone[1]>=phone[2]&&phone[2]>=phone[3]); assert.ok(gta.funnel.visited>=gta.funnel.ready&&gta.funnel.ready>=gta.funnel.played&&gta.versions.length>5); assert.ok(gta.versions_on.some(r=>r[1]==='phone')&&gta.versions_on.every(r=>r[2]>=r[3])); assert.ok(sample.signals.rows.every(r=>r.length===7)&&sample.signals.visits.length);
   for(const k of Object.keys(sample).filter(k=>/^sources/.test(k)))assert.ok(sample[k].list.every(s=>places([s])[0].name),k+' has a source with no name');
 });
 test('the database update only adds, and only the one door is open',()=>{
