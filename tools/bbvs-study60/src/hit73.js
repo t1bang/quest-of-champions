@@ -12,7 +12,10 @@ const hit73=(()=>{
   S.forEach((n,i)=>{const s=/L\d?$|L(PIP|DIP)?$/.test(n)&&n!=='Pelvis'?0:1,o=6+s*6;let k=-1;if(n==='Neck')k=1;else if(n==='Chest'||n.startsWith('Clav'))k=3;else if(n==='Thorax'||n==='Lumbar')k=4;else if(n==='Pelvis')k=5;else if(n.startsWith('Arm'))k=o;else if(n.startsWith('Fore'))k=o+1;else if(n.startsWith('Leg'))k=o+3;else if(n.startsWith('Shin'))k=o+4;else if(n.startsWith('Ankle')||n.startsWith('Toe'))k=o+5;of73[i]=k});
   const seg={1:['Neck','Head'],3:['Thorax','Chest'],4:['Pelvis','Thorax'],5:['Leg0L','Leg0R']};for(let s=0;s<2;s++){const c='LR'[s],o=6+s*6;seg[o]=['Arm0'+c,'Fore0'+c];seg[o+1]=['Fore0'+c,'Hand'+c];seg[o+3]=['Leg0'+c,'Shin'+c];seg[o+4]=['Shin'+c,'Ankle'+c];seg[o+5]=['Ankle'+c,'Toe'+c]}
   for(let i=0;i<h.n;i+=3){let b=0;for(let k=1;k<4;k++)if(sw[4*i+k]>sw[4*i+b])b=k;const k=of73[si[4*i+b]];if(k==null||k<0)continue;const [a,c]=seg[k].map(B),x=p[4*i],y=p[4*i+1],z=p[4*i+2],dx=c.x-a.x,dy=c.y-a.y,dz=c.z-a.z,u=cl(((x-a.x)*dx+(y-a.y)*dy+(z-a.z)*dz)/(dx*dx+dy*dy+dz*dz)),ex=x-a.x-u*dx,ey=y-a.y-u*dy,ez=z-a.z-u*dz;bag[k].push(Math.sqrt((k===3||k===4?.36:1)*ex*ex+ey*ey+ez*ez))}
+  if(h.real)return SIZE.set(h,r=real(f)),r;
   r=bag.map((l,k)=>{const d=PART[k][4];if(l.length<20)return d;l.sort((a,b)=>a-b);return cl(l[l.length*.62|0],d*.75,d*1.75)});r[2]=cl(r[3]*.94,.10,.24);SIZE.set(h,r);return r}
+ // new bodies: radii from the measured surface
+ function real(f){const o=skin76.of(f),m=(a,b)=>o.mean(a,b),l=n=>{let s=0;const g=o.limb[n].g;for(const v of g)s+=v;return s/g.length};const r=PART.map(p=>p[4]);r[0]=.108;r[1]=.070;r[2]=cl(m(8,9)*.74,.11,.19);r[3]=cl(m(5,7)*.90,.12,.22);r[4]=cl(m(1,4)*.92,.12,.24);r[5]=cl(m(0,1)*.80,.12,.20);for(let s=0;s<2;s++){const c='LR'[s],b=6+s*6;r[b]=l('Arm'+c)*.95;r[b+1]=l('Fore'+c)*.95;r[b+2]=.062;r[b+3]=l('Leg'+c)*.92;r[b+4]=l('Shin'+c)*.90;r[b+5]=cl(o.foot[c].w,.04,.07)}return r}
  const get=f=>{let s=st.get(f);if(!s||s.sk!==f.skinMesh.skeleton)st.set(f,s={sk:f.skinMesh.skeleton,box:PART.map(()=>({a:V(),b:V(),r:.1})),tip:{},was:{},t:-1,hit:null,dent:{x:0,v:0,t:9}});return s};
  // Where the capsules are right now.
  const m=V(),d=V(),e=V(),q=new It.Quaternion();
@@ -20,7 +23,7 @@ const hit73=(()=>{
    if(n==='head'){a.getWorldQuaternion(q);d.set(0,1,0).applyQuaternion(q);e.set(0,0,1).applyQuaternion(q);o.b.copy(o.a).addScaledVector(d,.135*k).addScaledVector(e,.012*k);o.a.addScaledVector(d,.055*k).addScaledVector(e,.022*k)}
    else if(n==='chest'){d.subVectors(o.b,o.a);const l=d.length()||1,c=Math.max(.2,(l*.5-o.r*.62)/(l*.5));m.addVectors(o.a,o.b).multiplyScalar(.5);o.a.sub(m).multiplyScalar(c).add(m);o.b.sub(m).multiplyScalar(c).add(m);o.a.y-=.05*k;o.b.y-=.05*k}
    else if(n==='hips'){m.addVectors(o.a,o.b).multiplyScalar(.5);o.a.lerp(m,.35);o.b.lerp(m,.35)}
-   else if(n==='hand'){b.getWorldQuaternion(q);d.set(0,-.05*k,.012*k).applyQuaternion(q);o.a.add(d);o.b.copy(o.a)}}
+   else if(n==='hand'){b.getWorldQuaternion(q);d.set(0,(f.real75?-.078:-.05)*k,.012*k).applyQuaternion(q);o.a.add(d);o.b.copy(o.a)}}
   return s.box}
  // Closest points of two segments.
  const u1=V(),u2=V(),u3=V(),c1=V(),c2=V();
@@ -38,7 +41,7 @@ const hit73=(()=>{
  function mark(t,o,c){get(t).hit={...c,time:wn,on:o};return true}
  const last=t=>{const h=get(t).hit;return h&&wn-h.time<.02?h:null};
  // The beat of contact. In range and the limb is on its way in: the blow counts. Otherwise it has to touch while it is live.
- function beat(t,o,h,key,near){const c=touch(t,o,key,h.command||h.signature||h.route?.60:near?.26:.03);if(c){mark(t,o,c);return true}get(t).hit=null;return !!(near&&(h.command||h.signature||h.route||h.skill))}
+ function beat(t,o,h,key,near){if(near){const a=act76.mark(t,o);if(a){mark(t,o,a);return true}}const c=touch(t,o,key,h.command||h.signature||h.route?.60:near?.26:.03);if(c){mark(t,o,c);return true}get(t).hit=null;return !!(near&&(h.command||h.signature||h.route||h.skill))}
  const late=(t,o,key)=>{const c=touch(t,o,key);return c?mark(t,o,c):false};
  // ---------- what the blow found ----------
  const ZONE={head:1.08,chest:1,gut:1,leg:.90,arm:.86},READ={counter:1.18,punish:1.10};

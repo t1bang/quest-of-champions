@@ -90,7 +90,7 @@ var hurt67=(()=>{
  function pose(f,dt){const s=get(f);if(!f.root.visible||YA||ve!=='fight'&&ve!=='round'&&ve!=='pause'){if(s.rag||f.down67)clear(f);if(ve==='menu')f.rag67=0;return}if(ve==='pause')return;
   const d=(ve==='fight'&&Qs>0?0:dt)*(f.rag67||1),air=f.y>.10||!!f.splat60,hurt=(f.stun>0||f.drive||f.splat60)&&!f.att&&!f.freeze&&!f.dash&&!f.chase&&!f.roll&&!f.beam&&!f.guard&&!f.pursuit&&!f.slip;s.time+=d;
   const cine=f.rag67; // a finisher is driving the body
-  if(!s.rag&&(cine||ve==='fight'&&(air&&hurt&&(f.y>.22||f.splat60)||f.down67>0))){begin(f,'air');kickOff(f,s)}
+  if(!s.rag&&(cine||ve==='fight'&&(air&&hurt&&(f.y>.22||f.splat60)||f.down67>0))){act76.lend(f);begin(f,'air');kickOff(f,s)}
   let R=s.rag;
   if(R){R.t+=d;if(!R.out)for(const k of K){const e=Math.exp(-d*11);s.x[k]*=e;s.v[k]*=e;s.t[k]=0} // the flinch dies out in the air, so it can't snap back in on landing
    const free=!cine&&!f.down67&&(!hurt||!air)&&ve==='fight';

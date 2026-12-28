@@ -5,7 +5,7 @@ page=(game/'index.html').read_text(); F=re.search(r'fight-[0-9a-f]{12}\.js',page
 names=json.loads((out/'../pub74-names.json').read_text()) if (out/'../pub74-names.json').exists() else {}
 refs=set()
 for t in (page,js):
-    refs|=set(re.findall(r'(?:art/)?[\w-]+(?:\.[\w-]+)?\.(?:webp|png|jpg|jpeg|bin|json|gif|svg)',t))
+    refs|=set(re.findall(r'(?:art/)?[\w-]+(?:\.[\w-]+)?\.(?:webp|avif|png|jpg|jpeg|bin|json|gif|svg)',t))
 bare={r for r in refs if not r.startswith('art/') and (game/'art'/r).is_file()}; refs={r for r in refs if (game/r).is_file()}|{'art/'+r for r in bare}
 def short(r):
     if r in names: return names[r]
@@ -22,11 +22,14 @@ js=swap(js).replace("'art/'+","'a/'+").replace(b,'let A=window.__ai?pX(ae,t):dn?
 head,body=re.search(r'<head>(.*?)</head>',page,re.S).group(1),re.search(r'<body([^>]*)>(.*)</body>',page,re.S).group(2)
 styles=''.join(m.group() for m in re.finditer(r'<style[^>]*>.*?</style>',head,re.S)); scripts=re.findall(r'<script>(.*?)</script>',head+body,re.S); body=re.sub(r'<script[^>]*>.*?</script>','',body,flags=re.S)
 at=dict(re.findall(r'([\w-]+)="([^"]*)"',re.search(r'<html([^>]*)>',page).group(1))); bt=dict(re.findall(r'([\w-]+)="([^"]*)"',re.search(r'<body([^>]*)>',page).group(1)))
+# private build only: it opens on two of the new fighters, and the new ones are marked on the roster  (NEW75)
+NEW75=json.loads((HERE/'look75.json').read_text()); a75='var fX=Ln.slice(0,2)'; assert js.count(a75)==1; js=js.replace(a75,'var fX=["tone","oxmccoy"].map(q=>Ln.find(x=>x.id===q))')
+styles+='<style>'+','.join(f'#bb-select .bb-roster [data-id="{i}"]:is(:not([data-player]),[data-player=""]):after' for i in NEW75)+'{content:"NEW";position:absolute;z-index:4;top:0;right:0;left:auto;bottom:auto;width:auto;height:auto;inset:0 0 auto auto;font:700 max(8px,min(24cqw,24cqh))/1.25 O,sans-serif;letter-spacing:.04em;background:#ff4d17;color:#fff;padding:0 .4em;border:0;opacity:1;transform:none;pointer-events:none}</style>'
 G='game.js'; (out/G).write_text(js); (out/'boot.js').write_text(swap('\n;\n'.join(scripts))); (out/'markup.txt').write_text(swap(styles+body))
 wrap=lambda pre:'''<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Big Bang Vs. private build</title>
-<meta name="claude:search" content="Big Bang Vs. private build: a 3D anime-style fighting game with 57 fighters and ten arenas. Faster loading, smoother on phones, a next rival and a new stage after every win.">
+<meta name="claude:search" content="Big Bang Vs. private build: Tone Da Boss, Dachaman, Tony T and Ox McCoy rebuilt from scratch with solid bodies, real materials and real light. No cel shading. The other 53 fighters still have the old look.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 </head><body style="background:#060a10;color:#cfe3ff"><p id="boot" style="font:16px sans-serif;padding:24px">Loading Big Bang Vs.</p>
 <script>'''+pre+'''

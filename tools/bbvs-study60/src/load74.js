@@ -6,7 +6,7 @@ var load74=(()=>{
  const jobs=[];let busy=0,idle=0;
  const ready=()=>{if(!par)return true;for(const p of y0.info.programs)if(!p.isReady())return false;return true};
  function build(list){const rt=y0.getRenderTarget();try{y0.setRenderTarget(effectTarget59);for(const o of list)y0.compile(o,Je,df)}catch(e){console.warn('shader',e.message||e)}finally{y0.setRenderTarget(rt)}}
- function fighter(t){const m=t.skinMesh,o=t.face06||t.head55;build([m]);m.material=t.skinDepth;build([m]);m.material=t.paint;if(o){build(o.holder.children);if(o.dark74&&o.holder.children[0]){const c=o.holder.children[0];c.material=o.dark74;build([c]);c.material=o.shader}}}
+ function fighter(t){const m=t.skinMesh,o=t.real75?null:t.face06||t.head55;if(t.real75)build([t.real75.head,...strand75.parts(t)]);build([m]);m.material=t.skinDepth;build([m]);m.material=t.paint;if(o){build(o.holder.children);if(o.dark74&&o.holder.children[0]){const c=o.holder.children[0];c.material=o.dark74;build([c]);c.material=o.shader}}}
  function stage(){for(const c of[...df.children])if(!Ht.some(t=>t.root===c))jobs.push(()=>build([c]));jobs.push(()=>post74?.(build))}
  // one small job at a time while the title or the fighter grid is up; then one hidden frame, so the first real one is not the first
  let primed=null;const key=()=>Ht.map(t=>t.profile.id+(t.rig73?1:0)).join()+ja.place;

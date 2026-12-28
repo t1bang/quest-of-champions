@@ -72,9 +72,10 @@ const body73=(()=>{
    const ti=IX['Toe'+s];sp[ti].copy(r.off[ti]).applyQuaternion(qw[A]).add(pw[A]);sq[ti].copy(qw[O]);
   }
   if(h.extra)for(let i=0;i<h.extra.length;i++){const k=at[h.extra[i][0]];sq[NS+i].copy(qw[k]);sp[NS+i].copy(pw[k])}
-  feel(t);wind(t);
+  if(!h.real)feel(t);wind(t);
   // dual quaternions against the bind pose
   for(let i=0;i<r.ns;i++){const q=q0.copy(h.bq[i]).conjugate().premultiply(sq[i]).normalize();v0.copy(h.bp[i]).applyQuaternion(q);const x=sp[i].x-v0.x,y=sp[i].y-v0.y,z=sp[i].z-v0.z,k=8*i;dq[k]=q.x;dq[k+1]=q.y;dq[k+2]=q.z;dq[k+3]=q.w;dq[k+4]=.5*(x*q.w+y*q.z-z*q.y);dq[k+5]=.5*(y*q.w+z*q.x-x*q.z);dq[k+6]=.5*(z*q.w+x*q.y-y*q.x);dq[k+7]=-.5*(x*q.x+y*q.y+z*q.z)}
+  if(h.real)strand75.move(t);
  }
  // ---- open hems lag behind the body, swing past it and settle; a fast turn throws them outward
  const w0=V(),w1=V();
@@ -138,13 +139,13 @@ const body73=(()=>{
  async function unzip(id){const e=typeof LIST73==='object'&&LIST73[id];if(!e)throw Error('no body');return Promise.all((compact55?[e[2]]:[e[0],e[1]]).map(grab))}
  // the title's pictures go first
  const calm=new Promise(r=>{document.readyState==='complete'?r():addEventListener('load',r,{once:true});setTimeout(r,3000)}),prog=new Map();
- const got=ids=>{let a=0,b=0;for(const id of ids){const e=LIST73[id],f=compact55?[e[2]]:[e[0],e[1]];for(const[n,z]of f){b+=z;a+=store.has(id)?z:prog.get(n)||0}}return b?a/b:1};
+ const got=ids=>{let a=0,b=0;for(const id of ids){if(real75.has(id)){const[x,y]=real75.got(id);a+=x;b+=y;continue}const e=LIST73[id],f=compact55?[e[2]]:[e[0],e[1]];for(const[n,z]of f){b+=z;a+=store.has(id)?z:prog.get(n)||0}}return b?a/b:1};
  async function grab(e){let err;await calm;for(let n=0;n<2;n++)try{const r=await fetch(new URL(e[0],dir),{cache:n?'reload':'default',priority:'low'});if(!r.ok)throw Error('Network '+r.status);const parts=[],rd=r.body.getReader();let z=0;for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);z+=value.length;prog.set(e[0],z)}const b=new Blob(parts);if(b.size!==e[1])throw Error('Incomplete');return await unzip74(b)}catch(x){err=x}throw err}
  function want(id){if(store.has(id))return Promise.resolve(true);let w=wait.get(id);if(!w){w=unzip(id).then(b=>{put(id,b);trim(id);return true}).catch(e=>{console.warn('body',id,e.message||e);return false}).finally(()=>wait.delete(id));wait.set(id,w)}return w}
  function trim(keep){const most=compact55?4:7;if(store.size<=most)return;const on=typeof Ht==='object'&&Ht?Ht.map(f=>f.profile.id):[];for(const[id,h]of store){if(store.size<=most)break;if(id===keep||on.includes(id))continue;h.tex.dispose();h.imgb?.dispose();h.imgf?.dispose();store.delete(id)}}
  const show=(t,v)=>{t.skinMesh.visible=v;t.head.visible=v};
  // Called when a fighter is put on stage. The built-in body stays hidden for a moment while the real one arrives.
- function ready(t){const id=t.profile.id;t.rig73=null;t.uni73=0;if(typeof LIST73!=='object'||!LIST73[id])return t;
+ function ready(t){if(real75.has(t.profile.id))return real75.ready(t);real75.drop(t);const id=t.profile.id;t.rig73=null;t.uni73=0;if(typeof LIST73!=='object'||!LIST73[id])return t;
   if(store.has(id)){const h=store.get(id);store.delete(id);store.set(id,h);fit(t);warm(t);return t}
   const n=++asked,mine=()=>t.profile.id===id&&!t.rig73&&t.ask73===n;t.ask73=n;show(t,false);const to=t.slim?0:setTimeout(()=>mine()&&show(t,true),2600);let tries=0;const go=()=>
   want(id).then(ok=>{clearTimeout(to);if(!mine())return;if(!ok&&t.slim){t.lost74=++tries;setTimeout(()=>mine()&&go(),Math.min(8000,700*2**tries));return}t.lost74=0;try{ok&&fit(t)}catch(e){console.warn('fit',id,e);t.rig73=null}warm(t)});t.slim?setTimeout(()=>mine()&&go(),asked>2?260:0):go();return t}
@@ -152,7 +153,7 @@ const body73=(()=>{
  function warm(t){if(!load74?.par||!t.rig73){show(t,true);t.cold74=false;return}const g=t.rig73,w=performance.now(),t9=Date.now();t.cold74=true;show(t,false);load74.fighter(t);const f=()=>{if(t.rig73!==g)return;if(load74.ready()||Date.now()-t9>2500){t.cold74=false;show(t,true)}else setTimeout(f,30)};f()}
  // The first screen waits for its two fighters, but never longer than a few seconds.
  const still=()=>!wait.size||performance.now()-t00>9000;
- return {put,fit,plain,pose,store,want,ready,still,got,SLOT,THUMB}
+ return {put,fit,plain,pose,rig,store,want,ready,still,got,SLOT,THUMB}
 })();
 const VS73=`
 attribute vec4 tint73,info73,rest73,mask73;attribute float hem73,fold73;

@@ -7,21 +7,25 @@ var impact60=(()=>{
  const geo=new It.InstancedBufferGeometry(),quad=new It.PlaneGeometry(1,1);geo.index=quad.index;geo.setAttribute('position',quad.attributes.position);geo.setAttribute('uv',quad.attributes.uv);
  const buf=(name,n)=>{const a=new It.InstancedBufferAttribute(new Float32Array(MAX*n),n).setUsage(It.DynamicDrawUsage);geo.setAttribute(name,a);return a};
  const A={at:buf('at',4),look:buf('look',4),ink:buf('ink',3),run:buf('run',3)};
- const mat=new It.ShaderMaterial({transparent:true,depthWrite:false,blending:It.CustomBlending,blendSrc:It.OneFactor,blendDst:It.OneMinusSrcAlphaFactor,
+ const soft75={value:0},mat=new It.ShaderMaterial({uniforms:{soft75},transparent:true,depthWrite:false,blending:It.CustomBlending,blendSrc:It.OneFactor,blendDst:It.OneMinusSrcAlphaFactor,
   vertexShader:`attribute vec4 at,look;attribute vec3 ink,run;varying vec2 q;varying vec4 L;varying vec3 C;
    void main(){q=uv*2.-1.;L=look;C=ink;vec4 o=viewMatrix*vec4(at.xyz,1.);float s=sin(look.w),c=cos(look.w);vec2 p=position.xy;
     if(look.x>3.5||(look.x>1.5&&look.x<2.5)){vec3 v=mat3(viewMatrix)*run;vec2 d=normalize(v.xy+vec2(1e-4));float len=look.x>3.5?min(length(v.xy)*.13,1.9):min(length(v.xy)*.03,.2);
      o.xy+=d*p.x*(at.w+len)+vec2(-d.y,d.x)*p.y*at.w*(look.x>3.5?.10:.8);}
     else {p*=at.w;if(look.x>2.5)p.y*=.25+.75*abs(cos(look.w*2.3));o.xy+=vec2(p.x*c-p.y*s,p.x*s+p.y*c);}
     gl_Position=projectionMatrix*o;}`,
-  fragmentShader:`varying vec2 q;varying vec4 L;varying vec3 C;
+  fragmentShader:`varying vec2 q;varying vec4 L;varying vec3 C;uniform float soft75;
+   float h7(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float v7(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h7(i),h7(i+vec2(1,0)),f.x),mix(h7(i+vec2(0,1)),h7(i+vec2(1,1)),f.x),f.y);}
+   float fb(vec2 p){return v7(p)*.52+v7(p*2.03+7.)*.27+v7(p*4.1+3.)*.14+v7(p*8.3+1.)*.07;}
    float n2(vec2 p,float k){return sin(p.x*3.1+k)+sin(p.y*3.7-k*1.7+p.x*1.4)+.6*sin(p.x*6.3-p.y*5.1+k*2.3);}
    void main(){float age=L.y,k=L.z*37.,add=0.,a=0.;vec3 c=C;
-    if(L.x<.5){float n=n2(q*1.25,k)*.2;float r=length(q)+n*.42;
+    if(L.x<.5&&soft75>.5){float r=length(q);if(r>1.)discard;vec2 w=q*1.5+vec2(k,k*.7);float f=fb(w+age*.5),f2=fb(w+vec2(-.10,.16)+age*.5),d=(1.-r)*1.55+f-.62-age*.42;a=smoothstep(.0,.60,d)*(1.-r*r)*.95*smoothstep(0.,.10,age)*(1.-age)*(1.-.3*age);float lit=clamp(.62+(f2-f)*2.6+.34*dot(q,vec2(-.45,.80)),.18,1.25);c=C*lit*.80;}
+    else if(L.x<.5){float n=n2(q*1.25,k)*.2;float r=length(q)+n*.42;
       float hole=n2(q*2.3+4.,k*1.9)*.27+.5;float cut=mix(-.3,1.08,age*age);
       if(r>.80||hole<cut)discard;
       float lit=dot(q,vec2(-.42,.74))+n*1.1;c*=lit>.30?1.18:lit>-.24?.80:.50;
       if(r>.735||hole<cut+.055)c*=.42;a=.94*(1.-smoothstep(.82,1.,age));}
+    else if(L.x<1.5&&soft75>.5){float y=(q.y+1.)*.5,t=age*3.2;float n=fb(vec2(q.x*1.7+k,y*2.2-t))-.5;float x=q.x+n*.9*y,w=.62*pow(max(0.,1.-y),.75)*smoothstep(0.,.14,y);float d=1.-abs(x)/max(w,.02)-.5*age;if(d<=0.)discard;float h=clamp(d*(1.25-.7*y)+n*.4,0.,1.);c=mix(vec3(1.1,.12,.01),vec3(2.2,.75,.10),smoothstep(.1,.5,h));c=mix(c,vec3(3.2,2.2,.9),smoothstep(.5,.95,h));a=smoothstep(0.,.35,d)*(1.-age);add=.75;}
     else if(L.x<1.5){float y=(q.y+1.)*.5,t=age*5.5;float sw=(n2(vec2(q.x*.7,q.y*1.5-t),k)*.17+.10*sin(q.y*5.-t*3.+k))*y;float x=q.x+sw;float w=.66*pow(max(0.,1.-y),.62)*smoothstep(0.,.16,y)*(1.-.35*age);
       float tn=n2(vec2(q.x*3.4,q.y*2.3-t*2.),k*1.3);float r=abs(x)/max(w,.01)+tn*.20*y+max(0.,tn)*.55*smoothstep(.35,1.,y)+.75*age*age*y;if(r>1.)discard;
       c=r<.34?vec3(2.1,1.75,.85):r<.58?vec3(1.85,.98,.16):r<.82?vec3(1.5,.40,.035):r<.94?vec3(.78,.085,.012):vec3(.10,.012,.01);a=1.-smoothstep(.80,1.,age);add=.05;}
@@ -44,7 +48,8 @@ var impact60=(()=>{
  const earth={rock:[0x6b4a2c,0x523820,0x7f5b38,0x46301c,0x4d6a2c],top:0x40602a,deep:0x1c120a,dust:0xc4a077,chip:0x5f8a35};
  const brick={rock:[0x8f4a35,0x743a2a,0xa65f46,0x5e5f64,0x83583f],top:0x4a4348,deep:0x140d0e,dust:0xc9a898,chip:0xa65f46};
  const stone={rock:[0x5c5b5b,0x495150,0x766f72,0x525248,0x50575f],top:0x161624,deep:0x0d110d,dust:0xc6bdb4,chip:0x9aa0aa};
- const mats=[stone,asphalt,earth,brick,stone,asphalt,wood,court,asphalt,earth],here=()=>mats[bs.place60?.()??0]||stone;
+ const club={rock:[0x3a3350,0x2c2740,0x4a4166,0x352f4c,0x5a4f78],top:0x2a2145,deep:0x0c0a18,dust:0xb7aecb,chip:0x6a5ba0};
+ const mats=[stone,asphalt,earth,brick,club,asphalt,wood,court,asphalt,earth],here=()=>mats[bs.place60?.()??0]||stone;
  function palette(place,S,M,k,m){const w=mats[place]||stone;S.splice(0,S.length,...w.rock);if(w!==stone){k.setHex(w.top);M.setHex(w.deep);m.uniforms.warmDeck.value=0}return !!w.long}
  function smoke(p,n,power,dir,o={}){const w=here(),calm=typeof fin65==='object'&&fin65?.on?.45:1,count=Math.round(n*quality()*calm);
   for(let i=0;i<count;i++){const a=(i+rnd()*.8)/count*6.283,s=R(1.6,4.6)*power*(o.speed||1),v=V(Math.cos(a)*s,R(.2,1.5)*power*(o.lift||1),Math.sin(a)*s);if(dir)v.addScaledVector(dir,R(.4,2.2)*power);
@@ -92,7 +97,7 @@ var impact60=(()=>{
   // The hit flash used to freeze on a knocked-out fighter through the result screen.
   fade(dt){if(ve==='round'||ve==='result')for(const f of Ht)f.blink=Math.max(0,f.blink-dt)},
   // Fight clock only, so hitstop and pause freeze it with everything else.
-  tick(dt){for(let i=queue.length-1;i>=0;i--){const q=queue[i];if((q.t-=dt)<=0){queue.splice(i,1);bs.hit(q.at,cl(q.power,.3,1),q.color,'slam',q.d);smoke(q.at,6,q.power,q.d);chips(q.at,9,q.power);k0=Math.max(k0,.05)}}
+  tick(dt){soft75.value=real75.on()?1:0;for(let i=queue.length-1;i>=0;i--){const q=queue[i];if((q.t-=dt)<=0){queue.splice(i,1);bs.hit(q.at,cl(q.power,.3,1),q.color,'slam',q.d);smoke(q.at,6,q.power,q.d);chips(q.at,9,q.power);k0=Math.max(k0,.05)}}
    for(const f of Ht){const b=body[f.i],h=f.splat60;f.cut60=Math.max(0,(f.cut60||0)-dt);
     if(h){h.t-=dt;f.x=h.x;f.z=h.z;f.y=Math.max(0,h.y-.05*(1-h.t/.21));f.vx=f.vz=f.vy=0;if(h.t<=0){f.vx=h.vx;f.vz=h.vz;f.splat60=null}}
     let v=Math.hypot(f.vx,f.vz);

@@ -1,0 +1,78 @@
+{
+ "tone": {
+  "bin": "look-tone-f0d506e47b.bin",
+  "hi": [
+   "look-tone-bhb-354865303a.avif",
+   "look-tone-bhn-6f480a9fb4.avif",
+   "look-tone-bhm-4d0fb92c6d.avif",
+   "look-tone-hhb-93dc6b4548.avif",
+   "look-tone-hhn-87b20541ac.avif",
+   "look-tone-hhm-2a0263551b.avif"
+  ],
+  "lo": [
+   "look-tone-blb-08f32a6c54.avif",
+   "look-tone-bln-277e718fc6.avif",
+   "look-tone-blm-5f41550667.avif",
+   "look-tone-hlb-35c37cad51.avif",
+   "look-tone-hln-45aeded37a.avif",
+   "look-tone-hlm-37b5b3992a.avif"
+  ]
+ },
+ "dachaman": {
+  "bin": "look-dachaman-4a76265bf5.bin",
+  "hi": [
+   "look-dachaman-bhb-1e52f0a3d4.avif",
+   "look-dachaman-bhn-798dfdeb76.avif",
+   "look-dachaman-bhm-b2635d6f5f.avif",
+   "look-dachaman-hhb-0b61fc7ed7.avif",
+   "look-dachaman-hhn-12c2fc3e5c.avif",
+   "look-dachaman-hhm-d6336860a3.avif"
+  ],
+  "lo": [
+   "look-dachaman-blb-eeec6654eb.avif",
+   "look-dachaman-bln-d5e658c454.avif",
+   "look-dachaman-blm-4ed66a6dfe.avif",
+   "look-dachaman-hlb-b8a88a95c9.avif",
+   "look-dachaman-hln-68766a21cb.avif",
+   "look-dachaman-hlm-9a78a9c6fb.avif"
+  ]
+ },
+ "tonyt": {
+  "bin": "look-tonyt-f61a449c23.bin",
+  "hi": [
+   "look-tonyt-bhb-e1b8c0d993.avif",
+   "look-tonyt-bhn-a958ebcb84.avif",
+   "look-tonyt-bhm-5fe3971512.avif",
+   "look-tonyt-hhb-a3631f5250.avif",
+   "look-tonyt-hhn-f7bf792174.avif",
+   "look-tonyt-hhm-4548bc2809.avif"
+  ],
+  "lo": [
+   "look-tonyt-blb-9ecb9394ad.avif",
+   "look-tonyt-bln-96019320e9.avif",
+   "look-tonyt-blm-1507543ec9.avif",
+   "look-tonyt-hlb-6ea4ebc04b.avif",
+   "look-tonyt-hln-51f5aaeb8d.avif",
+   "look-tonyt-hlm-2ccc939ac0.avif"
+  ]
+ },
+ "oxmccoy": {
+  "bin": "look-oxmccoy-d34a9cce92.bin",
+  "hi": [
+   "look-oxmccoy-bhb-d1e2796acb.avif",
+   "look-oxmccoy-bhn-7c47ae0fb5.avif",
+   "look-oxmccoy-bhm-4a972051e7.avif",
+   "look-oxmccoy-hhb-7e726f8f4d.avif",
+   "look-oxmccoy-hhn-46c6d7b8b5.avif",
+   "look-oxmccoy-hhm-94035c0b9a.avif"
+  ],
+  "lo": [
+   "look-oxmccoy-blb-261d153f0a.avif",
+   "look-oxmccoy-bln-141da4188a.avif",
+   "look-oxmccoy-blm-099ec4ce62.avif",
+   "look-oxmccoy-hlb-94490b420d.avif",
+   "look-oxmccoy-hln-26626c10bf.avif",
+   "look-oxmccoy-hlm-20459e343c.avif"
+  ]
+ }
+}

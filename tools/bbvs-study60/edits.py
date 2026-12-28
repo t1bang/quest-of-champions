@@ -19,7 +19,7 @@ EDITS=[
  ('glass rail','return GA.has(iA)||(GA.set(iA,rA.clone()),sA(pA)),PA.copy(XA.localToWorld(rA)),pA}','return GA.has(iA)||(GA.set(iA,rA.clone()),sA(pA),impact60.shatter(PA.clone(),1.2,.6,0xbfe9f7,0x7fc4dc,.9)),PA.copy(XA.localToWorld(rA)),pA}'),
  ('boards','T.stress<T.threshold))){T.m.visible=!1,w=1;','T.stress<T.threshold))){T.m.visible=!1,w=1;impact60.shatter(T.m.position,T.width,T.height,T.fg,T.bg,I);'),
  ('vehicles','L.hp=Math.max(0,L.hp-(W>.82?2:1)),L.kick=1,w=1;','L.hp=Math.max(0,L.hp-(W>.6?2:1)),L.kick=1,w=1,impact60.blast(L.x,L.z,!L.hp&&!L.cart);'),
- ('face module','function sculpt38(t){',src('print61.js')+'\n'+src('leg64.js')+'\n'+LIST+'\n'+src('pattern73.js')+'\n'+src('body73.js')+'\n'+src('frag73.js')+'\n'+src('drape62.js')+'\n'+src('joint63.js')+'\n'+src('hair61.js')+'\n'+src('face60.js')+'\nfunction sculpt38(t){'),
+ ('face module','function sculpt38(t){',src('print61.js')+'\n'+src('leg64.js')+'\n'+LIST+'\n'+src('pattern73.js')+'\n'+src('body73.js')+'\nconst LIST75='+LIST75+';\n'+src('strand75.js')+'\n'+src('swoosh75.js')+'\n'+src('real75.js')+'\n'+src('frag73.js')+'\n'+src('drape62.js')+'\n'+src('joint63.js')+'\n'+src('hair61.js')+'\n'+src('face60.js')+'\nfunction sculpt38(t){'),
  ('face dress',' const shader=o.shader=new It.ShaderMaterial({\n  uniforms:Object.fromEntries(Object.entries(u)',' face61.dress(u,id,m);\n const shader=o.shader=new It.ShaderMaterial({\n  uniforms:Object.fromEntries(Object.entries(u)'),
  ('face paint','paint+(ink59[id]||"")+"\\n if(floor','paint+(ink59[id]||"")+(m.iris?face61.paint:"")+"\\n if(floor'),
  ('face head',"fragmentShader:('uniform mat3 normalMatrix;","fragmentShader:((m.iris?face61.head:'')+'uniform mat3 normalMatrix;"),
@@ -93,7 +93,7 @@ EDITS=[
  # study 68: fair combos, sooner control, defending computer
  ('fair damage','A.hp=Ee(0,A.hp-Math.round(n*(t.boost>0?1.38:1)*c))','A.hp=Ee(0,A.hp-Math.round(n*(t.boost>0?1.38:1)*c*rule68.scale(t,A,e,f)))'),
  ('fair stun','hurt67.struck(t,A,e,n,i,a),zt&&A.hp<=0','B||rule68.after(t,A,e,f),hurt67.struck(t,A,e,n,i,a),zt&&A.hp<=0'),
- ('guard wear','A.guardWear=Dt(1,(A.guardWear||0)+v)','f||rule68.blocked(t,A,e),A.guardWear=Dt(1,(A.guardWear||0)+v*rule68.wear(t,e))'),
+ ('guard wear','A.guardWear=Dt(1,(A.guardWear||0)+v)','f||(rule68.blocked(t,A,e),act76.blocked(t,A,e)),A.guardWear=Dt(1,(A.guardWear||0)+v*rule68.wear(t,e))'),
  ('guard chip','A.hp-Math.floor(n*.09)','A.hp-Math.floor(n*.055)'),
  ('no self cancel','P.landed&&t.buffer&&(!P.route||P.connected)','P.landed&&t.buffer&&!rule68.held(t,P)&&(!P.route||P.connected)'),
  ('escape','t.stun>0&&A.escape&&t.flow>=2&&(','t.stun>0&&A.escape&&rule68.canBreak(t)&&(rule68.broke(t),'),
@@ -133,14 +133,14 @@ EDITS=[
  ('after view','s.act=null,o&&(s.handoff=o)}function lD(t)','s.act=null,o&&(s.handoff=o);if(A&&t.old73&&!t.rig73&&body73.fit(t))e.fitted.geometry=t.skinMesh.geometry}function lD(t)'),
  ('body pose','function $4(t){','function $4(t){if(t.rig73){body73.pose(t);return}'),
  ('first screen','return}m7.draw(ve==="fight"&&!YA?Kr:null,_f,M7);','return}if(!body73.still()&&!ne("#loader").hidden)return;m7.draw(ve==="fight"&&!YA?Kr:null,_f,M7);'),
- ('life module','var Nb=0,w2=0;function u2(t){',src('life73.js')+'\n'+src('hit73.js')+'\nvar Nb=0,w2=0;function u2(t){'),
- ('life off','{for(let n of Ht){Ji(n,wn,e);impact60.pose(n,e);','{safe65(()=>{for(const n of Ht)life73.undo(n)});for(let n of Ht){Ji(n,wn,e);impact60.pose(n,e);'),
- ('life on','rule68.tick(e);pad68.tick(e);','for(const n of Ht)life73.step(n,e);hit73.tick(e);rule68.tick(e);pad68.tick(e);'),
+ ('life module','var Nb=0,w2=0;function u2(t){',src('life73.js')+'\n'+src('motion76.js')+src('skin76.js')+src('act76.js')+src('hit73.js')+'\nvar Nb=0,w2=0;function u2(t){'),
+ ('life off','{for(let n of Ht){Ji(n,wn,e);impact60.pose(n,e);','{safe65(()=>{for(const n of Ht){act76.undo(n);life73.undo(n)}});for(let n of Ht){Ji(n,wn,e);impact60.pose(n,e);'),
+ ('life on','rule68.tick(e);pad68.tick(e);','act76.run(e);hit73.tick(e);rule68.tick(e);pad68.tick(e);'),
  ('hit beat','f<=(A.command?A.contactRange:body70.reach(t,n,e))&&at(n.y-t.y)<1.02&&qf(t).dot(Et(n).sub(Et(t)))>f*.48&&contact24(t,n,A,e)?A.connected','hit73.beat(t,n,A,e,f<=(A.command?A.contactRange:body70.reach(t,n,e))&&at(n.y-t.y)<1.02&&qf(t).dot(Et(n).sub(Et(t)))>f*.48&&contact24(t,n,A,e))?A.connected'),
  ('hit read','if(A.inv>0||A.ko)return;if(duel67.meet(','if(A.inv>0||A.ko)return;hit73.read(t,A,e,f);if(duel67.meet('),
- ('hit point','const p66=land66.point(t);p66&&a.copy(p66)}','const p66=hit73.point(t)||land66.point(t);p66&&a.copy(p66)}'),
- ('hit struck','hurt67.struck(t,A,e,n,i,a),zt&&','hurt67.struck(t,A,e,n,i,a),hit73.struck(t,A,e,n,i,a,f),hit73.data(t,A,e,f),zt&&'),
- ('hit reset','rule68.reset(),env67.reset','rule68.reset(),hit73.reset(),env67.reset'),
+ ('hit point','const p66=land66.point(t);p66&&a.copy(p66)}','const p66=act76.point(t)||hit73.point(t)||land66.point(t);p66&&a.copy(p66)}'),
+ ('hit struck','hurt67.struck(t,A,e,n,i,a),zt&&','hurt67.struck(t,A,e,n,i,a),hit73.struck(t,A,e,n,i,a,f),act76.struck(t,A,e,n,i,a,f),hit73.data(t,A,e,f),zt&&'),
+ ('hit reset','rule68.reset(),env67.reset','rule68.reset(),hit73.reset(),act76.reset(),env67.reset'),
  ('push room','-hold10.start-.32)*2.4):1.09;','-hold10.start-.32)*2.4):hit73.room();'),
  ('push weight',' left.x-=x*step;left.z-=z*step;\n right.x+=x*step;right.z+=z*step',' const wl=hit73.share(left,right),wr=2-wl;left.x-=x*step*wl;left.z-=z*step*wl;\n right.x+=x*step*wr;right.z+=z*step*wr'),
  ('push step','let C=["o","i","u"].includes(P.key)?1.328:1.091;','let C=["o","i","u"].includes(P.key)?1.328:Ee(1.091,hit73.room());'),
@@ -270,4 +270,69 @@ EDITS=[
  ('depth precision 3','uniform sampler2D portrait,brushwork,grain,depthMap;','uniform sampler2D portrait,brushwork,grain;uniform highp sampler2D depthMap;'),
  # study 74: iPhones before iOS 16.4 play the same game now, not a much older and heavier copy
  ('old phones too','if(!globalThis.DecompressionStream||!Blob.prototype.stream){',src('unzip74.js')+'if(!Blob.prototype.arrayBuffer||!globalThis.WebGL2RenderingContext){'),
+ # ---- study 75: the new look
+ ('mood out','expression55(t,o,w,manual,focus);updateWeights(u,w);','expression55(t,o,w,manual,focus);t.w75=w;updateWeights(u,w);'),
+ ('look per frame','return;m7.draw(ve==="fight"&&!YA?Kr:null,_f,M7);','return;real75.frame();m7.draw(ve==="fight"&&!YA?Kr:null,_f,M7);'),
+ ('no ink on the new look','c.ink.value=x?1:0,','c.ink.value=x&&!real75.on()?1:0,'),
+ # the new look gets its own picture finish: a pool of light round the fighters, dimmer stands, a floor that mirrors them, deep blacks
+ ('finish: inputs','uniform float time,focus,opening,vignette,impact,ink;',r"""uniform float time,focus,opening,vignette,impact,ink,new75,gloss75,expo75,ground75;uniform vec3 deck75;uniform highp mat4 inv75,vp75;uniform vec3 cam75,tint75,lampC75;uniform vec4 pool75,foot75[4],hip75[2];
+vec3 W75(vec2 uv,float d){vec4 q=inv75*vec4(uv*2.-1.,d*2.-1.,1.);return q.xyz/q.w;}
+// how much haze a lamp's cone puts between the eye and the surface
+float beam75(vec3 d,float L,vec3 a,vec3 b,float w0,float w1){vec3 v=b-a,w=cam75-a;float B=dot(d,v),C=dot(v,v),D=dot(d,w),E=dot(v,w),s=clamp((B*E-C*D)/max(C-B*B,.02),0.,L),t=clamp((E+B*s)/C,0.,1.);s=clamp(B*t-D,0.,L);vec3 p=cam75+d*s,q=a+v*t;float r=mix(w0,w1,t),x=length(p-q)/r;return exp(-x*x*2.2)*(1.-.82*t)*smoothstep(0.,.06,t)*min(1.6,.9/r);}"""),
+ ('finish: body','float distanceZ(vec2 uv){\n const float far=220.;\n const float near=.047;\n return (near*far)/(far-texture2D(depth,uv).x*(far-near));\n}\n// Alpha .125 is reserved for Tone',r"""float distanceZ(vec2 uv){
+ const float far=220.;
+ const float near=.047;
+ return (near*far)/(far-texture2D(depth,uv).x*(far-near));
+}
+vec3 stage75(vec3 c,vec3 light,float z,float body){
+ float dz=texture2D(depth,v).x;vec3 W=W75(v,dz),d=W-cam75;float L=length(d);d/=L;float far=smoothstep(60.,120.,z),lum=dot(c,vec3(.2126,.7152,.0722));
+ vec3 nn=normalize(cross(dFdx(W),dFdy(W)));float floorA=(1.-body)*smoothstep(.82,.95,abs(nn.y))*(1.-smoothstep(.03,.09,abs(W.y)))*(1.-far);
+ if(floorA>.01){
+  // worn, quieter ground: scuffs and a little less colour
+  {vec2 g=W.xz;float s=.5+.5*sin(g.x*1.7+2.*sin(g.y*1.1))*sin(g.y*1.9+2.*sin(g.x*.8)),fy=fract(sin(dot(floor(g*90.),vec2(12.9898,78.233)))*43758.5453);c=mix(c,mix(vec3(lum),c,.55+.45*ground75)*deck75*(.86+.20*s)*(.94+.12*fy),floorA);}
+  // feet and hips press a soft shade into the floor
+  float o=1.;for(int i=0;i<4;i++){vec2 q=W.xz-foot75[i].xz;o*=1.-.62*exp(-dot(q,q)/(.018+.05*foot75[i].y))*exp(-foot75[i].y*5.);}for(int i=0;i<2;i++){vec2 q=W.xz-hip75[i].xz;o*=1.-.34*exp(-dot(q,q)*3.2);}c*=mix(1.,o,floorA);
+#ifdef MIRROR75
+  if(gloss75>.01){vec3 r=vec3(d.x,-d.y,d.z);float jit=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))),t=.05+.05*jit,k=0.;vec3 m=vec3(0.);for(int i=0;i<14;i++){vec4 q=vp75*vec4(W+r*t,1.);vec2 u=q.xy/q.w*.5+.5;if(u.x<0.||u.x>1.||u.y>1.)break;float dd=distanceZ(u);if(q.w>dd+.012&&q.w<dd+.42+t*.25){vec2 bl=px*(2.+26.*t);m=(texture2D(frame,u).rgb*2.+texture2D(frame,u+vec2(bl.x,bl.y*.5)).rgb+texture2D(frame,u-vec2(bl.x,bl.y*.5)).rgb+texture2D(frame,u+vec2(-bl.x*.5,bl.y)).rgb+texture2D(frame,u+vec2(bl.x*.5,-bl.y)).rgb)/6.;k=exp(-t*.85);break;}t*=1.30+.08*jit;}
+   float fr=.35+.65*pow(1.-clamp(-d.y,0.,1.),3.);c=c*(1.-.35*gloss75*fr)+min(m,vec3(3.))*k*gloss75*fr*floorA;}
+#endif
+ }
+ // the light sits on the fight, the stands fall back
+ float q=length((W.xz-pool75.xy)*vec2(1.,1.)),p=exp(-pow(max(0.,q-pool75.z*.35)/pool75.z,2.)),up=smoothstep(1.6,5.,W.y);p*=1.-.55*up;p=mix(p,0.,far);
+ float keep=smoothstep(.62,1.5,max(c.r,max(c.g,c.b)));float dim=mix(pool75.w,1.,max(p,keep*.75));vec3 bg=mix(vec3(lum),c,.86+.14*p)*dim*mix(tint75,vec3(1.),p);
+ c=mix(bg,c,body);
+ // haze and lamp cones
+ float mist=1.-exp(-max(0.,min(L,40.)-3.2)*.018);c=mix(c,tint75*vec3(.050,.052,.066)*(.6+pool75.w),mist*(1.-body)*.75);
+ if(lampC75.r+lampC75.g+lampC75.b>.01){float b=0.;
+#ifdef MIRROR75
+  b+=beam75(d,L,vec3(4.6,7.6,4.2),vec3(-.6,0.,-.4),.16,2.3)+beam75(d,L,vec3(-4.6,7.6,4.2),vec3(.6,0.,-.4),.16,2.3)+beam75(d,L,vec3(4.6,7.6,-4.2),vec3(-.6,0.,.4),.16,2.3)+beam75(d,L,vec3(-4.6,7.6,-4.2),vec3(.6,0.,.4),.16,2.3);
+#else
+  b+=beam75(d,L,vec3(4.6,7.6,-2.),vec3(-.6,0.,.2),.16,2.3)+beam75(d,L,vec3(-4.6,7.6,-2.),vec3(.6,0.,.2),.16,2.3);
+#endif
+  // haze needs depth: a lens inside the light, or a surface right in front of it, sees almost none
+  c+=lampC75*b*(1.-.55*body)*(1.-exp(-L*.42))*mix(.10,1.,smoothstep(1.3,3.8,length(cam75.xz-pool75.xy)));}
+ return c+light*.15;
+}
+vec3 print75(vec3 c){
+ c=max(c*expo75,0.);float y=dot(c,vec3(.2126,.7152,.0722)),Y=(y*(2.51*y+.03))/(y*(2.43*y+.59)+.14);vec3 t=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14),h=c*Y/max(y,1e-4);c=mix(t,min(h,vec3(1.2)),.38);
+ y=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(y),c,1.10);c*=mix(vec3(.98,.995,1.03),vec3(1.03,1.,.96),smoothstep(.02,.5,y));
+ float g=fract(52.98*fract(dot(gl_FragCoord.xy+floor(time*24.)*.79,vec2(.06711056,.00583715))))-.5;return clamp(c+g*.012*sqrt(max(c,0.)),0.,1.);
+}
+// Alpha .125 is reserved for Tone"""),
+ ('finish: edges','bool refineInk=ink>.5 && opening>0.;','bool refineInk=(ink>.5||new75>.5) && opening>0.;'),
+ ('finish: stage','   c+=light*.107;\n }else c+=light*.18;','   c+=light*.107;\n }else if(new75>.5)c=stage75(c,light,z,tone);else c+=light*.18;'),
+ ('finish: print','if(ink>.5){\n   c=max(vec3(0.),mix(vec3(y),c,1.15));','if(new75>.5)c=print75(c);else if(ink>.5){\n   c=max(vec3(0.),mix(vec3(y),c,1.15));'),
+ ('finish: values','ink:wo(0),impact:wo(0)}','ink:wo(0),impact:wo(0),...real75.G}'),
+ ('finish: each frame','c.ink.value=x&&!real75.on()?1:0,','c.ink.value=x&&!real75.on()?1:0,real75.grade(e,n),'),
+ ('finish: mirrors on computers','u=lb(jL,c)','u=lb((compact55?"":"#define MIRROR75\\n")+jL,c)'),
+ ('finish: softer stands','c.impact.value=D,c.time.value=Q,','c.opening.value=real75.blur(c.opening.value),c.impact.value=D,c.time.value=Q,'),
+ ('mark only in the fight picture','t.setRenderTarget(i),t.render(A,e);','t.setRenderTarget(i),t.render(A,e);real75.after();'),
+ # ---- the fighter showcase and the new look
+ ('showcase light, face, beard','let A=$n();$4(A);let e=eD.draw(A,Je,YA);','let A=$n();$4(A);real75.lab();let e=eD.draw(A,Je,YA);'),
+ ('showcase guard','Ji(A,wn,s),B2()}function Rr(){','act76.undo(A),Ji(A,wn,s),act76.lab(A,s,t),B2()}function Rr(){'),
+ ('showcase: no before view for new bodies','f.hidden=!e||!s,f.setAttribute("aria-pressed",String(n))','f.hidden=!e||!s||real75.has($n().profile.id),f.setAttribute("aria-pressed",String(n))'),
+ ('showcase: nor by key','case"compare":{if(!z7($n()))return;','case"compare":{if(!z7($n())||real75.has($n().profile.id))return;'),
+ # the Counter pose had no entry for some fighters, and one error stopped the whole page
+ ('showcase counter for everyone','let[s,o,r]=sk[t.profile.id],i=A%192;','let[s,o,r]=sk[t.profile.id]||sk.tonyt,i=A%192;'),
+ ('showcase never stops','return}kX(e),YA.dirty&&rD(),requestAnimationFrame(u2);return}','return}try{kX(e);YA.dirty&&rD()}catch(x){console.error("Showcase",x?.message);YA.take=0;YA.frame=0;YA.dirty=!0}requestAnimationFrame(u2);return}'),
 ]

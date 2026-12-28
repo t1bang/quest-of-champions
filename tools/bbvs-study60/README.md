@@ -10,6 +10,11 @@ Editable source for the Study 60 changes. They are applied on top of the Study 5
 - `src/frag73.js`, `src/pattern73.js`: skin, cloth, prints, zips, buttons and seams.
 - `src/life73.js`: spine twist, shoulder reach, breathing and follow-through.
 - `src/hit73.js`: hit boxes, jumps, and the hit box view in Training.
+- `src/act76.js`: how fighters move. A recorded move sets the goal, joints with weight follow it, feet stay where they are put, blows land on skin, a hit travels through the joints. `STYLE` and `TYPE` say who uses which moves.
+- `src/skin76.js`: the surface of each body, measured once: where blows land and what nothing may sink through.
+- `src/motion76.js`: the moves, already fitted to our skeleton. Made by `moves/` from recordings that are not in this repo. Do not take single clips out of it: some come from a library that may be used in our games but not passed on (see CREDITS.txt).
+- `src/real75.js`: the new look. Bodies, heads and light without ink. `strand75.js`: dreads and long hair. `swoosh75.js`: trails. A device that cannot open the pictures or run the shaders gets the earlier look.
+- `look75.json`: which fighters have the new look and their files, `look-*` in the game folder: one mesh, six pictures for computers, six for phones. `looks/` holds the scripts that made them.
 - `src/lite74.js`, `src/bake74.js`: skeletons and rig numbers made once here, not on the player's device. `bake74.py` writes them.
 - `src/load74.js`: what is fetched when, early shaders, the versus card.
 - `src/view74.js`, `src/soft74.js`, `src/pace74.js`: draws only what is seen, half-size background blur, holds 60 frames a second.

@@ -9,6 +9,8 @@ Fighter bodies
 Fight motion
   Retargeted from the CMU Graphics Lab Motion Capture Database
   (mocap.cs.cmu.edu, free for all uses). BVH conversion by B. Hahne.
+  Some moves from the OpenGame Game Character Database (opengame.io/gcd),
+  used in this game under its own-game licence and reworked for our skeleton.
 
 Rendering
   three.js, Copyright (C) 2010-2025 three.js authors (MIT License).

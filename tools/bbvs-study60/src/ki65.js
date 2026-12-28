@@ -6,24 +6,43 @@ var ki65=(()=>{
  const geo=new It.InstancedBufferGeometry(),quad=new It.PlaneGeometry(2,2,24,1);geo.index=quad.index;geo.setAttribute('position',quad.attributes.position);
  const buf=(n,k)=>{const a=new It.InstancedBufferAttribute(new Float32Array(MAX*k),k).setUsage(It.DynamicDrawUsage);geo.setAttribute(n,a);return a};
  const A={ka:buf('ka',4),kb:buf('kb',4),kc:buf('kc',4),kd:buf('kd',4),ke:buf('ke',4)};
- const mat=new It.ShaderMaterial({transparent:true,depthWrite:false,side:It.DoubleSide,blending:It.CustomBlending,blendSrc:It.OneFactor,blendDst:It.OneMinusSrcAlphaFactor,uniforms:{now:{value:0}},
-  vertexShader:`attribute vec4 ka,kb,kc,kd,ke;varying vec2 q;varying vec4 C,D,F;varying float K,len;
+ const mat=new It.ShaderMaterial({transparent:true,depthWrite:false,side:It.DoubleSide,blending:It.CustomBlending,blendSrc:It.OneFactor,blendDst:It.OneMinusSrcAlphaFactor,uniforms:{now:{value:0},soft75:{value:0}},
+  vertexShader:`uniform float soft75;attribute vec4 ka,kb,kc,kd,ke;varying vec2 q;varying vec4 C,D,F;varying float K,len;
   void main(){q=position.xy;C=kc;D=kd;F=ke;K=kb.w;vec4 a=viewMatrix*vec4(ka.xyz,1.),b=viewMatrix*vec4(kb.xyz,1.),o=a;len=length(kb.xyz-ka.xyz);
    if(K<.5||(K>5.5&&K<6.5)||(K>8.5&&K<9.5)){float u=q.x*.5+.5;o=mix(a,b,u);vec3 s=cross(b.xyz-a.xyz,o.xyz);float l=length(s);s=l>1e-4?s/l:vec3(0.,1.,0.);o.xyz+=s*q.y*ka.w*1.7;}
    else if(K>4.5&&K<5.5){o=viewMatrix*vec4(ka.xyz+vec3(q.x*ka.w,0.,q.y*ka.w),1.);}
    else if(K>9.5){o.xy+=vec2(q.x*ka.w,q.y*ka.w*1.75);o.z-=.45;}
-   else {float s=sin(kd.w),c=cos(kd.w);vec2 p=K>1.5&&K<2.5?q:vec2(q.x*c-q.y*s,q.x*s+q.y*c);o.xy+=p*ka.w;o.z+=K>2.5&&K<3.5?min(ka.w*.45,.8):K>1.5&&K<2.5?.25:-.10;}
+   else {float s=sin(kd.w),c=cos(kd.w);vec2 p=K>1.5&&K<2.5?q:vec2(q.x*c-q.y*s,q.x*s+q.y*c);o.xy+=p*ka.w;o.z+=K>2.5&&K<3.5?(soft75>.5?-.60:min(ka.w*.45,.8)):K>1.5&&K<2.5?.25:-.10;}
    gl_Position=projectionMatrix*o;}`,
-  fragmentShader:`uniform float now;varying vec2 q;varying vec4 C,D,F;varying float K,len;
+  fragmentShader:`uniform float now,soft75;varying vec2 q;varying vec4 C,D,F;varying float K,len;
   float h1(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
   float n1(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1.,0.)),f.x),mix(h1(i+vec2(0.,1.)),h1(i+vec2(1.,1.)),f.x),f.y);}
   float fb(vec2 p){return .55*n1(p)+.29*n1(p*2.1+7.3)+.16*n1(p*4.3+1.9);}
+  // glowing, soft-edged energy for the new look: heat runs from a cool edge to a white core
+  vec3 hot(float h,vec3 M,vec3 Li){return mix(mix(M*.22,M*1.35,smoothstep(0.,.42,h)),mix(Li*1.45,vec3(2.1,1.95,1.72),smoothstep(.78,1.,h)),smoothstep(.36,.80,h));}
+  vec4 soft(vec3 M,vec3 Li,vec3 De,float S,bool fire,bool dark,bool rock){
+   float t=now,a=0.,h=0.,add=.75;vec3 c=M;
+   if(K<.5){float x=(q.x*.5+.5)*len,y=q.y*1.7,n=fb(vec2(x*1.5-t*13.,y*1.6+S)),n2=fb(vec2(x*3.7-t*24.,y*3.+S+5.));float hh=(.22+.78*smoothstep(0.,2.6,x))*(.72+.34*n)*mix(.3,1.,D.y),r=abs(y)/max(hh,.001);h=clamp(1.12-r*.95+(n2-.5)*.55,0.,1.);float glow=exp(-abs(y)*3.2)*.34*D.y;c=hot(h*.94,M,Li)*.92;a=smoothstep(0.,.30,h);c=c*a+M*.8*glow*(1.-a);a=max(a,glow);a*=smoothstep(0.,.04,q.x*.5+.5)*smoothstep(0.,.12,D.y);return vec4(c*smoothstep(0.,.04,q.x*.5+.5)*smoothstep(0.,.12,D.y),min(1.,a*.80));}
+   if(K<1.5){float r=length(q),g=atan(q.y,q.x),n=fb(q*2.6+vec2(sin(t*3.)+S,-t*3.4));h=clamp(1.15-r*2.15+(n-.5)*.75,0.,1.);float gl=pow(max(0.,1.-r),2.4)*.55,arc=exp(-pow((r-.62-.05*sin(g*3.+t*7.))/.018,2.))*smoothstep(.55,1.,n1(vec2(g*1.6+S,t*5.)));c=hot(h,M,Li);a=smoothstep(0.,.35,h);return vec4((c*a+M*1.4*gl*(1.-a)+Li*1.6*arc)*D.y,min(1.,a*.8+gl*.2)*D.y);}
+   if(K<2.5){vec2 p=q*1.12;float r=length(p),g=atan(p.y,p.x);vec2 ax=vec2(cos(D.w),sin(D.w));float sd=dot(p,ax)+.12*(fb(vec2(dot(p,vec2(-ax.y,ax.x))*5.,t*9.))-.5);vec3 m=mix(M,F.rgb,smoothstep(-.10,.10,sd));float n=fb(p*3.+vec2(S,-t*5.)),sp=pow(n1(vec2(g*4.5+S,t*13.)),2.2),ry=pow(n1(vec2(g*14.+S,t*8.)),5.)*(1.-smoothstep(.35,1.1,r));h=clamp(1.2-r*(1.9-.8*sp)+(n-.5)*.6,0.,1.);c=hot(h,m,mix(m,vec3(1.),.6)*1.4);a=smoothstep(0.,.3,h);float gl=pow(max(0.,1.-r*.9),2.)*.6;c=c*a+m*.9*gl*(1.-a)+mix(m,vec3(1.),.5)*1.1*ry+vec3(1.6)*exp(-pow(sd/.02,2.))*a*.4;return vec4(c,min(1.,a*.86+gl*.2));}
+   if(K<3.5){vec2 p=q*1.06;float r=length(p),g=D.x;if(r>1.)discard;float z=sqrt(max(0.,1.-r*r)),n=fb(p*2.3+vec2(S,-t*1.7)+z*.8),n2=fb(p*5.3+vec2(-S,t*2.1)+n*1.5),v=z*.95+(n-.5)*1.1+(n2-.5)*.55-g*1.15;a=smoothstep(.02,.55,v)*(1.-smoothstep(.72,1.,g));h=clamp(v*.92+.20*(1.-g*1.8),0.,1.);c=hot(h*.95,M,Li)*.72;vec3 sm=mix(vec3(.045,.040,.038),M*.10,.4)*(.6+.9*z);float s=smoothstep(.25,.75,g+(.5-n2)*.35);c=mix(c,sm,s);return vec4(c*a,a*mix(.70,.86,s));}
+   if(K<4.5){float r=length(q),g=atan(q.y,q.x),w=.040*(1.-D.x)+.010,n=n1(vec2(g*5.+S,t*4.)),d=(r-.84+.04*n)/w,f=(1.-smoothstep(.45,1.,D.x));float k=exp(-d*d)*f*(.45+.75*n),i=exp(-max(0.,.84-r)*7.)*step(r,.84)*f*.16;return vec4((mix(M*.9,Li*1.15,k)*k+M*i*.7),k*.18);}
+   if(K<5.5){float r=length(q);if(r>1.)discard;float g=atan(q.y,q.x),l=1.-r,n=fb(vec2(g*2.6+S,r*3.-t*1.6));a=l*l*.55*D.y*(.6+.8*n);float ck=abs(n1(vec2(g*3.2+S,r*3.))-.5);float k=D.x>.5?smoothstep(.055*l+.014,.0,ck)*(1.-smoothstep(.55,.9,r))*D.y:0.;return vec4(M*.85*a+hot(.70,M,Li)*k*.75,k*.4);}
+   if(K<6.5){float x=(q.x*.5+.5)*len,k=floor(now*22.)+S,o=(n1(vec2(x*2.6,k*3.3))-.5)*1.5+(n1(vec2(x*8.5,k*5.1))-.5)*.65,en=smoothstep(0.,.10,q.x*.5+.5)*(1.-smoothstep(.9,1.,q.x*.5+.5));float d=abs(q.y*1.7-o*en);if(h1(vec2(k,S))<.22)discard;float co=exp(-d*d*260.),gl=exp(-d*7.)*.42;return vec4((mix(Li,vec3(2.),.4)*.95*co+M*.8*gl)*D.y*en,0.);}
+   if(K<7.5){float r=length(q),g=atan(q.y,q.x),k=floor(now*24.),sp=pow(abs(cos(g*2.+S)),40.)*.9+pow(n1(vec2(g*8.,k+S)),4.)*.6,R=(.18+sp)*(1.-D.x*.7),f=pow(max(0.,1.-r/max(R,.01)),1.6);return vec4((mix(M*1.6,vec3(3.2,3.,2.7),f))*f+M*exp(-r*6.)*.5*(1.-D.x),f*.2);}
+   if(K<9.5){float x=q.x*.5+.5,w=x*(1.-x)*4.,f=exp(-pow(abs(q.y)*1.7/max(w*.34,.01),2.))*w*D.y;return vec4(mix(M*1.4,Li*2.2,f)*f,0.);}
+   {float y=q.y,u=(y+1.)*.5;vec2 w=vec2(q.x*2.1+S,y*1.25-t*2.6);float n=fb(w),n2=fb(vec2(q.x*4.6-S,y*2.4-t*4.4)+n*1.4),wd=.80*pow(max(0.,1.-u*.92),.55)*(.66+.34*smoothstep(0.,.25,u)),r=abs(q.x+(n-.5)*.42*u)/max(wd,.02);float e=1.-smoothstep(.25,1.05,r+(n2-.5)*(.45+.9*u));float rim=smoothstep(.12,.62,r)*(.35+.65*n2);a=e*rim*D.y*(1.-smoothstep(.62,1.,u))*smoothstep(-1.,-.72,y);h=clamp(e*n2*1.35,0.,1.);if(dark){return vec4(mix(M*1.1,vec3(.35,.15,.8),.5)*a*.7,a*.45);}return vec4(hot(h*.72,M,Li)*a*.62,a*.10);}
+  }
   void main(){
    float t=floor(now*24.)/24.,S=C.w*61.,st=D.z,a=0.,add=0.;vec3 M=C.rgb,W=vec3(1.9,1.85,1.75),Li=mix(M,vec3(1.),.62)*1.35,De=M*M*.55+M*.10,ink=M*.05,c=M;
    bool fire=st>.5&&st<1.5,ice=st>1.5&&st<2.5,bolt=st>2.5&&st<3.5,snd=st>3.5&&st<4.5,gold=st>4.5&&st<5.5,dark=st>5.5&&st<6.5,rock=st>6.5;
    if(fire){Li=vec3(1.9,1.25,.32);M=mix(M,vec3(1.5,.42,.04),.7);De=vec3(.62,.055,.012);}
    if(gold){Li=vec3(1.9,1.55,.62);M=mix(M,vec3(1.35,.78,.10),.6);De=vec3(.46,.17,.015);}
    if(dark){W=vec3(.03,.02,.05);Li=M*.45;De=M*1.3;M=mix(M,vec3(.32,.16,.62),.5);}
+   if(soft75>.5){vec4 r=soft(M,Li,De,S,fire,dark,rock);if(max(r.a,max(r.r,max(r.g,r.b)))<.006)discard;gl_FragColor=vec4(r.rgb,1.);
+   #include <tonemapping_fragment>
+   #include <colorspace_fragment>
+   gl_FragColor.a=clamp(r.a,0.,1.);return;}
    if(K<.5){ // beam
     float x=(q.x*.5+.5)*len,y=q.y*1.7,e=fb(vec2(x*1.9-t*15.,y*1.2+S)),e2=n1(vec2(x*6.-t*30.,y*2.+S+9.));
     float j=.34*e+.14*e2;
@@ -125,7 +144,7 @@ var ki65=(()=>{
   flush(t);
   mood+=(wantDark-mood)*(1-Math.exp(-dt*9));lines+=(wantLines-lines)*(1-Math.exp(-dt*12));curtain(t)}
  function flush(t){mat.uniforms.now.value=t%97;geo.instanceCount=n;mesh.visible=n>0;if(n)for(const k in A){A[k].clearUpdateRanges?.();A[k].addUpdateRange?.(0,n*4);A[k].needsUpdate=true}}
- function curtain(t){const on=mood>.02||lines>.02,U=veil.material.uniforms;veil.visible=on;if(!on)return;U.k.value=mood;U.l.value=B7.matches?0:lines;U.now.value=t%97;U.c.value.copy(hue)}
+ function curtain(t){const on=mood>.02||lines>.02,U=veil.material.uniforms;veil.visible=on;if(!on)return;U.k.value=mood;U.l.value=B7.matches?0:lines*(real75.on()?.20:1);U.now.value=t%97;U.c.value.copy(hue)}
  // Depth is set at draw time, from the camera that is really used, so the backdrop always stays behind both fighters.
  veil.onBeforeRender=(r,sc,cam)=>{const U=veil.material.uniforms,P=cam.projectionMatrix.elements,far=Math.max(...Ht.map(f=>-v.set(f.x,f.y+1,f.z).applyMatrix4(cam.matrixWorldInverse).z)),z=Math.max(1,far)+1.5;
   U.z.value=cl((P[10]*-z+P[14])/z,-1,.9999);v.copy(focus).project(cam);U.p.value.set(cl(v.x,-1.4,1.4),cl(v.y,-1.4,1.4));U.asp.value=cam.aspect;veil.material.uniformsNeedUpdate=true};
@@ -138,6 +157,6 @@ var ki65=(()=>{
    if(p.y<3){u.copy(p);u.y=.03;put(5,u,.9+W,u,c,.1,0,.6,st)}}
   for(const s of ki.sparks){if(s.life<=0)continue;const g=1-s.life/s.duration,c=s.guard?new It.Color(.25,.9,1.4):tone(s.f),st=s.guard?0:styleOf(s.f);const z=Math.min(s.radius,.72);if(g<.62)put(3,s.p,z*(.55+.65*g),s.p,c,s.radius%1,Math.min(1,g*1.5),1,st);put(4,s.p,z*(.8+1.3*g),s.p,c,.4,g,1,st);if(g<.4)put(7,s.p,z*1.5,s.p,c,s.radius,g*2.5,1,st)}}
  // Two-frame ink flash. One per big hit, never a strobe.
- let flashAt=-9;function ink(force){const c=y0?.domElement,now=performance.now();if(!c||B7.matches||low()||now-flashAt<700&&!force)return;flashAt=now;c.style.filter='grayscale(1) contrast(4.5) invert(1)';let k=0;const f=()=>{k++;if(k===3)c.style.filter='grayscale(1) contrast(3.2)';if(k>=5){c.style.filter='';return}requestAnimationFrame(f)};requestAnimationFrame(f)}
- return {wrap:o=>({draw(l,t,k){o.reset();drew=t;draw(l,t,k)},reset(){o.reset();n=0;mesh.visible=false}}),tick(t){if(drew===t)return;if(!mesh.visible&&!booms.length&&mood<.02&&lines<.02&&!fin65?.on&&!Ht.some(f=>(f.aura65||0)>.02||f.boost>0||f.charge||f.surge65>0))return;draw([],t,null)},boom,ink,tone,styleOf,styles,reset(){booms.length=0;mood=lines=0;veil.visible=false;for(const f of Ht)f.aura65=f.surge65=0},put,get dark(){return mood}}
+ let flashAt=-9;function ink(force){const c=y0?.domElement,now=performance.now();if(!c||B7.matches||low()||now-flashAt<700&&!force)return;flashAt=now;const film=real75.on();c.style.filter=film?'brightness(1.32) contrast(1.42) saturate(.42)':'grayscale(1) contrast(4.5) invert(1)';let k=0;const f=()=>{k++;if(k===3)c.style.filter=film?'brightness(.74) contrast(1.30) saturate(.8)':'grayscale(1) contrast(3.2)';if(k>=5){c.style.filter='';return}requestAnimationFrame(f)};requestAnimationFrame(f)}
+ return {wrap:o=>({draw(l,t,k){o.reset();drew=t;draw(l,t,k)},reset(){o.reset();n=0;mesh.visible=false}}),tick(t){mat.uniforms.soft75.value=real75.on()?1:0;if(drew===t)return;if(!mesh.visible&&!booms.length&&mood<.02&&lines<.02&&!fin65?.on&&!Ht.some(f=>(f.aura65||0)>.02||f.boost>0||f.charge||f.surge65>0))return;draw([],t,null)},boom,ink,tone,styleOf,styles,reset(){booms.length=0;mood=lines=0;veil.visible=false;for(const f of Ht)f.aura65=f.surge65=0},put,get dark(){return mood}}
 })();

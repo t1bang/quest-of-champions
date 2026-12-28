@@ -24,7 +24,7 @@ const lite74=(()=>{
   if(h.low!=null)face61.low73[id]=h.low;face61.nape(o.shader,id);o.lens74?.();
   const s=o.shader,q=o.dark74=new It.ShaderMaterial({uniforms:s.uniforms,vertexShader:s.vertexShader,fragmentShader:'void main(){gl_FragColor=vec4(1.);}',colorWrite:false,side:It.DoubleSide});Object.assign(q.defaultAttributeValues,s.defaultAttributeValues)}
  // shadows and reflections use the light copies; the shadow pass writes depth only
- function thin(v,depth){for(const t of Ht){const g=t.skinMesh.geometry;if(g.far74)g.setDrawRange(v?g.near74:0,v?g.far74:g.near74);const o=t.face06||t.head55;if(!o)continue;for(const c of o.holder.children){const q=c.geometry;if(q.far74===undefined){c.visible=!v;continue}c.visible=!v||q.far74>0;q.setDrawRange(v?q.near74:0,v?q.far74:q.near74);if(depth&&o.dark74)c.material=v?o.dark74:o.shader}}}
+ function thin(v,depth){if(depth)real75.dim(v);for(const t of Ht){if(t.real75)continue;const g=t.skinMesh.geometry;if(g.far74)g.setDrawRange(v?g.near74:0,v?g.far74:g.near74);const o=t.face06||t.head55;if(!o)continue;for(const c of o.holder.children){const q=c.geometry;if(q.far74===undefined){c.visible=!v;continue}c.visible=!v||q.far74>0;q.setDrawRange(v?q.near74:0,v?q.far74:q.near74);if(depth&&o.dark74)c.material=v?o.dark74:o.shader}}}
  // the studio's Before view shows the very first body, built the long way
  function full(t){if(!t.slim)return;const A=t.profile;force=A.id;t.profile=null;try{I6(t,A)}finally{force=null}t.anim=null}
  return{on,make,wear,thin,full}

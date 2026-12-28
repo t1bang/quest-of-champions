@@ -54,7 +54,7 @@ const life73=(()=>{
   const tired=1+1.1*cl(1-(f.hp??1000)/(f.max||1000)),br=Math.sin(s.t*TAU*(.27+.10*(tired-1))),still=(1-cl(Math.hypot(l.out,r.out)))*k;
   tp+=-1.7*br*tired*still;tl+=1.1*Math.sin(s.t*1.15+.6)*still;
   // on the balls of the feet: a bounce and a slow shift of weight, in each fighter's own rhythm
-  const [bf73,am]=PACE[f.profile.motion]||[1.5,1],ph=s.t*TAU*bf73,rest=s.calm*(f.guard?.35:1)*(B7.matches?.3:1),bounce=(.5-.5*Math.cos(ph))*am*rest,sway=Math.sin(ph*.5)*am*rest;ty+=2.6*sway;tl-=1.5*sway;
+  const [bf73,am0]=PACE[f.profile.motion]||[1.5,1],am=am0*(f.real75?1.5:1),ph=s.t*TAU*bf73,rest=s.calm*(f.guard?.35:1)*(B7.matches?.3:1),bounce=(.5-.5*Math.cos(ph))*am*rest,sway=Math.sin(ph*.5)*am*rest;ty+=2.6*sway;tl-=1.5*sway;
   const w=h?30:20,y=push(s.yaw,cl(ty,-42,42),w,.50,dt)*k*R,p=push(s.pitch,cl(tp,-24,24),w*.9,.53,dt)*k*R,n=push(s.lean,cl(tl,-20,20),w*.85,.53,dt)*k*R;
   // weight: sink into a blow, step through it, sit back before it
   const ground=f.y<.04&&!f.ko&&!(f.down67>0)&&!f.freeze&&Math.min(lift[0],lift[1])<.05?1:0,down=push(s.sink,(-.020*bounce-(strike&&!foot?.040*drive*big+.022*coil:0)-(foot?.012*coil:0))*ground,26,.6,dt)*k*u,go=push(s.fore,(strike&&!foot?.050*drive*big-.030*coil:0)*ground,26,.62,dt)*k*u,sd=push(s.side,.013*sway*ground,14,.7,dt)*k*u;
