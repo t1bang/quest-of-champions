@@ -12,6 +12,8 @@ Fight motion
 
 Rendering
   three.js, Copyright (C) 2010-2025 three.js authors (MIT License).
+  Light copies of the fighters made with meshoptimizer,
+  Copyright (C) 2016-2026 Arseny Kapoulkine (MIT License).
 
 Characters, portraits, clothing, hair, stages, effects and code
   Big Bang Interactive.

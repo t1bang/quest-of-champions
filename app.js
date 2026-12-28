@@ -20,7 +20,7 @@ import { gameShelf } from './game-shelf.js?v=cedar-1';
 
 import { CEDAR } from './cedar-cabinet.js?v=cedar-1';
 
-import { BBVS } from './bbvs.js?v=bbvs-1';
+import { BBVS } from './bbvs.js?v=free1';
 import { CACHEOUT } from './cacheout.js?v=launch-2';
 const ONE = {id:'one',title:'One of One',genre:'LIVE • Party',color:'#fa532d',trim:'#dbff35',art:'one.svg',play:'https://live.bigbangarcade.com/studio?game=one#gift-lab',blurb:'Pick a rare number. Survive the rooftop. Play solo, simulate 500 viewers or connect your TikTok LIVE.'};
 const GAMES = [...baseGames, CEDAR, BBVS, CACHEOUT, ONE];
@@ -611,10 +611,12 @@ async function board(game) {
   } catch { return api('board', null, '&game=' + game); }
 }
 
-// Every game costs 1 token to play. If the token bank cannot be reached, the game still opens.
+// Games cost 1 token to play, except the ones marked free. If the token bank cannot be reached, the game still opens.
+const price = g => g.free ? 'FREE' : '🪙 1';
+const nameFirst = g => g.free ? 'PICK A PLAYER NAME TO PLAY. IT’S FREE' : 'PICK A PLAYER NAME: GAMES COST 1 TOKEN';
 async function payToPlay(g) {
-  if (!auth.pid) { openProfile(); toast('PICK A PLAYER NAME: GAMES COST 1 TOKEN'); return false; }
-  if (me?.local) return true;
+  if (!auth.pid) { openProfile(); toast(nameFirst(g)); return false; }
+  if (g.free || me?.local) return true;
   const owner = auth.pid, controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 12000);
   try { const r = await api('spend', { what: 'play', game: g.id }, '', controller.signal);
@@ -637,7 +639,7 @@ function openGame(g) {
     <div class="stage" style="--c:${g.color}">${cover(g)}</div>
     <p>${g.blurb}</p>
     ${g.id === 'quest' || g.id === 'cruizin' || g.id === 'bbvs' ? '<p class="rotateTip">↻ Turn your phone sideways for this game.</p>' : ''}
-    <button class="btn go" id="gplay">▶ PLAY · 🪙 1</button><button class="btn" id="gtrail">↻ TRAILER</button>
+    <button class="btn go" id="gplay">▶ PLAY · ${price(g)}</button><button class="btn" id="gtrail">↻ TRAILER</button>
     ${g.cabinetPhoto ? '<button class="btn" id="gcabinet">CABINET</button>' : ''}
     <div class="cols"><section><h3>HIGH SCORES</h3><ol class="rank" id="grank"><li class="dim">Loading…</li></ol></section>
     <section><h3>COMMENTS</h3><form class="cf" id="gform"><input maxlength="280" placeholder="Say something about ${g.title}"><button class="btn go">POST</button></form><ul class="cm" id="gcm"></ul></section></div>`, g.color);
@@ -705,8 +707,8 @@ function openGame(g) {
   play.onclick = () => {
     stats.report(g.id,'play_click');
     if (!g.play) return toast('PLAYABLE BUILD COMING SOON');
-    if (!auth.pid) { stats.report(g.id,'profile_prompt'); openProfile(); toast('PICK A PLAYER NAME: GAMES COST 1 TOKEN'); return; }
-    if (!me?.local && me?.tokens === 0) { stats.report(g.id,'token_stop'); return toast(g.id === 'cacheout' ? 'ONE TOKEN NEEDED · CHECK YOUR BALANCE OR DAILY BONUS' : 'YOU NEED 1 TOKEN TO PLAY'); }
+    if (!auth.pid) { stats.report(g.id,'profile_prompt'); openProfile(); toast(nameFirst(g)); return; }
+    if (!g.free && !me?.local && me?.tokens === 0) { stats.report(g.id,'token_stop'); return toast(g.id === 'cacheout' ? 'ONE TOKEN NEEDED · CHECK YOUR BALANCE OR DAILY BONUS' : 'YOU NEED 1 TOKEN TO PLAY'); }
     launchGame(g);
   };
   board(g.id).then(r => { const o = $('#grank'); if (o) { o.innerHTML = rows(r.rows, ''); paintMinis(o); } }).catch(() => { const o = $('#grank'); if (o) o.innerHTML = '<li class="dim">Leaderboard is offline.</li>'; });
@@ -809,7 +811,7 @@ function launchGame(g) {
       reason.setAttribute('role', 'alert');
       $('#gplay').before(reason);
     }
-    toast('GAME DID NOT LOAD · NO TOKEN SPENT');
+    toast(g.free ? 'GAME DID NOT LOAD. PLEASE TRY AGAIN' : 'GAME DID NOT LOAD · NO TOKEN SPENT');
   };
   current.timeout = setTimeout(() => {
     if (launch!==current || current.pending || current.active) return;
@@ -1070,7 +1072,7 @@ function openPrizes() {
     <section id="pw-moves">${group('SPECIAL MOVES', MOVES, 'Punch, kick, jump, combo and blast are free. Buy a special move once, then press Q (or ★) to use it. Try them on OPP-BOT on the main floor.')}${group('MOVE UPGRADES', UPGRADES, 'Upgrades make every move you have hit harder, recharge faster or blast bigger.')}</section>
     <section id="pw-songs">${group('SONG DOWNLOADS', songs)}</section>
     <section id="pw-real">${group('REAL LIFE ITEMS', real, 'Sign in to redeem. Your claim code and any ticket link are emailed to you.')}</section>
-    <h3>HOW TO WIN TOKENS</h3><p class="dim">Every minute you play +${REWARDS.minute} · Beat a Quest of Champions level +${REWARDS.level} · T1 Versus fatality +${REWARDS.fatality} · Each game costs 1 token to start · Sign-in bonus +${REWARDS.signup} (one time) · Daily streak +${REWARDS.daily} on day 1 up to +${REWARDS.daily * REWARDS.streakMax} a day by day ${REWARDS.streakMax} · Game scores up to +${REWARDS.scoreMax} a run</p>`, '#ffc93a');
+    <h3>HOW TO WIN TOKENS</h3><p class="dim">Every minute you play +${REWARDS.minute} · Beat a Quest of Champions level +${REWARDS.level} · T1 Versus fatality +${REWARDS.fatality} · Big Bang Vs. is free, other games cost 1 token to start · Sign-in bonus +${REWARDS.signup} (one time) · Daily streak +${REWARDS.daily} on day 1 up to +${REWARDS.daily * REWARDS.streakMax} a day by day ${REWARDS.streakMax} · Game scores up to +${REWARDS.scoreMax} a run</p>`, '#ffc93a');
   pbody.onclick = async e => {
     if(e.target.closest('#freeFit'))return openCloset();
     const sample=e.target.closest('[data-try]');

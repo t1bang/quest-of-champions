@@ -1,0 +1,13 @@
+/* the stamp sheet shows until the real picture is here */
+:root{--tiny74:url(TINY)}
+.animeTile[data-sheet][data-actor]{background-image:url(art/GRID74),var(--tiny74)}
+#titleScreen .animeTile[data-sheet][data-actor],#bb-select .print .animeTile[data-sheet][data-actor],#pbArt.animeTile[data-sheet][data-actor],#refArt .animeTile[data-sheet][data-actor]{background-image:var(--full55),var(--tiny74);background-size:100% 100%,800% 800%;background-position:0 0,var(--small-x) var(--small-y)}
+#loader{background:linear-gradient(#04061ab0,#04061ae0),url(art/CITY) center/cover no-repeat #07091a}
+@media(max-device-width:932px),(max-device-height:500px){.animeTile[data-sheet][data-actor]{background-image:url(art/GRIDM),var(--tiny74)}#titleScreen .openingCity{background:linear-gradient(#02031c1f,transparent 26%,#07052222 73%,#050c28b8 99%),url(art/CITYM) center/cover no-repeat}#loader{background:linear-gradient(#04061ab0,#04061ae0),url(art/CITYM) center/cover no-repeat #07091a}}
+#more74{position:absolute;top:83%;left:50%;transform:translate(-50%,-50%);display:flex;gap:.9em;font:700 clamp(12px,min(1.25vw,2.35vh),28px)/1.18 O,sans-serif}
+#more74 #showCast,#more74 #modes74{position:static;transform:skew(-8deg);font:inherit;padding:.6em 1.15em;letter-spacing:.07em;text-transform:uppercase;white-space:nowrap;cursor:pointer;background:#070a1bea;color:#fff1cc;border:1px solid #f8ba57;box-shadow:0 .18em .48em #0a0a1dbc}
+#more74 [hidden]{display:none!important}
+#more74 button:is(:hover,:focus-visible){background:#ffba53;color:#0b0b19}
+@media(max-aspect-ratio:13/10){#more74{top:67.1%;font-size:clamp(13px,1.95vh,26px)}#more74 #showCast,#more74 #modes74{padding:.72em 1em}}
+@media(max-height:480px) and (min-aspect-ratio:13/10){#more74{top:81.6%;font-size:clamp(11px,3.1vh,18px)}#more74 #showCast,#more74 #modes74{padding:.55em 1.1em}}
+@media(max-aspect-ratio:9/8){#bb-select.is-print{--width:88.5vw}}

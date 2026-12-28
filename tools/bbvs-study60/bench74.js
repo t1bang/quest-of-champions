@@ -1,0 +1,22 @@
+/* measuring pages only, never part of the game. Phone mode at phone size: the same still scene drawn as fast as the chip can, then a real fight. */
+;(()=>{if(!window.__phone)return;if(typeof lesson68==='object')lesson68.offer=()=>false;
+ const G=y0.getContext(),R=window.__result={canvas:0,runs:[]},sleep=ms=>new Promise(r=>setTimeout(r,ms)),until=async(f,ms=40000)=>{const t=performance.now();while(!f()){if(performance.now()-t>ms)throw Error('waited too long');await sleep(50)}};
+ let on=false,js=[],gap=[],last=0;const mid=(a,p=.5)=>{a=a.slice().sort((x,y)=>x-y);return a.length?+a[Math.min(a.length-1,Math.floor(a.length*p))].toFixed(2):null};
+ const f0=I7,u0=u2;u2=function(t){if(on){if(last)gap.push(t-last);last=t}const a=performance.now();u0(t);if(on)js.push(performance.now()-a)};d2.sample=()=>false;
+ let long=[];const Z=window.__t0||0;try{new PerformanceObserver(l=>{for(const e of l.getEntries())if(e.startTime>=Z)long.push([e.startTime-Z,e.duration])}).observe({type:'longtask',buffered:true})}catch(e){}
+ const box=document.createElement('pre');box.style.cssText='position:fixed;z-index:2147483647;left:0;top:0;margin:0;padding:10px 14px;background:#000e;color:#9f9;font:600 14px/1.4 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;width:calc(100vw - 60px);box-sizing:border-box';if(!window.__quiet)document.documentElement.append(box);
+ const say=t=>{box.textContent=t+'\n'+Object.entries(R).filter(([k])=>k!=='runs').map(([k,v])=>k+' '+JSON.stringify(v)).join('  ')+'\n'+R.runs.map(x=>JSON.stringify(x).replace(/"/g,'').replace(/,/g,', ')).join('\n')};
+ const burst=n=>{const px=new Uint8Array(4),wait=()=>{G.bindFramebuffer(G.FRAMEBUFFER,null);G.readPixels(0,0,1,1,G.RGBA,G.UNSIGNED_BYTE,px)};f0();wait();const t=performance.now();let c=0;for(let i=0;i<n;i++){const z=performance.now();f0();c+=performance.now()-z}wait();y0.resetState();return[(performance.now()-t)/n,c/n]};
+ async function some(k){const a=[];for(let i=0;i<k;i++){await new Promise(r=>requestAnimationFrame(r));a.push(burst(window.__n||60));await sleep(90)}return[mid(a.map(x=>x[0]),0),mid(a.map(x=>x[0])),mid(a.map(x=>x[1]),0)]}
+ async function parts(){const main=y0.domElement.width,r0=y0.render,o={},skip=f=>{y0.render=function(a,b){const w=this.getRenderTarget();if(!f(w?w.width:0,a))r0.call(this,a,b)}},hide=l=>{const v=l.map(x=>[x,x.visible]);for(const x of l)x.visible=false;return()=>{for(const[x,y]of v)x.visible=y}};
+  const roots=Ht.map(t=>t.root),rest=df.children.filter(c=>!roots.includes(c)&&!c.isLight),V={all:()=>0,noShadow:()=>skip(w=>w===1024),noMirror:()=>skip(w=>w===512),noFighters:()=>hide(roots),noStage:()=>hide(rest),noMain:()=>skip(w=>w===main),noBlur:()=>skip(w=>w&&w<main&&w!==512&&w!==1024),again:()=>0};
+  for(const n in V){const u=V[n]();o[n]=(await some(8))[0];y0.render=r0;typeof u==='function'&&u();await sleep(40)}return o}
+ async function run(a,b,place){
+  const t0=performance.now();document.querySelector('#titleScreen').hidden=true;document.querySelector('#screen').inert=false;Yi();to.choose(place);Jr(a,b,0);const jr=performance.now()-t0;
+  await until(()=>Ht.every(f=>f.rig73));Ki(true);const card=document.querySelector('#vs74');await until(()=>ve==='fight'&&(!card||card.hidden));const live=performance.now()-t0;await sleep(2500);
+  const s=await some(16),r={f:a+' v '+b,stage:place,best:s[0],mid:s[1],submit:s[2],swap:+jr.toFixed(0),live:+live.toFixed(0)};if(window.__parts)Object.assign(r,await parts());
+  if(typeof lesson68==='object')lesson68.hush?.();Ki(false);window.__ai=1;await until(()=>ve==='fight'&&(!card||card.hidden));await sleep(900);js=[];gap=[];last=0;on=true;await sleep(5000);on=false;window.__ai=0;r.fps=+(1000/(gap.reduce((x,y)=>x+y,0)/gap.length)).toFixed(1);r.js=mid(js);r.js90=mid(js,.9);const c=y0.domElement;R.canvas=c.width+'x'+c.height;R.runs.push(r);say('running')}
+ window.__bench=async()=>{const S=a=>+a.reduce((x,y)=>x+y[1],0).toFixed(0);R.title=+(window.__titleAt-Z).toFixed(0);R.frozen=S(long);R.longest=+Math.max(0,...long.map(x=>x[1])).toFixed(0);say('starting');
+  try{for(const[a,b,p]of window.__plan||[['mills','jbooth',0],['tone','klazik',4],['dachaman','jory',7]])await run(a,b,p);R.done=1;say('DONE')}catch(e){R.error=e.message;say('STOPPED')}};
+ const T=setInterval(()=>{if(document.querySelector('#loader').hidden){clearInterval(T);window.__titleAt=performance.now();setTimeout(window.__bench,2500)}},30);
+})();

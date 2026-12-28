@@ -8,8 +8,9 @@ const body73=(()=>{
  // numbers are stored as steps from the row above, bytes in planes, corners as the distance below the highest vertex so far
  function lane(src,o,bytes,ty,k){const C=TY[ty],st=C.BYTES_PER_ELEMENT*k,out=new C(bytes/C.BYTES_PER_ELEMENT),pl=new Uint8Array(out.buffer);for(let i=0;i<st;i++)for(let j=i;j<bytes;j+=st)pl[j]=src[o++];for(let i=k;i<out.length;i++)out[i]+=out[i-k];return out}
  function parse(buf){
-  const dv=new DataView(buf),n=dv.getUint32(4,true),head=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,8,n)).trim()),base=8+n,a={},two=head.v===2,src=new Uint8Array(buf);
+  const dv=new DataView(buf),n=dv.getUint32(4,true),head=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,8,n)).trim()),base=8+n,a={},two=head.v>=2,src=new Uint8Array(buf);
   for(const[name,ty,size,off,bytes]of head.tab)a[name]={v:two?lane(src,base+off,bytes,ty,size):new TY[ty](buf,base+off,bytes/TY[ty].BYTES_PER_ELEMENT),n:size};
+  heads(head,a);if(!a.position){head.a=a;return head}
   if(two){const c=a.index.v,I=new(head.n>65535?Uint32Array:Uint16Array)(c.length);let hw=-1;for(let i=0;i<c.length;i++){const v=(hw+1-c[i])>>>0;I[i]=v;if(v>hw)hw=v}a.index={v:I,n:1};const r=a.rest73.v,R=new Int16Array(head.n*4),q=12000/head.rs;for(let i=0;i<head.n;i++){R[4*i]=r[3*i]*q;R[4*i+1]=r[3*i+1]*q;R[4*i+2]=r[3*i+2]*q}a.rest73={v:R,n:4}}
   const N=head.n,p=new Float32Array(N*4),s=a.position.v,ps=head.ps||12000;for(let i=0;i<N;i++){p[4*i]=s[4*i]/ps;p[4*i+1]=s[4*i+1]/ps;p[4*i+2]=s[4*i+2]/ps;p[4*i+3]=s[4*i+3]/250000}
   // pose layers: one tall texture, two texels a vertex
@@ -22,7 +23,14 @@ const body73=(()=>{
   for(const k of SLOT){const b=/^(Arm|Fore|Leg)[01]/.test(k)?k.slice(0,-2)+k.slice(-1):k,[P,R]=head.bind[b];m.set(R[0],R[1],R[2],0,R[3],R[4],R[5],0,R[6],R[7],R[8],0,0,0,0,1);bq.push(new It.Quaternion().setFromRotationMatrix(m));bp.push(new It.Vector3(...P))}
   for(const[,P]of head.extra||[]){bq.push(new It.Quaternion());bp.push(new It.Vector3(...P))}
   head.bq=bq;head.bp=bp;return head}
- function put(id,buf){store.set(id,parse(buf))}
+ // corners are stored as the distance below the highest vertex so far
+ function climb(c,C){const I=new C(c.length);let hw=-1;for(let i=0;i<c.length;i++){const v=(hw+1-c[i])>>>0;I[i]=v;if(v>hw)hw=v}return I}
+ // head parts: positions back to floats, three-byte rows padded to four, the light copy's corners behind the full ones
+ function heads(head,a){if(!head.hd)return;head.parts=head.hd.map((q,j)=>{const k='h'+j+'.',P=a[k+'position'].v,N=q.n,F=new Float32Array(N*3),at={position:[F,3,false]};for(let i=0;i<F.length;i++)F[i]=P[i]*q.s;
+   for(const[n,w,z]of q.at){let s=a[k+n].v;if(w===3){const d=new s.constructor(N*4);for(let i=0;i<N;i++){d[4*i]=s[3*i];d[4*i+1]=s[3*i+1];d[4*i+2]=s[3*i+2]}s=d}at[n]=[s,4,!!z]}
+   const c=a[k+'ix'].v,f=a[k+'lod']?.v,I=q.raw?c:climb(c,Uint16Array);let ix=I;if(f){ix=new Uint16Array(I.length+f.length);ix.set(I);ix.set(f,I.length)}return{k:q.k,attributes:at,ix,near:I.length,far:f?f.length:0}});for(const n in a)if(/^h\d\./.test(n))delete a[n]}
+ // computers get the body and the head as two files, phones get one
+ function put(id,bufs){const[a,b]=bufs.map(parse);if(b){a.parts=b.parts;a.low=b.low;a.ear=b.ear;a.fl=b.fl;a.a.lod=b.a.lod}store.set(id,a)}
  // the inside of sleeves, hems and open fronts: the same triangles turned over, each right after its outside so the card reuses the work.
  // every vertex carries a mark, never three alike in one cloth triangle; the last corner says which side is being drawn (flat varying)
  function lined(h){if(h.lin)return h.lin;const I=h.a.index.v,k=h.a.info73.v,q=h.pos,E=.0001,N=I.length/3;let n=0;const f=new Uint8Array(N);
@@ -32,7 +40,7 @@ const body73=(()=>{
  function geometry(h){
   const g=new It.BufferGeometry(),a=h.a,A=(n,k,s,nm)=>g.setAttribute(n,new It.BufferAttribute(a[k].v,s,nm));
   {const q=h.pos,n=h.n,p=new Float32Array(n*3),e=new Float32Array(n);for(let i=0;i<n;i++){p[3*i]=q[4*i];p[3*i+1]=q[4*i+1];p[3*i+2]=q[4*i+2];e[i]=q[4*i+3]}g.setAttribute('position',new It.BufferAttribute(p,3));g.setAttribute('hem73',new It.BufferAttribute(e,1));const w=a.normal.v,m=new Int8Array(n*4),c=new Int8Array(n);for(let i=0;i<n;i++){m[4*i]=w[4*i];m[4*i+1]=w[4*i+1];m[4*i+2]=w[4*i+2];c[i]=w[4*i+3]}g.setAttribute('normal',new It.BufferAttribute(m,4,true));g.setAttribute('fold73',new It.BufferAttribute(c,1,true))}
-  A('tint73','tint73',4,true);A('info73','info73',4,false);A('mask73','mask73',4,true);A('rest73','rest73',4,false);A('skinIndex','skinIndex',4,false);A('skinWeight','skinWeight',4,true);g.setIndex(new It.BufferAttribute(lined(h),1));
+  A('tint73','tint73',4,true);A('info73','info73',4,false);A('mask73','mask73',4,true);A('rest73','rest73',4,false);A('skinIndex','skinIndex',4,false);A('skinWeight','skinWeight',4,true);{const m=lined(h),f=a.lod?.v;let I=m;if(f){I=new(m.BYTES_PER_ELEMENT===4||h.n>65535?Uint32Array:Uint16Array)(m.length+f.length);I.set(m);I.set(f,m.length)}g.setIndex(new It.BufferAttribute(I,1));if(f){g.near74=m.length;g.far74=f.length;g.setDrawRange(0,m.length)}}
   g.boundingSphere=new It.Sphere(new It.Vector3(0,1,0),3);return g}
  // ---- per frame
  const q0=Q(),q1=Q(),q2=Q(),q3=Q(),d0=V(),d1=V(),v0=V(),v1=V(),DN=new It.Vector3(0,-1,0);
@@ -115,11 +123,11 @@ const body73=(()=>{
   rig(t,h);const u=t.paint.uniforms;print(t.profile.id,u,h);u.dq73={value:t.rig73.dq};u.wk73={value:t.rig73.wk};u.we73={value:t.rig73.we};u.morph73={value:h.tex};u.mrow73={value:h.rows};u.mcount73={value:h.m};u.mscale73={value:h.ms};u.sway73={value:t.rig73.sway=new It.Vector4()};u.dent73={value:new It.Vector4()};u.push73={value:new It.Vector4()};t.skinMesh.geometry.dispose();t.skinMesh.geometry=geometry(h);
   if(t.garments51){for(const m of t.garments51){m.removeFromParent();m.geometry.dispose()}t.garments51=null}
   t.paint.vertexShader=VS73.replaceAll('NS73',2*t.rig73.ns);{const[a,b]=PAT73.make(h.pat,h.acc,t.profile.id);let c='';const L=leg73(t,u);if(L)c+='{vec3 C61=C;int k61=kind;'+L[1]+'C=C61;}';t.paint.fragmentShader=FS73.replace('ARMX',h.female?'.188':'.227').replace('HIPX',h.female?'.106':'.121').replace('/*PATTERN*/',a+(L?L[0]:'')).replace('/*DYE*/',c+b).replace('INKED',h.inked?'1.':'.55').replace('ZIP73',ZIPS.includes(t.profile.id)?'1.':'0.').replace('PRTAG',h.inner?'5.':'1.')}t.paint.defines={...(t.paint.defines||{})};t.paint.vertexColors=false;t.paint.needsUpdate=true;
-  t.skinDepth.vertexShader=t.paint.vertexShader;t.skinDepth.vertexColors=false;t.skinDepth.needsUpdate=true;t.root.scale.setScalar(h.scale);t.uni73=h.scale;flesh(t,h);pose(t);return true}
+  t.skinDepth.vertexShader=t.paint.vertexShader;t.skinDepth.vertexColors=false;t.skinDepth.needsUpdate=true;t.root.scale.setScalar(h.scale);t.uni73=h.scale;lite74.wear(t);flesh(t,h);pose(t);return true}
  // the studio's Before view: the very first body with its own shader again
  function plain(t){const o=t.old73;if(!t.rig73||o?.m!==t.paint)return;t.paint.vertexShader=o.v;t.paint.fragmentShader=o.f;t.paint.vertexColors=o.vc;t.paint.needsUpdate=true;t.skinDepth.vertexShader=o.dv;t.skinDepth.vertexColors=o.dc;t.skinDepth.needsUpdate=true;t.root.scale.copy(o.s);for(const[b,p]of o.b)b.position.copy(p);t.rig73=null;t.uni73=0}
  // one skin colour for the whole fighter: the face takes the body's
- function flesh(t,h){const o=t.face06||t.head55,u=o?.shader?.uniforms?.tone73;if(!u)return;const E=o.shader.uniforms.ear73;if(E&&o.holder.children[0]){const m=o.holder.children[0].geometry.attributes,P=m.position,R=m.props,K=m.pigment;let lo=[9,9],hi=[-9,-9],n=0;for(let i=0;i<P.count;i++){const y=P.getY(i),z=P.getZ(i);if(R.getX(i)===1&&R.getY(i)===1&&R.getZ(i)===0&&R.getW(i)===0&&Math.abs(P.getX(i))>.52&&y<.32&&y>-.6&&z<.3&&z>-.6&&K.getX(i)>K.getZ(i)*1.4){n++;lo[0]=Math.min(lo[0],y);hi[0]=Math.max(hi[0],y);lo[1]=Math.min(lo[1],z);hi[1]=Math.max(hi[1],z)}}if(n>60)o.u.ear73=E.value=[(lo[0]+hi[0])/2,(lo[1]+hi[1])/2,(hi[0]-lo[0])/2,(hi[1]-lo[1])/2]}if(!h.flesh){const c=h.a.tint73.v,k=h.a.info73.v,w=new Map();for(let i=0;i<h.n;i+=2)if(k[4*i]===1){const q=(c[4*i]<<16)|(c[4*i+1]<<8)|c[4*i+2];w.set(q,(w.get(q)||0)+1)}let b=0,n=0;for(const[q,v]of w)if(v>n){n=v;b=q}h.flesh=n>40?[(b>>16&255)/255,(b>>8&255)/255,(b&255)/255]:[0,0,0]}
+ function flesh(t,h){const o=t.face06||t.head55,u=o?.shader?.uniforms?.tone73;if(!u)return;const E=o.shader.uniforms.ear73;if(E&&h.ear)o.u.ear73=E.value=[...h.ear];else if(E&&o.holder.children[0]){const m=o.holder.children[0].geometry.attributes,P=m.position,R=m.props,K=m.pigment;let lo=[9,9],hi=[-9,-9],n=0;for(let i=0;i<P.count;i++){const y=P.getY(i),z=P.getZ(i);if(R.getX(i)===1&&R.getY(i)===1&&R.getZ(i)===0&&R.getW(i)===0&&Math.abs(P.getX(i))>.52&&y<.32&&y>-.6&&z<.3&&z>-.6&&K.getX(i)>K.getZ(i)*1.4){n++;lo[0]=Math.min(lo[0],y);hi[0]=Math.max(hi[0],y);lo[1]=Math.min(lo[1],z);hi[1]=Math.max(hi[1],z)}}if(n>60)o.u.ear73=E.value=[(lo[0]+hi[0])/2,(lo[1]+hi[1])/2,(hi[0]-lo[0])/2,(hi[1]-lo[1])/2]}if(!h.flesh&&h.fl)h.flesh=h.fl.map(v=>v/255);if(!h.flesh){const c=h.a.tint73.v,k=h.a.info73.v,w=new Map();for(let i=0;i<h.n;i+=2)if(k[4*i]===1){const q=(c[4*i]<<16)|(c[4*i+1]<<8)|c[4*i+2];w.set(q,(w.get(q)||0)+1)}let b=0,n=0;for(const[q,v]of w)if(v>n){n=v;b=q}h.flesh=n>40?[(b>>16&255)/255,(b>>8&255)/255,(b&255)/255]:[0,0,0]}
   const g=[1.15,1.11,Math.min(1.75,1.06+.02/Math.pow(Math.max(.05,h.flesh[2]),1.4))];o.u.tone73=u.value=h.flesh.map((v,i)=>v?Math.pow(v*v*g[i],1/2.2):0)}
  const ZIPS=['chichi','dachaman','tonyt','bigd','jkilla','beezy','otbkb','ember'];
  const LEGX={tone:[6,'20223c','d8202c'],windsay:[6,'','1c45c8'],klazik:[3,'','f2b428'],streetguy:[3,'','ece8dc'],saan:[6,'16161c','1fb4b0'],roro:[3,'','ece8dc']};
@@ -127,18 +135,24 @@ const body73=(()=>{
  function leg73(t,u){const o=leg64.cast[t.profile.id]||LEGX[t.profile.id];if(!o||!leg64.head)return null;const lin=h=>[0,2,4].map(i=>Math.pow(parseInt(h.slice(i,i+2),16)/255,2.2));u.leg64={value:o[0]};u.dye64={value:o[1]?1:0};u.cloth64={value:new It.Vector3(...lin(o[1]||'808080'))};u.trim64={value:new It.Vector3(...lin(o[2]))};return[leg64.head,leg64.code]}
  // ---- files: one per fighter, fetched when that fighter is picked, a few kept ready
  const wait=new Map(),late=new Map(),t00=performance.now();let asked=0;
- async function unzip(id){const e=typeof LIST73==='object'&&LIST73[id];if(!e)throw Error('no body');let err;for(let n=0;n<2;n++)try{const r=await fetch(new URL(e[0],dir),{cache:n?'reload':'default'});if(!r.ok)throw Error('Network '+r.status);const b=await r.blob();if(b.size!==e[1])throw Error('Incomplete');return await new Response(b.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()}catch(x){err=x}throw err}
+ async function unzip(id){const e=typeof LIST73==='object'&&LIST73[id];if(!e)throw Error('no body');return Promise.all((compact55?[e[2]]:[e[0],e[1]]).map(grab))}
+ // the title's pictures go first
+ const calm=new Promise(r=>{document.readyState==='complete'?r():addEventListener('load',r,{once:true});setTimeout(r,3000)}),prog=new Map();
+ const got=ids=>{let a=0,b=0;for(const id of ids){const e=LIST73[id],f=compact55?[e[2]]:[e[0],e[1]];for(const[n,z]of f){b+=z;a+=store.has(id)?z:prog.get(n)||0}}return b?a/b:1};
+ async function grab(e){let err;await calm;for(let n=0;n<2;n++)try{const r=await fetch(new URL(e[0],dir),{cache:n?'reload':'default',priority:'low'});if(!r.ok)throw Error('Network '+r.status);const parts=[],rd=r.body.getReader();let z=0;for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);z+=value.length;prog.set(e[0],z)}const b=new Blob(parts);if(b.size!==e[1])throw Error('Incomplete');return await unzip74(b)}catch(x){err=x}throw err}
  function want(id){if(store.has(id))return Promise.resolve(true);let w=wait.get(id);if(!w){w=unzip(id).then(b=>{put(id,b);trim(id);return true}).catch(e=>{console.warn('body',id,e.message||e);return false}).finally(()=>wait.delete(id));wait.set(id,w)}return w}
- function trim(keep){if(store.size<=7)return;const on=typeof Ht==='object'&&Ht?Ht.map(f=>f.profile.id):[];for(const[id,h]of store){if(store.size<=7)break;if(id===keep||on.includes(id))continue;h.tex.dispose();h.imgb?.dispose();h.imgf?.dispose();store.delete(id)}}
+ function trim(keep){const most=compact55?4:7;if(store.size<=most)return;const on=typeof Ht==='object'&&Ht?Ht.map(f=>f.profile.id):[];for(const[id,h]of store){if(store.size<=most)break;if(id===keep||on.includes(id))continue;h.tex.dispose();h.imgb?.dispose();h.imgf?.dispose();store.delete(id)}}
  const show=(t,v)=>{t.skinMesh.visible=v;t.head.visible=v};
  // Called when a fighter is put on stage. The built-in body stays hidden for a moment while the real one arrives.
  function ready(t){const id=t.profile.id;t.rig73=null;t.uni73=0;if(typeof LIST73!=='object'||!LIST73[id])return t;
-  if(store.has(id)){const h=store.get(id);store.delete(id);store.set(id,h);fit(t);return t}
-  const n=++asked,mine=()=>t.profile.id===id&&!t.rig73&&t.ask73===n;t.ask73=n;show(t,false);const to=setTimeout(()=>mine()&&show(t,true),2600);
-  want(id).then(ok=>{clearTimeout(to);if(!mine())return;try{ok&&fit(t)}catch(e){console.warn('fit',id,e);t.rig73=null}show(t,true)});return t}
+  if(store.has(id)){const h=store.get(id);store.delete(id);store.set(id,h);fit(t);warm(t);return t}
+  const n=++asked,mine=()=>t.profile.id===id&&!t.rig73&&t.ask73===n;t.ask73=n;show(t,false);const to=t.slim?0:setTimeout(()=>mine()&&show(t,true),2600);let tries=0;const go=()=>
+  want(id).then(ok=>{clearTimeout(to);if(!mine())return;if(!ok&&t.slim){t.lost74=++tries;setTimeout(()=>mine()&&go(),Math.min(8000,700*2**tries));return}t.lost74=0;try{ok&&fit(t)}catch(e){console.warn('fit',id,e);t.rig73=null}warm(t)});t.slim?setTimeout(()=>mine()&&go(),asked>2?260:0):go();return t}
+ // hidden until the driver has its shaders, so a new face never freezes the picture
+ function warm(t){if(!load74?.par||!t.rig73){show(t,true);t.cold74=false;return}const g=t.rig73,w=performance.now(),t9=Date.now();t.cold74=true;show(t,false);load74.fighter(t);const f=()=>{if(t.rig73!==g)return;if(load74.ready()||Date.now()-t9>2500){t.cold74=false;show(t,true)}else setTimeout(f,30)};f()}
  // The first screen waits for its two fighters, but never longer than a few seconds.
  const still=()=>!wait.size||performance.now()-t00>9000;
- return {put,fit,plain,pose,store,want,ready,still,SLOT,THUMB}
+ return {put,fit,plain,pose,store,want,ready,still,got,SLOT,THUMB}
 })();
 const VS73=`
 attribute vec4 tint73,info73,rest73,mask73;attribute float hem73,fold73;

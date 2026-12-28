@@ -1,7 +1,7 @@
 // ---- Study 65. Fighting styles from motion capture. The hit rules stay the same: contact frames are timed to the game's own. ----
 var mo65=(()=>{
  let D=null;const bones=['Pelvis','Lumbar','Thorax','Chest','Neck','Head','ClavicleL','ShoulderL','ForearmL','HandL','ClavicleR','ShoulderR','ForearmR','HandR','ThighL','ShinL','AnkleL','ThighR','ShinR','AnkleR'],swap=[0,1,2,3,4,5,10,11,12,13,6,7,8,9,17,18,19,14,15,16];
- (async()=>{try{const b=Uint8Array.from(atob(motion65.d),c=>c.charCodeAt(0)),r=new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))),u=new Uint8Array(await r.arrayBuffer()),n=motion65.n,N=n*83,o=new Int16Array(N);
+ (async()=>{try{const b=Uint8Array.from(atob(motion65.d),c=>c.charCodeAt(0)),u=new Uint8Array(await unzip74(new Blob([b]))),n=motion65.n,N=n*83,o=new Int16Array(N);
   for(let c=0,i=0;c<83;c++){let v=0;for(let t=0;t<n;t++,i++){v+=(u[i]|u[N+i]<<8)<<16>>16;o[t*83+c]=v}}D=o}catch(e){console.warn('Study 65 motion',e.message)}})();
  // stance, stance weight, then a clip per attack button. Kicks are u, i, o. Heavy is l.
  const S={

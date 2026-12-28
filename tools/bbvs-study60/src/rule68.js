@@ -35,7 +35,7 @@ var rule68=(()=>{
  // Keep the guard up through a string, then answer the gap at the end of it.
  function guard(t,A,a,n){if(A.att&&!A.att.landed&&n<2.5)a.guard=Math.max(a.guard,.13);const h=A.att;if(h&&h.landed&&h.block68&&h!==a.seen68){a.seen68=h;if(R()<at(t).punish*(h.no68?1:.45))return true}return false}
  const pace=t=>at(t).pace,follow=t=>R()<at(t).follow;
- function set(i){level=(i+3)%3;try{localStorage.setItem('bbvs.level',String(level))}catch(_){}document.querySelectorAll('[data-level68]').forEach(x=>x.innerHTML='Level <b>'+NAMES[level]+'</b>')}
+ function set(i){level=(i+3)%3;if(!arcade68?.on)ladder=null;try{localStorage.setItem('bbvs.level',String(level))}catch(_){}document.querySelectorAll('[data-level68]').forEach(x=>x.innerHTML='Level <b>'+NAMES[level]+'</b>')}
  function button(cls){const b=document.createElement('button');b.type='button';b.className=cls;b.dataset.level68='';b.setAttribute('aria-label','Change computer level');b.onclick=()=>{set(level+1);bf(330+110*level,.09,'triangle',.08)};return b}
  return {scale,after,blocked,wear,held,tick,breakCost,canBreak,broke,reads,react,hold,wake,guard,pace,follow,set,button,mem,DAMAGE,NAMES,get level(){return level},set ladder(v){ladder=v},get ladder(){return ladder},reset(){for(const f of Ht)f.r68=null}}
 })();

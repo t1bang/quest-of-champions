@@ -3,7 +3,7 @@ var arc68css=document.createElement('style');arc68css.textContent=`
  #arc68,#les68card{position:fixed;inset:0;z-index:14;overflow:hidden;color:#fff;font:700 clamp(12px,min(1.5vw,2.7vh),22px)/1.35 S,Arial,sans-serif;background:radial-gradient(ellipse 60% 80% at 50% 45%,#16264a,#060a18 78%);touch-action:manipulation;user-select:none;-webkit-user-select:none}#arc68[hidden],#les68card[hidden]{display:none}
  #arc68:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(112deg,#ffffff0a 0 2px,transparent 2px 26px)}
  #arc68 .s68{position:absolute;top:0;bottom:0;width:34%;overflow:hidden;background:linear-gradient(150deg,var(--c),#0a1022 86%)}#arc68 .s68.you{left:0;clip-path:polygon(0 0,100% 0,76% 100%,0 100%)}#arc68 .s68.foe{right:0;clip-path:polygon(24% 0,100% 0,100% 100%,0 100%)}
- #arc68 .s68{container-type:size}#arc68 .s68 .animeTile{position:absolute;width:max(100cqw,100cqh);aspect-ratio:1;top:50%;left:50%;transform:translate(-50%,-50%);background-image:var(--full55)!important;background-size:200% 200%!important;background-position:var(--col) var(--row)!important}
+ #arc68 .s68{container-type:size}#arc68 .s68 .animeTile{position:absolute;width:max(100cqw,100cqh);aspect-ratio:1;top:50%;left:50%;transform:translate(-50%,-50%);background-image:var(--full55),var(--tiny74)!important;background-size:100% 100%,800% 800%!important;background-position:0 0,var(--small-x) var(--small-y)!important}
  #arc68 .s68 b{position:absolute;bottom:5%;font:italic 700 clamp(20px,min(4.3vw,8vh),66px)/1 O,Oswald,Impact,sans-serif;text-transform:uppercase;text-shadow:0 .08em 0 #060a18,0 0 .5em #000;-webkit-text-stroke:.02em #060a18}#arc68 .you b{left:5%}#arc68 .foe b{right:5%;text-align:right}#arc68 .s68 i{position:absolute;bottom:calc(5% + 1.15*clamp(20px,min(4.3vw,8vh),66px));padding:.28em .7em;background:#fff;color:#0a1022;font:700 .82em/1 S,Arial;text-transform:uppercase;transform:skewX(-10deg)}#arc68 .you i{left:5%}#arc68 .foe i{right:5%}
  #arc68 .mid{position:absolute;left:30%;right:30%;top:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:min(2.6vh,18px);text-align:center;padding:2vh 0}
  #arc68 h2,#les68card h2{margin:0;font:italic 700 clamp(24px,min(4.6vw,9vh),76px)/1 O,Oswald,Impact,sans-serif;text-transform:uppercase;letter-spacing:.01em;text-shadow:0 .07em 0 #d4481c,0 .13em .3em #000}#arc68 h2 small{display:block;font:700 .3em/1.5 S,Arial;letter-spacing:.2em;color:#ffcf8a;text-shadow:none}
@@ -41,13 +41,12 @@ var arcade68=(()=>{
  function open(){on=true;document.body.classList.add('arc68');root.hidden=false;root.className='';root.replaceChildren();Ka()}
  function path(){const p=document.createElement('div');p.className='path';run.order.forEach((id,i)=>{const s=document.createElement('span');s.className=(i<run.step?'done':i===run.step?'now':'')+(i===8?' boss':'');s.title=Fs.get(id).name;s.append(tile(id));p.append(s)});return p}
  const strength=()=>Math.max(0,Math.min(2,run.level-.65+run.step*.15));
- function ladder(){open();const foe=run.order[run.step],boss=run.step===8,m=document.createElement('div');m.className='mid';m.innerHTML=`<h2><small>${boss?'FINAL BOSS':run.step===7?'YOUR RIVAL':'FIGHT '+(run.step+1)+' OF 9'}</small>Arcade</h2>`;
+ function ladder(){open();const foe=run.order[run.step];first74.fetchAhead(foe);const boss=run.step===8,m=document.createElement('div');m.className='mid';m.innerHTML=`<h2><small>${boss?'FINAL BOSS':run.step===7?'YOUR RIVAL':'FIGHT '+(run.step+1)+' OF 9'}</small>Arcade</h2>`;
   m.append(path());const st=document.createElement('div');st.style.cssText='color:#ffcf8a;letter-spacing:.06em;text-transform:uppercase';st.textContent=yi[run.places[run.step]][1]+'  •  '+rule68.NAMES[run.level];m.append(st);
   const r=document.createElement('div');r.className='row68';primary=fight;back=quit;r.append(mk68('go','Fight',fight),mk68('','Menu',quit));m.append(r);root.append(side('you',run.id,'You'),side('foe',foe,boss?'Boss':'Next'),m)}
- function preload(id){if(!id)return;const t=tile(id);t.style.cssText+=';position:fixed;left:-9px;width:1px;height:1px';document.body.append(t);const u=getComputedStyle(t).getPropertyValue('--full55').match(/url\("?([^")]+)/);t.remove();if(u){const i=new Image();i.src=u[1]}}
- function fight(){preload(run.order[run.step+1]);root.hidden=true;document.body.classList.remove('arc68');Jr(run.id,run.order[run.step],0);home??=to.id;to.choose(run.places[run.step]);rule68.ladder=strength();for(const f of Ht)f.boss68=false;Co.boss68=run.step===8;Ki(false);if(run.step===8&&!lesson68.card)Oi('FINAL BOSS',1.1)}
+  function fight(){first74.behind(run.id,run.order[run.step],()=>{if(!on)return;root.hidden=true;document.body.classList.remove('arc68');Jr(run.id,run.order[run.step],0);home??=to.id;to.choose(run.places[run.step]);rule68.ladder=strength();for(const f of Ht)f.boss68=false;Co.boss68=run.step===8;Ki(false);if(run.step===8)Oi('FINAL BOSS',1.1)})}
  // Called when a match is decided.
- function over(win){if(!on||zt)return;run.time+=duel67.stat.time;document.body.classList.add('arc68');wait=win?2.6:2.0;wait*=win?1:-1}
+ function over(win){if(!on||zt)return;run.time+=duel67.stat.time;document.body.classList.add('arc68');wait=win?2.6:2.0;wait*=win?1:-1;if(win&&run.step<8)first74.fetchAhead(run.order[run.step+1])}
  function tick(dt){if(!wait||ve!=='result')return;const w=wait>0;wait-=Math.sign(wait)*dt;if(w?wait>0:wait<0)return;wait=0;if(w){run.step++;if(run.step>8){done()}else{save();ladder()}}else lose()}
  function lose(){open();const m=document.createElement('div');m.className='mid';m.innerHTML=`<h2><small>${esc(Fs.get(run.order[run.step]).name)} wins</small>Continue?</h2>`;m.append(path());const go=()=>{run.cont++;save();fight()};primary=go;back=quit;const r=document.createElement('div');r.className='row68';r.append(mk68('go','Try again',go),mk68('','Menu',quit));m.append(r);root.append(side('you',run.id,'You'),side('foe',run.order[run.step],run.step===8?'Boss':'Rival'),m)}
  function done(){const id=run.id,c=cleared(),lv=run.level,had=c[id]!==undefined;c[id]=Math.max(lv,c[id]??0);store68.set('cleared',c);store68.set('run',null);const [t,x]=ends68[id]||['Champion of Cedar Rapids','The belt goes home with '+Fs.get(id).name+'.'],s=Math.floor(run.time%60),r0=run;
@@ -64,7 +63,7 @@ var arcade68=(()=>{
 var lesson68=(()=>{
  const box=document.createElement('div');box.id='les68';box.hidden=true;box.setAttribute('role','status');const skip=mk68('','Skip',()=>finish(true));skip.id='skip68';skip.hidden=true;
  const card=document.createElement('div');card.id='les68card';card.hidden=true;document.body.append(box,skip,card);
- let on=false,step=0,ok=0,t=0,wait=0,sent=0,far=0,chased=false,after=null,seen=!!store68.get('lesson');
+ let on=false,step=0,ok=0,t=0,wait=0,sent=0,far=0,chased=false,after=null,seen=!!store68.get('lesson'),live=false,plan=[],at=0,shown=false;
  const S=[
   {b:'stick',T:'Move in',p:'Push the stick toward your rival',k:'Hold <b>W</b> to walk to your rival',g:'Push the left stick forward'},
   {b:'punch',T:'Punch combo',p:'Tap <b>Punch</b> 3 times',k:'Press <b>J</b>, then <b>K</b>, then <b>L</b>',g:'Press <b>X, Y, RB</b> (□ △ R1)'},
@@ -73,15 +72,23 @@ var lesson68=(()=>{
   {b:'punch',T:'Chase',p:'Tap <b>Chase</b> while they are in the air',k:'Press <b>Space</b> while they are in the air',g:'Press <b>LB</b> (L1) while they are in the air'},
   {b:'special',T:'Ultimate',p:'Tap the gold <b>Ultimate</b> button',k:'Energy is full. Press <b>T</b>',g:'Energy is full. Click the <b>right stick</b>'}];
  const text=s=>Nn?s.p:rs?s.g:s.k;
- function draw(){const s=S[step];box.className=ok>0?'ok':'';box.innerHTML=`<em>${ok>0?'Nice!':s.T}</em>${ok>0?'&nbsp;':text(s)}<u>${S.map((_,i)=>`<i class="${i<step||i===step&&ok>0?'y':''}"></i>`).join('')}</u>`;for(const k in pad68.el)pad68.el[k].classList.toggle('hint68',Nn&&!(ok>0)&&(s.b===k||step===3&&k==='punch'));document.querySelector('#touch').classList.toggle('hintstick68',Nn&&!(ok>0)&&s.b==='stick')}
+ function draw(){const s=S[step];box.className=ok>0?'ok':'';box.innerHTML=`<em>${ok>0?'Nice!':s.T}</em>${ok>0?'&nbsp;':text(s)}<u>${(live?plan:S).map((_,i)=>`<i class="${i<(live?at:step)||i===(live?at:step)&&ok>0?'y':''}"></i>`).join('')}</u>`;for(const k in pad68.el)pad68.el[k].classList.toggle('hint68',Nn&&!(ok>0)&&(s.b===k||step===3&&k==='punch'));document.querySelector('#touch').classList.toggle('hintstick68',Nn&&!(ok>0)&&s.b==='stick')}
  function place(d){const [a,b]=[ae,Co],s=a.i?1:-1;a.x=s*d/2;b.x=-s*d/2;a.z=b.z=0;for(const f of Ht){f.y=f.vx=f.vy=f.vz=0;f.att=f.buffer=f.drive=null;f.stun=0}}
  function start(){seen=true;store68.set('lesson',1);card.hidden=true;Ki(true);on=true;step=0;ok=0;t=0;document.body.classList.add('les68');box.hidden=skip.hidden=false;place(5.4);ne('#call').textContent='';Ui=0;draw()}
  function clean(){on=false;document.body.classList.remove('les68');box.hidden=skip.hidden=true;for(const k in pad68.el)pad68.el[k].classList.remove('hint68');document.querySelector('#touch').classList.remove('hintstick68')}
  function finish(){clean();const f=after;after=null;f?f():Ki(false)}
+ // Study 74: nobody has to choose a lesson first. The same tips run inside the first real fight and never stop it.
+ function coach(){seen=true;store68.set('lesson',1);live=true;shown=false;plan=[0,1,3,2,5];at=0;step=plan[0];ok=0;t=0}
+ function hush(){if(!live)return;live=false;box.hidden=true;for(const k in pad68.el)pad68.el[k].classList.remove('hint68');document.querySelector('#touch').classList.remove('hintstick68')}
+ function tips(dt){if(ve==='menu'||ve==='result'||zt||_t){hush();return}if(ve!=='fight'||B0>0){if(shown){shown=false;box.hidden=true}return}
+  if(!shown){shown=true;t=0;draw()}box.hidden=step===5&&ae.flow<2.99&&!(ok>0);t+=dt;
+  if(ok>0){ok-=dt;if(ok<=0){at++;t=0;if(at>=plan.length){hush();return}step=plan[at];draw()}return}
+  const d=Qo(ae),won=step===0?d<1.9||ae.combo>0:step===1?ae.combo>=2:step===3?Co.y>.7&&Co.stun>0:step===2?ae.guard&&(ae.guardWear>0||ae.counterTime>0):ae.att?.key==='t'||ae.boost>0;
+  if(won)good();else if(t>(step===5?25:step===0?7:11)&&(step!==5||ae.flow>=2.99)){at++;t=0;if(at>=plan.length){hush();return}step=plan[at];draw()}}
  // Offered once, before the very first match.
  function offer(){if(seen||_t||on)return false;seen=true;store68.set('lesson',1);card.innerHTML='';const d=document.createElement('div');d.innerHTML='<h2>First fight?</h2><p>Learn the moves in 30 seconds.</p>';const r=document.createElement('div');r.className='row68';r.append(mk68('go','Show me',()=>start()),mk68('','Skip',()=>{card.hidden=true;Ki(false)}));d.append(r);card.append(d);card.hidden=false;return true}
  const good=()=>{ok=.9;bf(784,.2,'triangle',.13,1568);draw()};
- function tick(dt){if(!on)return;if(ve==='menu'||!zt){if(ve==='menu')clean();return}if(ve!=='fight')return;t+=dt;
+ function tick(dt){if(live){tips(dt);return}if(!on)return;if(ve==='menu'||!zt){if(ve==='menu')clean();return}if(ve!=='fight')return;t+=dt;
   if(ok>0){ok-=dt;if(ok<=0){step++;t=0;chased=false;if(step>=S.length){finish();return}if(step===2)place(1.9);if(step===3||step===5)place(1.5);draw()}return}
   const d=Qo(ae);
   if(step===0&&d<1.9||step===1&&ae.combo>=3||step===2&&ae.guard&&(ae.guardWear>0||ae.counterTime>0)||step===3&&Co.y>.7&&Co.stun>0||step===4&&(ae.chase>0||ae.carry>0||ae.airHits>0)||step===5&&(ae.att?.key==='t'||ae.boost>0)){good();if(step===3)ok=.12;return}
@@ -90,7 +97,7 @@ var lesson68=(()=>{
  function cpu(){const o={X:0,Y:0};if(step===2&&!(ok>0)){const d=Qo(Co);if(d>1.5)o.Y=.7;else if(t-sent>1.35||t<sent){sent=t;o.atk='k'}}return o}
  const allow=k=>k==='c'?false:k==='t'?step===5:step>=3&&step<5;
  let was={};function pad(p){const a=!!p?.buttons[0]?.pressed,b=!!p?.buttons[1]?.pressed;if(a&&!was.a)start();else if(b&&!was.b){card.hidden=true;Ki(false)}was={a,b}}
- return {start,offer,tick,cpu,allow,pad,clean,get on(){return on},get step(){return step},get card(){return !card.hidden},press(){},key(e){if(card.hidden)return false;if(e.type==='keydown'&&!e.repeat){if(e.code==='Enter'||e.code==='Space'){e.preventDefault();start()}else if(e.code==='Escape'){card.hidden=true;Ki(false)}}return true}}
+ return {start,offer,tick,cpu,allow,pad,clean,coach,hush,get fresh(){return !seen},get live(){return live},get soft(){return live&&at<2&&!(Co.hp<940)&&!(ae.hp<1000)&&$3>78},get on(){return on},get step(){return step},get card(){return !card.hidden},press(){},key(e){if(card.hidden)return false;if(e.type==='keydown'&&!e.repeat){if(e.code==='Enter'||e.code==='Space'){e.preventDefault();start()}else if(e.code==='Escape'){card.hidden=true;Ki(false)}}return true}}
 })();
 var ui68pad=t=>{if(arcade68?.active){arcade68.pad(t);return true}if(lesson68?.card){lesson68.pad(t);return true}return false};
 

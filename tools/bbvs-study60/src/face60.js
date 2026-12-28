@@ -277,7 +277,7 @@ const face61=(()=>{
  }
  if(sty>9.5&&sty<11.5&&lip61.w>0.)c=mix(c,lip61.rgb*(sty>10.5?1.25:.8)*(.7+.5*color.g),lip61.w*(1.-band(.62,1.,color.g)));
  `;
- return {shape,dress,head,paint:paint+hair61.paint,nape(s,id){if(low73[id]!==undefined&&s.uniforms.weave61)s.uniforms.weave61.value[3]=3+low73[id]}};
+ return {shape,dress,head,low73,paint:paint+hair61.paint,nape(s,id){if(low73[id]!==undefined&&s.uniforms.weave61)s.uniforms.weave61.value[3]=3+low73[id]}};
 })();
 // ---- Study 61. Clean collar seam: the shirt yoke no longer pushes through the open neckline ----
 function collar61(t){

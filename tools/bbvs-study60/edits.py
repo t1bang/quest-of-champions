@@ -152,4 +152,122 @@ EDITS=[
  ('head mark off','for(let z of n){let S=z.paint.uniforms.matte;S&&(S.value=0)}','for(let z of n){let S=z.paint.uniforms.matte;S&&(S.value=0);S=(z.face06||z.head55)?.shader?.uniforms?.solid73;S&&(S.value=1)}'),
  ('hairline height'," if(id==='klazik')fitLenses59(o,"," face61.nape(o.shader,id);if(id==='klazik')fitLenses59(o,"),
  ('neck line','   float br=max(base.r,max(base.g,base.b));\n   float strength=.94','   vec4 al73=vec4(te.a,tw.a,tn.a,ts.a),fl73=1.-smoothstep(vec4(.010),vec4(.026),abs(d-z)/max(1.,z)),tn73=1.-smoothstep(vec4(.013),vec4(.097),abs(al73-.125)),fg73=1.-smoothstep(vec4(.138),vec4(.222),al73);\n   if(tone>.5)cover=dot(mix(tn73,fg73,fl73),vec4(.25));else if(source.a<.112)cover=dot(tn73*(1.-fl73),vec4(.25));\n   float br=max(base.r,max(base.g,base.b));\n   float strength=.94'),
+ # study 74: light start
+ ('light module','function I6(t,A){if(t.profile===A)return;',src('bake74.js')+src('lite74.js')+'function I6(t,A){if(t.profile===A)return;'),
+ ('light build','n=Zb(e,A);if(t.root)','n=lite74.on(A)?lite74.make(A):Zb(e,A);if(t.root)'),
+ ('light mark','return Object.assign(t,{tone:e,profile:A,name:A.name,','return Object.assign(t,{slim:false,tone:e,profile:A,name:A.name,'),
+ ('light head 1',' const geo=t.skinMesh.geometry,attr=geo.attributes,idx=geo.index.array,sk=t.skinMesh.skeleton,omit=',' if(t.slim)print61.body(t);else{const geo=t.skinMesh.geometry,attr=geo.attributes,idx=geo.index.array,sk=t.skinMesh.skeleton,omit='),
+ ('light head 2',"joint63.press(t);\n if(id==='dachaman')u.hero=0;","joint63.press(t);}\n if(id==='dachaman')u.hero=0;"),
+ ('light head 3',""" for(const part of face61.shape(unpack55(id),id,m)){
+  const g=new It.BufferGeometry();
+  for(const [n,[a,d,normalize]] of Object.entries(part.attributes))g.setAttribute(n,new It.BufferAttribute(a,d,normalize));
+  g.setIndex(new It.BufferAttribute(part.ix,1));
+  const face=new It.Mesh(g,shader);face.frustumCulled=false;face.layers.enable(2);holder.add(face);o.tris+=part.ix.length/3
+ }
+ face61.nape(o.shader,id);if(id==='klazik')fitLenses59(o,""",""" shader.defaultAttributeValues.guide=[0,0,0];if(id==='klazik')o.lens74=()=>fitLenses59(o,"""),
+ ('light head 4','[[2502, 2585], [2999, 3082]]);','[[2502, 2585], [2999, 3082]]);\n lite74.wear(t);'),
+ ('light copies in the shadow','i.visible=!c;for(let Q of A)Q.skinMesh.material=Q.skinDepth;B.render(t,f);for(let Q of A)Q.skinMesh.material=Q.paint}}','i.visible=!c;for(let Q of A)Q.skinMesh.material=Q.skinDepth;lite74.thin(true,true);B.render(t,f);lite74.thin(false,true);for(let Q of A)Q.skinMesh.material=Q.paint}}'),
+ ('light copies in the mirror','D.autoClear===!1&&D.clear(),D.render(b,Q),','D.autoClear===!1&&D.clear(),lite74.thin(true),D.render(b,Q),lite74.thin(false),'),
+ ('before view','function yX(t){let A=t.paint.uniforms;','function yX(t){lite74.full(t);let A=t.paint.uniforms;'),
+ # study 74: loading. every picture is its own file, nothing is waited for before the title
+ ('no packs',CHUNK55,FILES74),
+ ('sky and skin only when a style needs them','var M0=qE.load(c6.skin,void 0,void 0,ZE);M0.colorSpace=Cn;var ir=qE.load(c6.sky,void 0,void 0,ZE);','var px74=()=>{const c=document.createElement("canvas");c.width=c.height=2;const x=c.getContext("2d");x.fillStyle="#6e6e78";x.fillRect(0,0,2,2);return new qo(c)},M0=px74();M0.colorSpace=Cn;var ir=px74();'),
+ ('style needs the sky','function AD(){bs.sandstone(Yr),','function AD(){Yr||load74?.dome(),bs.sandstone(Yr),'),
+ ('portrait file','t.dataset.actor=A,t.style.setProperty("--small-x"','t.dataset.actor=A,t.style.setProperty("--full55","url("+FACE74[A]+")"),t.style.setProperty("--small-x"'),
+ ('post shaders','u=lb(jL,c),h=lb(GL,B),p=new Wo(-1,1,1,-1,0,1),d=new kA,v=0,P=0;effectTarget59=i;','u=lb(jL,c),h=lb(GL,B),p=new Wo(-1,1,1,-1,0,1),d=new kA,v=0,P=0;effectTarget59=i;post74=()=>{const r=t.getRenderTarget();t.setRenderTarget(null);t.compile(u,p);t.setRenderTarget(a);t.compile(h,p);t.setRenderTarget(r)};'),
+ ('load module','var Nb=0,w2=0;function u2(t){',src('load74.js')+src('first74.js')+'\nvar Nb=0,w2=0;function u2(t){'),
+ ('post var','function ub({gl:t,scene:A,cam:e,fighters:n,arena:f}){','var post74;function ub({gl:t,scene:A,cam:e,fighters:n,arena:f}){'),
+ ('get ready behind the title','if(ne("#loader").hidden)Tb();\n   Nb=t;','if(ne("#loader").hidden)Tb(),load74.tick();\n   Nb=t;'),
+ ('card before the fight','YA.dirty&&rD(),requestAnimationFrame(u2);return}for(Tb(),e*=','YA.dirty&&rD(),requestAnimationFrame(u2);return}if(load74.hold(performance.now())){requestAnimationFrame(u2);return}if(ve==="menu")load74.tick();for(Tb(),e*='),
+ ('first shaders','}requestAnimationFrame(u2);})();','}load74.stage();requestAnimationFrame(u2);})();') if BASEJS.count('}requestAnimationFrame(u2);})();')==1 else ('first shaders','requestAnimationFrame(u2);})();','load74.stage();requestAnimationFrame(u2);})();'),
+ # study 74: draw only what is seen
+ ('view module','function qC(t,A,e,n){let f=[],s=4711+e*37,',src('view74.js')+'function qC(t,A,e,n){let f=[],s=4711+e*37,'),
+ ('crowd shape','new t.InstancedMesh(new t.SphereGeometry(1,7,5),new t.MeshBasicMaterial,f.length*28);','new t.InstancedMesh(new t.SphereGeometry(1,...compact55?[6,4]:[7,5]),new t.MeshBasicMaterial,f.length*28);'),
+ ('crowd layers','l.frustumCulled=!1,l.layers.enable(3),l.instanceMatrix.setUsage(t.DynamicDrawUsage),A.add(l);let g=new t.Object3D','l.frustumCulled=!1,compact55||l.layers.enable(3),l.instanceMatrix.setUsage(t.DynamicDrawUsage),A.add(l);let g=new t.Object3D'),
+ ('crowd colours','d&&l.setColorAt(p,B.setHex(W).multiplyScalar(e===6?.76:e===4?.58:1)),p++}','view74.paint(l,p,W,e===6?.76:e===4?.58:1),p++}'),
+ ('crowd in view','for(let W of f){let{x:K,y:nA,z:sA,mode:J,shirt:lA,skin:j,hair:T}=W,','view74.from(d?null:S);for(let W of f){if(!view74.fan(W))continue;let{x:K,y:nA,z:sA,mode:J,shirt:lA,skin:j,hair:T}=W,'),
+ ('crowd eyes','for(let eA of[-1,1]){D(Z+.057*eA,aA+.12,.138,.023,.014,.012,3022120);','for(let eA of[-1,1]){compact55||D(Z+.057*eA,aA+.12,.138,.023,.014,.012,3022120);'),
+ ('crowd sent','}}l.count=p,l.instanceMatrix.needsUpdate=!0,d=!1}return k(0,0),{pose:k,count:f.length}}','}}l.count=p,l.instanceMatrix.needsUpdate=!0,view74.sent(l,p),d=!1}return k(0,0),{pose:k,count:f.length}}'),
+ ('river arc','gA.name="Cedar River \\u2022 limestone, spillways and banners",Z.add(gA);','gA.name="Cedar River \\u2022 limestone, spillways and banners",Z.add(gA),view74.arc(gA);'),
+ ('stage arcs','f.props=eQ(t,P,z,s),f.place=z,f.away=!!y,','f.props=eQ(t,P,z,s),f.place=z,f.away=!!y,view74.tidy(P),'),
+ ('venue shadow rate','let p=e.place??0,d=[2.2,','let p=e.place??0;if(n&&compact55&&!c&&last74===p&&++turn74%3)return;n&&(last74=p);let d=[2.2,'),
+ ('venue shadow state','let a=new kA,l=new kA,g=new kA;return(B,c,u,h)=>{','let last74=-1,turn74=0,a=new kA,l=new kA,g=new kA;return(B,c,u,h)=>{'),
+ ('mirror rate','let GA=EA.onBeforeRender;EA.onBeforeRender=function(AA,uA,QA,...mA){if(!(','let GA=EA.onBeforeRender,turn74=0;EA.onBeforeRender=function(AA,uA,QA,...mA){if(compact55&&++turn74%(d2.step>1?4:2)&&turn74>4)return;if(!('),
+ # study 74: soft background at half size
+ ('soft module','var post74;function ub({gl:t,scene:A,cam:e,fighters:n,arena:f}){',src('soft74.js')+'var post74;function ub({gl:t,scene:A,cam:e,fighters:n,arena:f}){'),
+ ('soft target','a=c7(1,1,r),l=c7(1,1,r),g=new ie,B={inputMap','a=c7(1,1,r),l=c7(1,1,r),half74=c7(1,1,r),g=new ie,B={inputMap'),
+ ('soft uniform','glow:wo(l.texture),depth:wo(i.depthTexture),px:wo(new ie),time:wo(0)','glow:wo(l.texture),soft:wo(half74.texture),depth:wo(i.depthTexture),px:wo(new ie),time:wo(0)'),
+ ('soft quad','u=lb(jL,c),h=lb(GL,B),p=new Wo','u=lb(jL,c),haze74=lb(soft74src(compact55?7:14),c),h=lb(GL,B),p=new Wo'),
+ ('soft size','l.setSize(a.width,a.height),c.px.value','l.setSize(a.width,a.height),half74.setSize(Math.max(1,m>>1),Math.max(1,M>>1)),c.px.value'),
+ ('soft pass','t.setRenderTarget(a),B.inputMap.value=i.texture','c.opening.value>0&&(t.setRenderTarget(half74),t.render(haze74,p)),t.setRenderTarget(a),B.inputMap.value=i.texture'),
+ ('soft shader input','uniform sampler2D frame,glow,depth;\nuniform vec2 px;\nuniform float time,focus','uniform sampler2D frame,glow,soft;\nuniform highp sampler2D depth;\nuniform vec2 px;\nuniform float time,focus'),
+ ('soft shader',"""   vec2 r=vec2(1.,0.);
+   float sum=.65;
+   c*=sum;
+   for(int i=0;i<14;i++){
+     float j=float(i);
+     r=mat2(-.73737,.67549,-.67549,-.73737)*r;
+     vec2 q=v+r*px*blur*sqrt((j+.5)/14.);
+     vec3 h=texture2D(frame,q).rgb;
+     float wt=(1.+min(luminance(h)*.68,1.9))*smoothstep(focus+.04,focus+.38,distanceZ(q));
+     c+=h*wt;
+     sum+=wt;
+   }
+   c/=sum;""","""   vec4 b74=texture2D(soft,v);
+   if(b74.a>.02)c=mix(base,b74.rgb/b74.a,smoothstep(.85,1.6,blur));"""),
+ ('soft shaders early','t.setRenderTarget(null);t.compile(u,p);t.setRenderTarget(a);t.compile(h,p);','t.setRenderTarget(null);t.compile(u,p);t.setRenderTarget(a);t.compile(h,p);t.compile(haze74,p);'),
+ # study 74: aim for 60
+ ('governor',(HERE/'db_old.txt').read_text(),src('pace74.js')),
+ ('half of 120','function u2(t){\n if(lost55||document.hidden){Nb=t;requestAnimationFrame(u2);return}','function u2(t){\n if(lost55||document.hidden){Nb=t;requestAnimationFrame(u2);return}\n if(beat74(t)&&compact55&&t-Nb<13){requestAnimationFrame(u2);return}'),
+ # study 74: straight into the fight, a next rival, stages that change, today's fight
+ ('coach instead of a question','function Ki(t){if(!t&&lesson68.offer())return;','function Ki(t){if(t)lesson68.hush();else if(!_t&&lesson68.fresh)lesson68.coach();'),
+ ('rival waits for the first hit','if(lesson68.on)return lesson68.cpu();','if(lesson68.on)return lesson68.cpu();if(lesson68.soft)return{X:0,Y:0};'),
+ ('fight button','ne("#fight").onclick=()=>Ki(!1);','ne("#fight").onclick=()=>first74.go();'),
+ ('fight key','e&&A==="enter"?(t.preventDefault(),Ki(!1))','e&&A==="enter"?(t.preventDefault(),first74.go())'),
+ ('fight pad','&&A==="u"?Ki(!1):','&&A==="u"?first74.go():'),
+ ('match decided','ne("#fight").textContent="REMATCH",','ne("#fight").textContent="REMATCH",first74.over(ae.wins===2),'),
+ ('home clears the result','function Yi(){arcade68?.leave(),','function Yi(){first74?.clear();arcade68?.leave(),'),
+ ('select from home','Yi(),ne("#screen").hidden=ne("#place").hidden=!0,W3.reset(),Es.open()','Yi(),first74.roster(),ne("#screen").hidden=ne("#place").hidden=!0,W3.reset(),Es.open()'),
+ ('select from title','y7(),t&&Fs.has(t)&&Es.pick(t)}','y7(),first74.title(),t&&Fs.has(t)&&Es.pick(t)}'),
+ ('title to all modes','if(tD(),t==="studio"){m6();return}','if(tD(),t==="studio"){m6();return}if(t==="modes74"){Yi();return}'),
+ ('title keys','document.activeElement.closest("[data-step],[data-pick],#showCast")','document.activeElement.closest("[data-step],[data-pick],#showCast,#modes74")'),
+ ('chosen','choose:(t,A)=>{Jr(t,A),Yi()}','choose:(t,A)=>{Jr(t,A),Yi(),first74.chosen()}'),
+ ('stage without the picker','{open:x,close:m,key:H,command:k,choose:b,','{set74(z){d=z;if(z!==p)w(z);D()},open:x,close:m,key:H,command:k,choose:b,'),
+ ('stage picked by hand','if(z){if(d=p,r)try{localStorage.setItem("bbvs.arena.v1"','if(z){first74?.pin();if(d=p,r)try{localStorage.setItem("bbvs.arena.v1"'),
+ ('first stage','Number(localStorage.getItem("bbvs.arena.v1")??0)','Number(localStorage.getItem("bbvs.arena.v1")??(localStorage.getItem("bbvs.lesson")?Math.floor(Math.random()*10):0))'),
+ ('upright phone camera','Ke(Je.aspect/1.34,.45,1.07)','Ke(Je.aspect/1.34,.76,1.07)'),
+ ('before view waits for its data','case"compare":{if(!z7($n()))return;let n=$n();yX(n);break}','case"compare":{if(!z7($n()))return;let n=$n();load74.old().then(()=>{if(!YA?.toneLab||$n()!==n)return;load74.dome();yX(n);YA.dirty=!0;Rr()}).catch(()=>{});break}'),
+ # study 74: nothing is drawn behind a full screen card, menus run at half speed on phones
+ ('no scene behind the ladder','if(Es.active&&ve==="menu"&&!Es.printed&&t-Nb<(cpu55?66:31)){requestAnimationFrame(u2);return}','if(arcade68.active){Tb();load74.tick();Nb=t;requestAnimationFrame(u2);return}\n if(compact55&&(ve==="menu"||ve==="result")&&t-Nb<30){requestAnimationFrame(u2);return}\n if(Es.active&&ve==="menu"&&!Es.printed&&t-Nb<(cpu55?66:31)){requestAnimationFrame(u2);return}'),
+ ('phones feel hits','function vX(t,A,e){if(','function vX(t,A,e){Nn&&l7&&!_t&&ve==="fight"&&navigator.vibrate?.(A?10:e?34:16);if('),
+ # study 74: asking for the window size after the bars moved made the browser lay the page out twice a frame
+ ('window size once per change',"const framing59={w:0,h:0,","var size74={w:innerWidth,h:innerHeight};for(const e of['resize','orientationchange','pageshow'])addEventListener(e,()=>{const f=()=>{size74.w=innerWidth;size74.h=innerHeight};f();setTimeout(f,450)});\nconst framing59={w:0,h:0,"),
+ ('window size remembered',' const w=innerWidth,h=innerHeight;\n const resized=s.w!==w',' const w=size74.w,h=size74.h;\n const resized=s.w!==w'),
+ # study 74: the same picture from fewer texture reads
+ ('floor shadow taps',r"""uniform mat4 clip;
+   void main(){vec4 p=modelMatrix*vec4(position,1.);hand=clip*p;gl_Position=projectionMatrix*viewMatrix*p;}`,fragmentShader:`varying vec4 hand;uniform sampler2D depth;
+   void main(){""",r"""uniform mat4 clip;
+   void main(){vec4 p=modelMatrix*vec4(position,1.);hand=clip*p;gl_Position=projectionMatrix*viewMatrix*p;}`,fragmentShader:`varying vec4 hand;uniform highp sampler2D depth;
+   const vec2 tap74[${compact55?5:12}]=vec2[${compact55?5:12}](${compact55?"vec2(1.0954,0.0000),vec2(-1.3990,1.2817),vec2(0.2138,-2.4401),vec2(1.7639,2.2997),vec2(-3.2362,-0.5716)":"vec2(0.0000,0.0000),vec2(-0.7374,0.6755),vec2(0.1237,-1.4088),vec2(1.0537,1.3747),vec2(-1.9694,-0.3487),vec2(1.8869,-1.1998),vec2(-0.6364,2.3654),vec2(-1.2188,-2.3483),vec2(2.6565,0.9710),vec2(-2.7734,1.1438),vec2(1.3414,-2.8637),vec2(0.9913,3.1650)"});
+   void main(){"""),
+ ('floor shadow loop',r"""     for(int i=0;i<12;i++){
+       float k=float(i);vec2 r=vec2(cos(k*2.4),sin(k*2.4))*sqrt(k)*.0024;""",r"""     for(int i=0;i<${compact55?5:12};i++){
+       vec2 r=tap74[i]*.0024;"""),
+ ('floor shadow weight',r"""     gl_FragColor=vec4(.003,.004,.009,v*.042);""",r"""     ${compact55?"v*=2.4;":""}gl_FragColor=vec4(.003,.004,.009,v*.042);"""),
+ ('smooth only real edges',r"""   vec3 aa=.5*(texture2D(frame,v+stepV).rgb+texture2D(frame,v-stepV).rgb);
+   if(refineInk){""",r"""   vec3 aa=base;float span74=length(max(max(e,w),max(n,s))-min(min(e,w),min(n,s)));
+   if(span74>.02)aa=.5*(texture2D(frame,v+stepV).rgb+texture2D(frame,v-stepV).rgb);
+   if(refineInk){"""),
+ ('ink corners only where ink can be',r"""     vec4 q=vec4(
+        distanceZ(v+stroke),distanceZ(v-stroke),
+        distanceZ(v+vec2(stroke.x,-stroke.y)),distanceZ(v+vec2(-stroke.x,stroke.y)));""",r"""     vec4 q=vec4(z);
+     if(min(z,min(min(d.x,d.y),min(d.z,d.w)))<focus+3.8)q=vec4(
+        distanceZ(v+stroke),distanceZ(v-stroke),
+        distanceZ(v+vec2(stroke.x,-stroke.y)),distanceZ(v+vec2(-stroke.x,stroke.y)));"""),
+ # study 74: depth read at full precision. Many phones otherwise round it, and the outline step draws dark lines across the floor
+ ('depth precision 1','uniform sampler2D art,figure,depth;','uniform sampler2D art,figure;uniform highp sampler2D depth;'),
+ ('depth precision 2','uniform sampler2D frame, depth;','uniform sampler2D frame;uniform highp sampler2D depth;'),
+ ('depth precision 3','uniform sampler2D portrait,brushwork,grain,depthMap;','uniform sampler2D portrait,brushwork,grain;uniform highp sampler2D depthMap;'),
+ # study 74: iPhones before iOS 16.4 play the same game now, not a much older and heavier copy
+ ('old phones too','if(!globalThis.DecompressionStream||!Blob.prototype.stream){',src('unzip74.js')+'if(!Blob.prototype.arrayBuffer||!globalThis.WebGL2RenderingContext){'),
 ]
