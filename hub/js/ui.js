@@ -17,7 +17,7 @@ export const ZONE = 'America/Chicago';
 export const n = v => Math.round(v || 0).toLocaleString('en-US');
 export const short = v => { v = Math.round(v || 0); return v < 1e4 ? v.toLocaleString('en-US') : v < 1e6 ? (v / 1e3).toFixed(v < 1e5 ? 1 : 0).replace('.0', '') + 'K' : (v / 1e6).toFixed(1).replace('.0', '') + 'M'; };
 export const many = (v, one, more = one + 's') => `${n(v)} ${Math.round(v) === 1 ? one : more}`;
-export const pct = (a, b) => b ? Math.round(100 * a / b) + '%' : '–';
+export const pct = (a, b) => b ? a > 0 && a / b < .005 ? '<1%' : Math.round(100 * a / b) + '%' : '–';
 export const mins = m => m < 1 ? 'under a minute' : m < 90 ? many(m, 'minute') : m < 6000 ? `${(m / 60).toFixed(m < 600 ? 1 : 0).replace('.0', '')} hours` : `${n(m / 60)} hours`;
 export const clock = s => { s = Math.round(s || 0); return s < 60 ? `${s} sec` : s < 3600 ? `${Math.floor(s / 60)} min` : `${Math.floor(s / 3600)} hr ${Math.round(s % 3600 / 60)} min`; };
 export const secs = ms => ms == null ? '–' : ms < 950 ? '<1 sec' : `${(ms / 1000).toFixed(ms < 1e4 ? 1 : 0)} sec`;

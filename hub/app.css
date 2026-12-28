@@ -116,6 +116,8 @@ table { border-collapse: collapse; width: 100%; font-size: 14.5px; font-variant-
 .back td, .back th { padding: 3px; text-align: center; border: 0; } .back th:first-child, .back td:first-child { text-align: left; white-space: nowrap; padding-right: 10px; } .back i { font-style: normal; display: grid; place-items: center; height: 36px; min-width: 44px; border-radius: 7px; background: rgba(var(--heat), var(--a)); font-weight: 600; }
 .steps { display: grid; gap: 4px; } .steps > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; min-height: 44px; position: relative; padding: 0 14px; border-radius: 10px; overflow: hidden; background: var(--tint); font-size: 15px; } .steps > div > i { position: absolute; inset: 0 auto 0 0; background: color-mix(in srgb, var(--c, var(--live)) 26%, transparent); } .steps span, .steps b { position: relative; } .steps small { opacity: .86; font-size: 14px; font-weight: 500; }
 .sig { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--good-bg); color: var(--good); } .sig svg { width: 15px; height: 15px; } .sig.old { background: var(--warn-bg); color: var(--warn); } .sig.no { background: var(--bad-bg); color: var(--bad); } .sig.na { background: none; color: var(--quiet); }
+/* a sentence that introduces a table or a set of bars */
+.panel p + .scroll, .panel p + .bars { margin-top: 12px; }
 
 /* ---------- games, one by one ---------- */
 .on-wide { display: none; } @media (min-width: 860px) { .on-wide { display: inline; } .on-phone { display: none; } }

@@ -77,6 +77,10 @@ export const SIGNALS = [
 // Lobby games open inside the lobby, so there is no separate page to load or crash.
 export const expects = g => g.page ? ['visit', 'load'] : g.site === 'lobby' ? ['visit', 'start', 'time', 'result'] : g.site === 'live' ? ['visit', 'start', 'time', 'load', 'fps', 'error'] : ['visit', 'start', 'time', 'load', 'fps', 'error', 'result'];
 
+// Counting that was added later. Until a game has had a few visits since that day, a missing signal is waited for, not reported.
+const ADDED = '2026-12-27', COUNTER = ['golf', 'bslam', 'midas', 'strays', 'bbvs', 'cacheout', 'cedar'];
+export const since = (g, s) => (COUNTER.includes(g.id) && ['start', 'time', 'load', 'fps'].includes(s)) || (g.site === 'lobby' && s === 'time') ? ADDED : null;
+
 // ---------- fighters, places and other names that arrive as short ids ----------
 export const FIGHTERS = { tone: 'Tone Da Boss', windsay: 'Kirsten', dachaman: 'DaChaman', streetguy: 'Street Guy', saan: 'Saan', unclu: 'Unc Lu', jory: 'Jory', uncridikolous: 'Unc Ridikolous', tufflaun: 'Tuff Laun', tonyt: 'Tony T.', ikemidas: 'Ike Midas', zaya: 'Zaya', jlimm: 'JLimm', aelo: 'Aelo', rich: 'Rich', loukane: 'Lou Kane', jkilla: 'JKilla', roro: 'RoRo', mills: 'Mills', jbooth: 'J Booth', baetresy: 'Bae Tresy', amtrak: 'Amtrak', bigd: 'Big D', klazik: 'Klazik', silence: 'Silence', aliciamonee: 'Alicia Monee', neil: 'Neil Da Ruler', malachi: 'Malachi', tevin: 'Tevin Jones', royce: 'Royce', skinny: 'Skinny', ember: 'Ember Rae', djbryan: 'DJ Bryan Lee', nate: 'Nate the Dealer', chapis: 'Chapis', chichi: 'Chichi', bfields: 'B', djcommando: 'DJ Commando', beezy: 'Beezy', ti: 'TI', jay: 'Jay' };
 // Where each fighter's face sits in art/fighters.webp, seven to a row.
@@ -84,4 +88,5 @@ export const FACES = 'aelo aliciamonee amtrak baetresy beezy bfields bigd chapis
 export const ARENAS = ['Skywalk', 'Jim’s Foods', 'May’s Island', 'Quaker Oats', 'Riverside', 'Westdale'];
 export const AREAS = { i380: 'I-380', mays_island: 'May’s Island', cedar_crossing: 'Cedar Crossing Casino', kingston_yard: 'Kingston Yard', mcgrath_amphitheatre: 'McGrath Amphitheatre', police_hq: 'Police HQ', downtown: 'Downtown', quaker_oats: 'Quaker Oats', powerhouse: 'Alliant PowerHouse', riverfront: 'Riverfront', newbo: 'NewBo', medical_district: 'Medical District', st_lukes: 'St. Luke’s', coe_college: 'Coe College', northeast: 'Northeast', cedar_lake: 'Cedar Lake', west_side: 'West Side', south_side: 'South Side' };
 export const RESIDENTS = { neil: 'Neil', 'tone-da-boss': 'Tone Da Boss', 'tony-t': 'Tony T', 'ike-midas': 'Ike Midas', 'afro-chuck': 'Afro Chuck', 'nate-the-dealer': 'Nate', jorel: 'Jorel', 'dj-bryan-lee': 'DJ Bryan Lee' };
+export const CARS = { sedan80: '’80s sedan', policesuv: 'Police SUV', citybus: 'City bus', futurecar: 'Future car', classic2: 'Classic 2', classic3: 'Classic 3', armored: 'Armored truck', sport: 'Sports car' };
 export const ROOMS = { main: 'Main floor', wing: 'East Wing', hall: 'Game hall', arena: 'Arena', club: 'Club', lounge: 'Lounge', outside: 'Outside', laser: 'Laser Tag', kids: 'Kid Zone', daycare: 'Daycare', steps: 'Neon Steps', studio: 'Studio', encore: 'Encore', closet: 'Closet', theater: 'Theater', library: 'Library', chamber: 'Chamber' };

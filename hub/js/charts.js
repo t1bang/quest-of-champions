@@ -79,5 +79,5 @@ export function comeback(rows) {
 
 // How far people get, with what is lost at each step.
 export function steps(list, color = 'var(--live)') {
-  const top = Math.max(1, list[0]?.[1] || 0); return html`<div class="steps">${list.map(([name, v], i) => { const before = i ? list[i - 1][1] : 0, lost = i && before ? Math.round(100 * (before - v) / before) : 0; return html`<div style="--c:${color}"><i style="width:${(100 * v / top).toFixed(1)}%"></i><span>${name}${lost > 0 ? html` <small>${/^Came back/.test(name) ? `${100 - lost}% of them` : `${lost}% left first`}</small>` : ''}</span><b class="num">${n(v)}</b></div>`; })}</div>`;
+  const top = Math.max(1, list[0]?.[1] || 0); return html`<div class="steps">${list.map(([name, v, note], i) => { const before = i ? list[i - 1][1] : 0, lost = i && before ? Math.round(100 * (before - v) / before) : 0, say = note ?? (lost > 0 ? `${lost}% left first` : ''); return html`<div style="--c:${color}"><i style="width:${(100 * v / top).toFixed(1)}%"></i><span>${name}${say ? html` <small>${say}</small>` : ''}</span><b class="num">${n(v)}</b></div>`; })}</div>`;
 }

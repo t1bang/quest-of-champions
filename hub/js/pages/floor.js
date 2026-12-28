@@ -73,7 +73,7 @@ async function past(root, ctx, m) {
   let k = 'p'; ctx.part('#days', Promise.all([trend, soft(settings())]), ([d, set], el) => { chart(d, el, k, set); $$('[data-show]', under).forEach(b => b.onclick = () => { k = b.dataset.show; $$('[data-show]', under).forEach(x => x.setAttribute('aria-pressed', String(x === b))); chart(d, el, k, set); }); }, async (e, el) => { const d = await ask; lines(el, { days: d.days_series.map(x => x.day), what: 'players', series: [{ name: 'Players', color: 'var(--main)', values: d.days_series.map(x => x.people) }] }); });
   if (ctx.owner) moments(root, ctx); replay(root, ctx, m);
 }
-const sub = d => { const t = d.totals, top = d.games.filter(g => isGame(g.game))[0]; return t.people ? html`They played for ${mins(t.minutes)}${top ? html`, most of all in <b>${game(top.game).name}</b>` : ''}${/\.$/.test(top ? game(top.game).name : '') ? '' : '.'} ${t.new_people ? `${pct(t.new_people, t.people)} were here for the first time.` : ''}` : 'Pick a longer time to see who was here.'; };
+const sub = d => { const t = d.totals, top = d.games.filter(g => isGame(g.game) && g.people).sort((a, b) => b.minutes - a.minutes || b.people - a.people)[0]; return t.people ? html`They played for ${mins(t.minutes)}${top ? html`, most of all in <b>${game(top.game).name}</b>` : ''}${/\.$/.test(top ? game(top.game).name : '') ? '' : '.'} ${t.new_people ? `${pct(t.new_people, t.people)} were here for the first time.` : ''}` : 'Pick a longer time to see who was here.'; };
 function still(root, m) { const u = m.unit = unitFor(m.people), top = Math.max(1, ...Object.values(m.people)); crowd(m, m.people, { unit: u, small: .3 }); m.floor.setLight(.94); m.floor.setHeat(Object.fromEntries(Object.entries(m.people).filter(([g]) => isGame(g)).map(([g, v]) => [g, v / top]))); fill($('#key', root), u > 1 ? `One figure is about ${n(u)} players` : 'One figure is one player'); flags(root, m, m.people); }
 
 // ---------- press play and watch a day ----------
@@ -114,11 +114,15 @@ function right(root, ctx, m, st) {
 }
 
 // ---------- the latest moments, for the owner ----------
-// Opening a game and then starting it is one moment, not two.
-const tidy = list => list.filter(x => x.kind !== 'load' || !list.some(y => y.kind === 'play' && y.who === x.who && y.g === x.g));
+// One line for each person at each game: the last things they did there, in order. Opening it and starting it say nothing once they did more.
+const LOBBY = { load: 'came to the lobby', play: 'walked around' }, plain = k => /^(load|play|laser_start$|mini:)/.test(k);
+function tidy(list) {
+  const by = new Map(); for (const x of list) { const id = x.who + x.g, had = by.get(id); if (had && new Date(had.end) - new Date(x.at) < 72e5) { had.did.unshift(x); had.end = x.at; } else by.set(had ? id + x.id : id, { ...x, end: x.at, did: [x] }); }
+  return [...by.values()].map(x => { const more = x.did.filter(y => !plain(y.kind)), use = more.length ? more : [x.did.find(y => plain(y.kind) && y.kind !== 'load') || x.did[0]], what = [...new Set(use.map(y => x.g === 'arcade' && LOBBY[y.kind] || (plain(y.kind) && y.kind !== 'load' ? 'started playing' : said(y.kind, y.val))))].slice(-3); return { ...x, text: what.length > 1 ? `${what.slice(0, -1).join(', ')} and ${what.at(-1)}` : what[0] }; });
+}
 function moments(root, ctx) {
   let seen = null; const show = async () => { const list = await feed().catch(() => null), el = $('#feed', root); if (!el || !ctx.alive()) return; if (!list) return void fill(el, html`<p class="empty">The latest moments didn’t arrive.</p>`); const first = seen === null, old = seen || new Set(); seen = new Set(list.map(x => x.id));
-    fill(el, list.length ? html`<div class="feed">${tidy(list).slice(0, innerWidth < 700 ? 8 : 14).map(x => html`<div class="${!first && !old.has(x.id) ? 'fresh' : ''}"><span>Someone${x.country ? ` in ${country(x.country, true)}` : ''} <b>${said(x.kind, x.val)}</b> <small>${game(x.g).name}${x.device ? `, ${(DEVICE[x.device] || x.device).toLowerCase()}` : ''}</small></span><time datetime="${x.at}">${ago(x.at)}</time></div>`)}</div>` : html`<p class="empty">Nothing yet today.</p>`); };
+    fill(el, list.length ? html`<div class="feed">${tidy(list).slice(0, innerWidth < 700 ? 8 : 14).map(x => html`<div class="${!first && !old.has(x.id) ? 'fresh' : ''}"><span>Someone${x.country ? ` in ${country(x.country, true)}` : ''} <b>${x.text}</b> <small>${game(x.g).name}${x.device ? `, ${(DEVICE[x.device] || x.device).toLowerCase()}` : ''}</small></span><time datetime="${x.at}">${ago(x.at)}</time></div>`)}</div>` : html`<p class="empty">Nothing yet today.</p>`); };
   show(); ctx.every(15000, show);
 }
 
