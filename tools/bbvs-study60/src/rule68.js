@@ -15,7 +15,7 @@ var rule68=(()=>{
  function scale(t,A,e,far){const m=mem(t),k=name(t,e,far);if(t.combo<=1){m.keys.clear();m.run=0;m.last='';m.open.push(k);if(m.open.length>6)m.open.shift()}
   m.run=k===m.last?m.run+1:1;m.last=k;m.keys.add(e);
   const same=k==='route'?1:Math.max(SAME[cl(m.run,0,5)],t===ae&&!_t?at(Co).soft:0),stale=1-.07*cl(m.open.filter(x=>x===k).length-2,0,4),mixd=1+.06*cl(m.keys.size-2,0,3);
-  let n=DAMAGE*same*stale*mixd*(balance68.hit[t.profile.id]||1)/(balance68.hp[A.profile.id]||1);
+  let n=DAMAGE*same*stale*mixd*hit73.factor(t,far)*(balance68.hit[t.profile.id]||1)/(balance68.hp[A.profile.id]||1);
   if(t===Co)n*=at(t).dmg;if(A.boss68)n*=.74;if(t.boss68)n*=1.08;return n}
  // Repeated moves stun less, push away and cannot be cancelled into themselves.
  function after(t,A,e,far){A.flow=Math.min(3,A.flow+.05);if(far)return;const m=mem(t),k=name(t,e,far);if(k==='route'||t.y>.3)return;

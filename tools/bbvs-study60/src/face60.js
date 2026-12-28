@@ -13,54 +13,54 @@ const cast61={
  jory:{b:'n',keep:1,brow:1.15,jaw:-.01},
  uncridikolous:{flow:[.30,.70,.28],b:'s',w:1,brow:1.2,tilt:-.3},
  tufflaun:{flow:[.25,.15,0],b:'g',w:2,brow:1.3},
- tonyt:{b:'g',grey:.5,jaw:.05,brow:1.35,tilt:.5},
+ tonyt:{dome:0.87,b:'g',grey:.5,jaw:.05,brow:1.35,tilt:.5},
  ikemidas:{flow:[.34,.62,.42],b:'f',w:1,st:[.92,.60,.16,.9],brow:1.3},
  zaya:{b:'g',w:3,st:[.58,.03,.05,.62],brow:1.3},
- jlimm:{b:'g',brow:1.2},
+ jlimm:{dome:0.86,b:'g',brow:1.2},
  aelo:{tie:1,flow:[.42,.10,.20,.42],w:1,lip:.3},
  rich:{b:'f',w:3,jaw:.09,nose:.14,brow:1.3,tilt:.6},
  loukane:{flow:[.34,.25,.04],b:'f',w:1,brow:1.25,tilt:-.2},
  jkilla:{flow:[.28,.62,.18],b:'s',w:1,jaw:.05,brow:1.35},
- roro:{b:'n',w:0,brow:1.1,soft:.4},
+ roro:{dome:0.9,b:'n',w:0,brow:1.1,soft:.4},
  mills:{b:'s',w:3,brow:1.2,tilt:-.4},
  jbooth:{b:'f',w:3,brow:1.35},
  baetresy:{tie:1,flow:[.18,.34,.10,.2],w:2,st:[.95,.74,.27,.42],lip:.45,lipc:[.76,.05,.08]},
  amtrak:{flow:[.34,.38,.14],b:'g',w:1,brow:1.25},
- bigd:{b:'f',jaw:.12,nose:.1,brow:1.35},
+ bigd:{dome:0.86,b:'f',jaw:.12,nose:.1,brow:1.35},
  klazik:{b:'k',jaw:.09,brow:1.3},
- silence:{b:'f',brow:1.35},
+ silence:{dome:0.86,b:'f',brow:1.35},
  aliciamonee:{tie:1,bun:[0,1.36,-.36,.50,40],clump:[.13,.62,1.25,4],flow:[.16,.42,.06,.1],w:3,hc:[.93,.56,.15],hl:[1,.86,.50],lip:.4},
  neil:{b:'f',bc:[.24,.10,.06],w:0,brow:1.3},
  malachi:{flow:[.55,.40,.35],b:'f',w:2,brow:1.3},
- tevin:{b:'f',brow:1.2,tilt:-.3},
+ tevin:{dome:0.9,b:'f',brow:1.2,tilt:-.3},
  royce:{b:'g',brow:1.15},
  skinny:{b:'f',brow:1.35},
  ember:{tie:1,flow:[.42,1.05,.62,.25],clump:[.085,.36,1.05,4],w:0,st:[.95,.40,.08,.42],hc:[.46,.09,.035],hl:[1,.55,.20],lip:.35},
- djbryan:{b:'f',bc:[.30,.13,.06],brow:1.3},
+ djbryan:{dome:0.86,b:'f',bc:[.30,.13,.06],brow:1.3},
  nate:{b:'f',w:3,brow:1.25},
  chapis:{clump:[.12,.62,1.15,4],flow:[.34,.18,.08],w:3,lip:.4},
  chichi:{tie:1,flow:[.30,.62,.34,.25],clump:[.07,.36,1.05,4],st:[.98,.47,.10,.9],w:0,lip:.45,lipc:[.70,.10,.20]},
  bfields:{b:'f',w:3,grey:.3,jaw:.08,nose:.1,brow:1.35},
- djcommando:{b:'g',jaw:.07,brow:1.35},
- beezy:{b:'g',brow:1.3},
+ djcommando:{dome:0.86,b:'g',jaw:.07,brow:1.35},
+ beezy:{dome:0.86,b:'g',brow:1.3},
  ti:{clump:[.10,1.15,1.02,4],flow:[.36,.12,.08],w:3,st:[.72,.40,.12,.10],hl:[1,.74,.30],hc:[.115,.055,.038],lip:.4,eye:.12},
  jay:{b:'g',w:2,brow:1.25},
  arnold:{flow:[.26,.12,.05],b:'g',w:1,brow:1.25},
- capone:{b:'f',bc:[.42,.24,.11],jaw:.05,brow:1.1},
+ capone:{dome:0.86,b:'f',bc:[.42,.24,.11],jaw:.05,brow:1.1},
  coache:{b:'f',w:3,jaw:.08,brow:1.2},
- dna:{b:'f',grey:.75,brow:1.25},
+ dna:{dome:0.95,b:'f',grey:.75,brow:1.25},
  diamond:{b:'n',w:0,brow:1.2,soft:.3},
  ejswavv:{b:'g',w:3,afro:1,hc:[.30,.15,.10],hl:[.72,.42,.28],brow:1.2},
  felixjones:{b:'s',w:0,brow:1.15},
- heath:{b:'m',bc:[.40,.19,.08],w:0,brow:.95},
+ heath:{dome:0.9,b:'m',bc:[.40,.19,.08],w:0,brow:.95},
  jbiii:{b:'f',w:3,brow:1.3},
  jilla:{b:'g',w:3,brow:1.2},
  kelz:{b:'s',w:3,brow:1.3},
  mrchampman:{b:'g',w:3,brow:1.25},
  otbkb:{b:'f',grey:.45,brow:1.35},
- omenblack:{b:'m',bc:[.38,.16,.06],jaw:.05,brow:.92},
- oxmccoy:{b:'m',bc:[.30,.19,.13],jaw:.07,brow:1.1},
- souljagp:{b:'m',bc:[.27,.14,.07],w:3,brow:1.0}
+ omenblack:{dome:0.88,b:'m',bc:[.38,.16,.06],jaw:.05,brow:.92},
+ oxmccoy:{dome:0.88,b:'m',bc:[.30,.19,.13],jaw:.07,brow:1.1},
+ souljagp:{dome:0.86,b:'m',bc:[.27,.14,.07],w:3,brow:1.0}
 };
 const face61=(()=>{
  const S=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)},G=(a,b)=>Math.exp(-a*a-b*b);
@@ -85,6 +85,7 @@ const face61=(()=>{
   };
  }
  // Hats. Rounder crowns, curved peaks, and brims as wide as the portraits draw them.
+ const crop73=new Set('souljagp jlimm dna klazik royce roro malachi tufflaun jbiii dachaman'.split(' ')),low73={};
  const hats={};for(const [k,l] of Object.entries({cap:'uncridikolous tufflaun jlimm roro bigd silence malachi tevin djbryan capone souljagp',dome:'beezy',wide:'otbkb loukane',bucket:'klazik royce'}))for(const i of l.split(' '))hats[i]=k;
  function brim(part,type){
   const p=part.attributes.position[0],pr=part.attributes.props[0],n=p.length/3;
@@ -103,6 +104,7 @@ const face61=(()=>{
   const o=cast61[id]||{};if(!m.iris)return parts;
   const f=field(m,o),F=m.female,h=.004;
   for(const part of parts){
+   if(part.k===0&&crop73.has(id)){const P=part.attributes.position[0],R=part.attributes.props[0];let lo=9;for(let i=0;i*3<P.length;i++)if(R[i*4]===5&&P[i*3+2]<-.25&&P[i*3+1]<lo)lo=P[i*3+1];if(lo<1)low73[id]=lo;if(id==='dachaman'&&lo<1)for(let i=0;i*3<P.length;i++)if(R[i*4]===5&&P[i*3+2]<.1&&P[i*3+1]<lo+.30){const f=1-S(.04,.30,P[i*3+1]-lo),k=1-.10*f;P[i*3]*=k;P[i*3+2]*=k}}
    if(part.k===0&&hats[id])brim(part,hats[id]);
    if(part.k>2)continue;
    const p=part.attributes.position[0],pr=part.attributes.props[0],n=p.length/3,keep=part.k===0;
@@ -113,6 +115,7 @@ const face61=(()=>{
    for(let i=0;i<n;i++)if(brow(i)){const b=bins[Math.min(11,Math.abs(p[i*3])*18|0)];b[0]=Math.min(b[0],p[i*3+1]);b[1]=Math.max(b[1],p[i*3+1])}
    for(let i=0;i<n;i++){
     let x=p[i*3],y=p[i*3+1],z=p[i*3+2];
+    if(o.dome&&y>.18){const e=y-.18;y=p[i*3+1]=.18+e*(o.dome+(1-o.dome)*S(.5,0,e)*.6);const w=1+.035*S(.1,.5,e);x=p[i*3]=x*w}
     if(keep&&(pr[i*4]!==1||y>.45||z<.25))continue;
     const X0=x,Y0=y,Z0=z;let q=f(x,y,z);
     // Carry the morph targets through the same field.
@@ -131,16 +134,16 @@ const face61=(()=>{
  function dress(u,id,m){
   const o=cast61[id]||{};if(!m.iris)return;
   Object.assign(u,{
-   mouth61:[m.mouth[0],m.mouth[1],m.chin,m.iris[1]],
+   tone73:[0,0,0],ear73:[0,0,0,0],mouth61:[m.mouth[0],m.mouth[1],m.chin,m.iris[1]],
    beard61:[wrap[o.b]||0,o.grey||0,m.female?1:0,m.age||0],
-   weave61:[o.keep?-1:o.clump?0:o.w??0,o.st?o.st[3]:0,o.hc?1:0,o.soft||0],
+   weave61:[o.keep?-1:o.clump?0:o.w??0,o.st?o.st[3]:0,o.hc?1:0,crop73.has(id)?2:o.soft||0],
    mark61:print61.mark(id),marked61:print61.marked(id)?1:0,
    lip61:o.lipc?[...o.lipc,.8]:[0,0,0,0],
    beardInk61:o.bc||[.065,.038,.037],
    hairInk61:rgb(o.hc,[.05,.035,.045]),hairLit61:rgb(o.hl,[.42,.36,.42]),streak61:o.st?o.st.slice(0,3):[0,0,0]
   });
  }
- const head=`uniform vec4 mouth61,beard61,weave61,lip61;uniform sampler2D mark61;uniform float marked61;uniform vec3 beardInk61,hairInk61,hairLit61,streak61;
+ const head=`uniform vec3 tone73;uniform vec4 ear73;uniform vec4 mouth61,beard61,weave61,lip61;uniform sampler2D mark61;uniform float marked61;uniform vec3 beardInk61,hairInk61,hairLit61,streak61;
  float edge61(float e,float v){float w=clamp(fwidth(v)*.75,.0015,.2);return smoothstep(e-w,e+w,v);}
  float hash61(float x){return fract(sin(x*127.1)*43758.5453);}
  float noise61(float x){float i=floor(x),f=fract(x);return mix(hash61(i),hash61(i+1.),f*f*(3.-2.*f));}
@@ -172,8 +175,9 @@ const face61=(()=>{
   vec2 p=vec2(abs(local.x),local.y);float x=local.x,y=local.y,F=beard61.z;
   float front=band(.12,.42,local.z),b=irisBox.x,ey=irisBox.y,ny=features.y,mx=mouth61.x,my=mouth61.y,cy=mouth61.z;
   float hurt=max(condition.x,condition.y);
-  vec3 tone=mix(vec3(dot(skinBase,vec3(.3,.5,.2))),skinBase,1.16);
-  vec3 shade=tone*vec3(.60,.455,.47),deep=tone*vec3(.36,.225,.25),lite=mix(tone,vec3(1.,.84,.64),.36),hot=mix(tone,vec3(1.,.93,.80),.74);
+  bool one73=tone73.x>0.;
+  vec3 tone=one73?tone73:mix(vec3(dot(skinBase,vec3(.3,.5,.2))),skinBase,1.16);
+  vec3 shade=tone*(one73?vec3(.655,.505,.535):vec3(.60,.455,.47)),deep=tone*(one73?vec3(.40,.265,.30):vec3(.36,.225,.25)),lite=one73?min(tone*vec3(1.16,1.215,1.225)+.012,vec3(1.04)):mix(tone,vec3(1.,.84,.64),.36),hot=mix(tone,vec3(1.,.95,.88),one73?.62:.74);
   // Planes of the face expressed as light, then cut into cel shapes.
   float L=.50+.46*d;
   float lit=x<0.?1.:0.;
@@ -236,12 +240,27 @@ const face61=(()=>{
    f=mix(f,bi,cover);
   }
   if(marked61>.5&&local.z>.12){vec4 k=texture2D(mark61,vec2(x/1.4+.5,(y+.6)/1.1));f=f*(1.-k.a)+k.rgb;}
-  c=mix(c,f*mix(vec3(1.),keyColor.rgb,.22),front*(1.-.45*hurt));
+  c=mix(c,f*mix(vec3(1.),keyColor.rgb,one73?.03:.22),front*(1.-.45*hurt));
   // Side of the head keeps the same three tones.
   vec3 sf=mix(shade,tone,edge61(.40,.50+.46*d));sf=mix(sf,lite,edge61(.90,.50+.46*d));
-  c=mix(c,sf*mix(vec3(1.),keyColor.rgb,.22),(1.-front)*.8);
+  c=mix(c,sf*mix(vec3(1.),keyColor.rgb,one73?.03:.22),(1.-front)*(one73?1.:.8));
   c+=backColor*.30*band(.72,.96,n.x*.9+n.y*.35)*(1.-band(.1,.5,n.z));
   c*=1.-.62*(1.-band(.02,.15,n.z));
+ }
+ // Ears: the same skin as the face, with a rolled rim and a dark bowl drawn in.
+ if(!skin&&tone73.x>0.&&ear73.z>0.&&g==1.&&abs(sty-1.)<.1&&floor(kind.z+.5)==0.&&floor(kind.w+.5)==0.&&abs(color.r/max(color.g,.02)-skinBase.r/max(skinBase.g,.02))<.20&&abs(color.g/max(color.b,.02)-skinBase.g/max(skinBase.b,.02))<.34){
+  vec2 e=vec2((local.z-ear73.y)/ear73.w,(local.y-ear73.x)/ear73.z);
+  if(abs(e.x)<1.25&&abs(e.y)<1.25&&abs(local.x)>.42){
+   vec3 sh=tone73*vec3(.655,.505,.535),dp=tone73*vec3(.40,.265,.30),li=min(tone73*vec3(1.16,1.215,1.225)+.012,vec3(1.04));
+   float out73=dot(n,normalize(normalMatrix*vec3(sign(local.x),.05,.30)));
+   vec3 q=mix(sh,tone73,edge61(-.02,d));q=mix(q,li,edge61(.62,d)*.8);
+   if(out73>.05){vec2 k=e-vec2(.06,.05);float rr=length(k*vec2(1.02,.96)),ag=atan(k.y,k.x);
+    float groove=(1.-edge61(.075,abs(rr-.63)))*edge61(-.2,-k.x+.55*max(k.y,0.)+.10);
+    float bowl=1.-edge61(1.,length((e-vec2(.10,-.13))/vec2(.34,.40)));
+    float fold=(1.-edge61(.05,abs(e.y-.20-.35*e.x)))*step(-.38,e.x)*step(e.x,.34);
+    q=mix(q,sh,max(groove,.8*fold));q=mix(q,dp,bowl);q=mix(q,dp*.6,1.-edge61(1.,length((e-vec2(.20,-.10))/vec2(.13,.18))));}
+   c=q*(1.-.55*(1.-band(.02,.15,n.z)));
+  }
  }
  // Eyes: heavy lid shadow, warm white, deep iris with one clean catchlight.
  if(abs(sty-8.)<.4){
@@ -258,7 +277,7 @@ const face61=(()=>{
  }
  if(sty>9.5&&sty<11.5&&lip61.w>0.)c=mix(c,lip61.rgb*(sty>10.5?1.25:.8)*(.7+.5*color.g),lip61.w*(1.-band(.62,1.,color.g)));
  `;
- return {shape,dress,head,paint:paint+hair61.paint};
+ return {shape,dress,head,paint:paint+hair61.paint,nape(s,id){if(low73[id]!==undefined&&s.uniforms.weave61)s.uniforms.weave61.value[3]=3+low73[id]}};
 })();
 // ---- Study 61. Clean collar seam: the shirt yoke no longer pushes through the open neckline ----
 function collar61(t){

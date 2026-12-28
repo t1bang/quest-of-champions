@@ -199,7 +199,9 @@ const hair61=(()=>{
   float W=weave61.x,t=thread.x,a=atan(thread.z,thread.y+.00001),strand=floor(kind.z+.5)==3.?1.:0.;
   float lumB=dot(color,vec3(.33));
   vec3 base=mix(color,vec3(lumB)*vec3(1.32,.94,.78),(1.-band(.17,.24,lumB))*(1.-band(.085,.125,max(color.r,max(color.g,color.b))-min(color.r,min(color.g,color.b))))*.85)*1.06;
-  float L=dot(n,normalize(vec3(-.42,.68,.60)));
+  // The head is lit as one round mass first; single strands only break up the edge of each shape.
+  vec3 hn=normalize(normalMatrix*normalize(local*vec3(1.,.92,1.)-vec3(0.,.06,-.04)));vec3 key73=normalize(vec3(-.42,.68,.60));
+  float L=mix(dot(n,key73),dot(hn,key73)*1.08+.10*dot(n,key73),strand>.5?.60:.35);
   float far=clamp(length(fwidth(local))*30.,0.,1.);
   float cap=1.-strand;
   if(cap<.5||sty<1.5){
@@ -217,23 +219,38 @@ const hair61=(()=>{
    }else if(strand>.5){gl=edge61(.74,n.y*.6-n.x*.35+n.z*.42+.10*sin(t*9.));L+=.10;float cs=sin(a*5.+1.6*sin(t*6.)+t*4.);ink=.5*edge61(.70,cs)*(1.-far);L+=.10*sin(a*9.+t*7.);}
    if(cap>.5){
     // Scalp under long hair: dark roots with parted rows, blended into a drawn hairline.
-    float rows=sin(atan(local.x,local.y+.25)*34.);ink=(W>.5?.55:.18)*edge61(.55,rows);L-=.1;if(weave61.z>.5)base=hairInk61*.8;
+    if(weave61.w>1.5){
+     // cropped under a hat: combed straight down, no parting
+     float az9=atan(local.x,-local.z+.0001),fn9=noise61(az9*46.+1.7*noise61(local.y*6.+az9*3.)+40.)*.62+noise61(az9*103.+local.y*4.+90.)*.38;
+     ink=.42*edge61(.60,fn9)*(1.-far);L-=.02+.10*fn9;
+    }else{float rows=sin(atan(local.x,local.y+.25)*34.);ink=(W>.5?.55:.18)*edge61(.55,rows);L-=.1;}if(weave61.z>.5)base=hairInk61*.8;
    }
    vec3 dk=base*vec3(.34,.29,.38),md=base,hi=mix(base*1.5+vec3(.035,.025,.03),hairLit61,weave61.z>.5?.62:.20+.35*band(.10,.5,lumB));
    if(W<.5&&lumB>.1)hi=mix(hi,color*2.1+vec3(.16,.09,.05),.75);
    if(lumB<.16&&W>.5)hi=vec3(.24,.185,.19)+base*.8;
    vec3 h=mix(dk,md,edge61(.12,L));h=mix(h,mix(md,hi,.38),edge61(.56,L));h=mix(h,hi,gl*band(.1,.5,L)*.92);
-   h=mix(h,dk*.45,ink*.85);
+   // One drawn band of light round the crown, ragged where the strands cross it.
+   float el=dot(hn,normalize(vec3(-.30,.74,.60))),az=atan(local.x,local.z+.0001),zig=.030*sin(az*21.+t*1.5)+.020*sin(az*47.+a);
+   float ring=edge61(.800,el+zig)*(1.-edge61(.868,el-zig*.8))*edge61(-.05,dot(n,key73))*(1.-.5*ink);
+   h=mix(h,mix(hi,vec3(1.,.95,.90),.10),ring*(cap>.5?.35:.80)*(1.-.35*step(1.5,W)));
+   h=mix(h,dk*.45,ink*(.85-.35*far));
    h*=1.-(W<.5?.42:.72)*(1.-band(.02,.22,n.z));
    h+=backColor*.42*band(.74,.95,n.x*.88+n.y*.45)*(1.-band(.15,.55,n.z));
    c=h*mix(vec3(1.),keyColor.rgb,.25);
   }
   if(cap>.5){
    float A=atan(abs(local.x),max(local.z,.0001)),z=noise61(A*38.)*.6+noise61(A*91.)*.4;
+   // a fade ends in the fighter's own skin tone
+   if(sty>11.5&&sty<12.5&&tone73.x>0.){vec3 w9=vec3(.3,.5,.2);c*=mix(vec3(1.),tone73/max(skinBase,vec3(.02)),smoothstep(.22,.85,dot(color,w9)/max(.05,dot(skinBase,w9))));}
    if(sty<1.5&&local.z>-.05){
     // Natural hairline: rounded front, dip at the temple, soft baby hair.
     float hy=mix(.545,.48,band(.0,.45,A));hy=mix(hy,.40,band(.45,.85,A));hy=mix(hy,.10,band(.85,1.18,A));hy=mix(hy,-.12,band(1.2,1.45,A));
     float bh=noise61(A*150.)*.5+noise61(A*70.+3.)*.5;if(local.y<hy-.01+.05*(bh-.3))discard;c=mix(c,skinBase*vec3(.55,.42,.45),.62*(1.-band(.0,.10,local.y-hy)));
+   }else if(weave61.w>1.5&&(sty<1.5||sty>11.5&&sty<12.5&&local.z<.1)){
+    // tapered nape: hair thins into skin
+    vec3 sk9=tone73.x>0.?tone73:skinBase,q9=mix(sk9*vec3(.655,.505,.535),sk9,edge61(-.02,d));q9=mix(q9,min(sk9*vec3(1.16,1.215,1.225)+.012,vec3(1.04)),edge61(.62,d)*.8);
+    float st9=fract(sin(dot(floor(local*118.),vec3(7.97,51.71,27.27)))*4738.67),y9=weave61.w>2.3?weave61.w-3.:-.44,tp9=smoothstep(y9-.01,y9+.38,local.y+.03*(z-.5));
+    c=mix(q9*vec3(.90,.86,.86),c,clamp(tp9*1.5-(1.-tp9)*st9*.9,0.,1.));
    }else if(sty>11.5&&sty<12.5&&local.z>.1){
     if(local.y<.42+.035*z&&A<.55)discard;
    }

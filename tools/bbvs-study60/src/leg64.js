@@ -73,5 +73,5 @@ const leg64=(()=>{
   m.uniforms.leg64={value:o[0]};m.uniforms.dye64={value:o[1]?1:0};m.uniforms.cloth64={value:new It.Vector3(...lin(o[1]||'808080'))};m.uniforms.trim64={value:new It.Vector3(...lin(o[2]))};
   m.fragmentShader=m.fragmentShader.replace('void main(){',head+'void main(){').replace(at,at+code);m.needsUpdate=true;
  }
- return {apply,cast};
+ return {apply,cast,head,code};
 })();

@@ -15,13 +15,15 @@ var body70=(()=>{
   const v=Math.hypot(f.vx,f.vz),up=f.vy>1||f.y>.12;f.arc70=0;if(!up||v<1.5||f.freeze)return;
   const T=cl((f.vy+Math.sqrt(Math.max(0,f.vy*f.vy+42*f.y)))/21,.16,1.4),n=60*T,old=v*.1515*(1-Math.pow(.89,n))*(1+.95*ss(.12,.8,T)),k=old/(T*(1-Math.pow(.986,n))/(n*.014))/v;f.vx*=k;f.vz*=k;f.arc70=1}
  function drift(f,dt){f.x+=f.vx*dt;f.z+=f.vz*dt;const air=f.arc70&&f.stun>0&&f.y>.02;if(f.arc70&&!f.stun)f.arc70=0;const k=air?.986:.89;f.vx*=k;f.vz*=k}
+ // A tap is a jump: one push, then gravity alone draws the arc. Keep holding and it becomes flight, as before.
+ function jump(t,dt){t.up73=t.y<=.001?0:(t.up73||0)+dt;if(t.up73<.20){t.vy=6.2;t.hover=0}else{t.vy=Math.min(11.5,Math.max(t.vy,6.2)+dt*60);t.hover=.58}}
  // ---------- contact ----------
  const reach=(t,o,key)=>('oiu'.includes(key)?1.54:1.41)*t.profile.stats.reach*(1+.35*((t.profile.height||1)-1))+girth(o);
  const LIMB={L:['ShoulderL','ForearmL','HandL'],R:['ShoulderR','ForearmR','HandR']},p0=V(),p1=V();
  function touch(t,o,key){if(Math.abs(o.y-t.y)>1.25)return false;const kick='oiu'.includes(key),list=kick?[['AnkleL','ShinL',.09],['AnkleR','ShinR',.09],['ShinL','ThighL',.07],['ShinR','ThighR',.07]]:[['HandL','ForearmL',.085],['HandR','ForearmR',.085]],fx=Math.sin(t.yaw),fz=Math.cos(t.yaw);
   for(const [n,par,pad] of list){const p=land66.at(t,n),from=land66.at(t,par);if((p.x-t.x)*fx+(p.z-t.z)*fz<.34)continue;p.add(p0.subVectors(p,from).setLength(.06));const h=land66.near(o,p,from);if(h&&p.distanceTo(h.q)-h.r-Math.max(0,girth(o))<pad)return true}return false}
  // A strike that misses on the exact beat stays live while the limb is out: if it touches, it hits.
- function late(t,h,dt){h.open70-=dt;if(h.connected||t.stun||h.open70<=0){h.open70=0;return}const o=Ls(t);if(o.inv>0||o.ko||hurt67.down(o)||!touch(t,o,h.key))return;h.open70=0;h.connected=rc(t,o,h.key,h.def[2])==='hit'}
+ function late(t,h,dt){h.open70-=dt;if(h.connected||t.stun||h.open70<=0){h.open70=0;return}const o=Ls(t);if(o.inv>0||o.ko||hurt67.down(o)||!hit73.late(t,o,h.key))return;h.open70=0;h.connected=rc(t,o,h.key,h.def[2])==='hit'}
  const inRange=(t,o,h)=>!h||h.command||h.signature||h.connected||Math.hypot(o.x-t.x,o.z-t.z)<reach(t,o,h.key==='launch'?'l':h.key)+.16;
  // ---------- feet ----------
  const map=new WeakMap(),SIDE=['AnkleL','AnkleR'],LEG={AnkleL:['ThighL','ShinL','AnkleL'],AnkleR:['ThighR','ShinR','AnkleR']},q1=new It.Quaternion(),q2=new It.Quaternion(),rq=new It.Quaternion(),ex=new It.Euler();
@@ -55,5 +57,5 @@ var body70=(()=>{
  const room=f=>{const s=space(f);return s?Math.max(0,s.free):9};
  function apart(f){const s=space(f);if(!s)return;const {o,ux,uz,own}=s;let over=(f.att?.05:0)-s.free;if(over<=0)return;
   over*=f.att||!o.att?(f.att?1:.5):.25;over=Math.min(over,Math.max(.22,own+.20),1.05);const v=V(-ux*over,0,-uz*over),p=f.hip.parent;f.hip.position.add(v.applyQuaternion(p.getWorldQuaternion(new It.Quaternion()).invert()).divideScalar(p.getWorldScale(V()).x||1));f.root.updateMatrixWorld(true)}
- return {room,mass,girth,apart,move,pace,spin,gait,fling,drift,reach,touch,late,inRange,feet,get}
+ return {jump,room,mass,girth,apart,move,pace,spin,gait,fling,drift,reach,touch,late,inRange,feet,get}
 })();

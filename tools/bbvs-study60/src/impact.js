@@ -127,10 +127,10 @@ var impact60=(()=>{
   slam65(p,dir,color){for(let i=0;i<4;i++){const a=i*1.571+.4;fissure(p,V(Math.cos(a),0,Math.sin(a)),color,1)}smoke(p,9,.9);chips(p,40,1.2)},
   // Presentation only: squash, stretch and the hitstop rattle. Never written back to the fight.
   pose(f,dt){const b=body[f.i],p=f.profile;if(!f.root.visible)return;
-   if(ve!=='fight'&&ve!=='round'&&ve!=='pause'){if(b.s||b.v){b.s=b.v=0;f.root.scale.set(p.build,p.height,1+.55*(p.build-1))}return}
+   if(ve!=='fight'&&ve!=='round'&&ve!=='pause'){if(b.s||b.v){b.s=b.v=0;const u=f.uni73;u?f.root.scale.setScalar(u):f.root.scale.set(p.build,p.height,1+.55*(p.build-1))}return}
    if(ve!=='pause'&&Qs<=0){const n=Math.max(1,Math.ceil(dt*180)),h=dt/n;for(let i=0;i<n;i++){b.v+=(-430*b.s-23*b.v)*h;b.s+=b.v*h}b.s=cl(b.s,-.2,.2);b.jolt*=Math.exp(-dt*16)}
    const air=!f.splat60&&f.y>.2?cl(Math.abs(f.vy)*.0065,0,.075):0,k=(calm()?.35:1)*(b.s+air),w=1-k*.55;
-   f.root.scale.set(p.build*w,p.height*(1+k),(1+.55*(p.build-1))*w);
+   if(f.uni73)f.root.scale.set(f.uni73*w,f.uni73*(1+k),f.uni73*w);else f.root.scale.set(p.build*w,p.height*(1+k),(1+.55*(p.build-1))*w);
    if(Qs>0&&b.jolt>.05&&!calm()){const s=Math.sin(Qs*330)*.042*b.jolt;f.root.position.x+=b.x*s;f.root.position.z+=b.z*s}
    f.root.updateMatrixWorld(true)}
  }

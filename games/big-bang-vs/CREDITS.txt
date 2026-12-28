@@ -1,0 +1,17 @@
+Big Bang Vs. / third-party credits
+
+Fighter bodies
+  Built on the MakeHuman base mesh and shape targets (CC0 1.0, public domain),
+  shaped with Anny, Copyright (C) 2025 NAVER Corporation (Apache License 2.0,
+  http://www.apache.org/licenses/LICENSE-2.0). The meshes in this folder are
+  modified: refitted to our skeleton, dressed, simulated and simplified.
+
+Fight motion
+  Retargeted from the CMU Graphics Lab Motion Capture Database
+  (mocap.cs.cmu.edu, free for all uses). BVH conversion by B. Hahne.
+
+Rendering
+  three.js, Copyright (C) 2010-2025 three.js authors (MIT License).
+
+Characters, portraits, clothing, hair, stages, effects and code
+  Big Bang Interactive.

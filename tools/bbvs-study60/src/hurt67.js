@@ -17,7 +17,7 @@ var hurt67=(()=>{
   const kickR=land66.limb?.(t);if(kickR&&Math.abs(lx)<.09)side=kickR.endsWith('R')?1:-1; // attacker's right arrives on the victim's left (+x)
   if(s.rag){kick(f,point,dir,p);return}
   const add=(k,v,hold=0)=>{s.v[k]+=v*W0[k]*1.75;s.t[k]=hold*v},heavy=['l','o','launch','t','beam'].includes(key)||t.att?.signature===2;
-  const q=heavy?p*1.25:p;s.stage=y>1.38?'head':y>1.24?'chest':y>.70?'gut':'leg';
+  const q=heavy?p*1.25:p;s.stage=hit73.zone(t)||(y>1.38?'head':y>1.24?'chest':y>.70?'gut':'leg');
   if(s.stage==='head'){add('hx',-.95*q,.45);add('hy',-side*1.35*q,.45);add('hz',side*.5*q,.2);add('cx',-.55*q,.4);add('cy',-side*.85*q,.4);add('sz',-.16*q,.5);add('sx',-side*.05*q);add('out',.55*q,.3);add('arm',.30*q)}
   else if(s.stage==='chest'){add('cx',-.66*q,.4);add('hx',.75*q);add('cy',-side*.7*q,.3);add('sz',-.24*q,.6);add('sy',-.05*q);add('out',.75*q,.3);add('arm',.42*q)}
   else if(s.stage==='gut'){add('cx',1.35*q,.95);add('px',.40*q,.6);add('hx',.45*q,.1);add('sz',-.34*q,.65);add('sy',-.17*q,.7);add('fold',1.0*q,.8);add('cy',-side*.22*q)}
