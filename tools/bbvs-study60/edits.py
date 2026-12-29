@@ -19,7 +19,7 @@ EDITS=[
  ('glass rail','return GA.has(iA)||(GA.set(iA,rA.clone()),sA(pA)),PA.copy(XA.localToWorld(rA)),pA}','return GA.has(iA)||(GA.set(iA,rA.clone()),sA(pA),impact60.shatter(PA.clone(),1.2,.6,0xbfe9f7,0x7fc4dc,.9)),PA.copy(XA.localToWorld(rA)),pA}'),
  ('boards','T.stress<T.threshold))){T.m.visible=!1,w=1;','T.stress<T.threshold))){T.m.visible=!1,w=1;impact60.shatter(T.m.position,T.width,T.height,T.fg,T.bg,I);'),
  ('vehicles','L.hp=Math.max(0,L.hp-(W>.82?2:1)),L.kick=1,w=1;','L.hp=Math.max(0,L.hp-(W>.6?2:1)),L.kick=1,w=1,impact60.blast(L.x,L.z,!L.hp&&!L.cart);'),
- ('face module','function sculpt38(t){',src('print61.js')+'\n'+src('leg64.js')+'\n'+LIST+'\n'+src('pattern73.js')+'\n'+src('body73.js')+'\nconst LIST75='+LIST75+';\n'+src('strand75.js')+'\n'+src('swoosh75.js')+'\n'+src('real75.js')+'\n'+src('frag73.js')+'\n'+src('drape62.js')+'\n'+src('joint63.js')+'\n'+src('hair61.js')+'\n'+src('face60.js')+'\nfunction sculpt38(t){'),
+ ('face module','function sculpt38(t){',src('print61.js')+'\n'+src('leg64.js')+'\n'+LIST+'\n'+src('pattern73.js')+'\n'+src('body73.js')+'\nconst LIST75='+LIST75+';\n'+src('rope88.js')+'\n'+src('lock77.js')+'\n'+src('strand75.js')+'\n'+src('swoosh75.js')+'\n'+src('real75.js')+'\n'+src('frag73.js')+'\n'+src('drape62.js')+'\n'+src('joint63.js')+'\n'+src('hair61.js')+'\n'+src('face60.js')+'\nfunction sculpt38(t){'),
  ('face dress',' const shader=o.shader=new It.ShaderMaterial({\n  uniforms:Object.fromEntries(Object.entries(u)',' face61.dress(u,id,m);\n const shader=o.shader=new It.ShaderMaterial({\n  uniforms:Object.fromEntries(Object.entries(u)'),
  ('face paint','paint+(ink59[id]||"")+"\\n if(floor','paint+(ink59[id]||"")+(m.iris?face61.paint:"")+"\\n if(floor'),
  ('face head',"fragmentShader:('uniform mat3 normalMatrix;","fragmentShader:((m.iris?face61.head:'')+'uniform mat3 normalMatrix;"),
@@ -63,7 +63,7 @@ EDITS=[
  ('knockdown clock','t.landing=Ee(0,t.landing-e),t.wallCool=','t.landing=Ee(0,t.landing-e),hurt67.tick(t,e),t.wallCool='),
  ('wall fall','impact60.wall(f,i,s,o,...v60)','impact60.wall(f,i,s,o,...v60),hurt67.wall(f,i)'),
  ('hurt reset','land66.reset(),M6()','land66.reset(),hurt67.reset(),M6()'),
- ('cpu waits for a downed rival','l={X:0,Y:0},g=A.y-t.y,','l={X:0,Y:0};if(A.down67>.10&&!t.att&&!t.beam&&!(A.down67<.42&&a.duel65<0&&t.flow>=2&&n>1.95)){t.ai-=e;a.duel65!=null&&(a.duel65-=e*1.5);t.wait=Math.max(t.wait,.05);l.Y=n<1.9?-.7:n>2.6?.35:0;l.X=.35*(a.side||1);return l}let g=A.y-t.y,'),
+ ('cpu waits for a downed fighter','l={X:0,Y:0},g=A.y-t.y,','l={X:0,Y:0};if(A.down67>.10&&!t.att&&!t.beam&&!(A.down67<.42&&a.duel65<0&&t.flow>=2&&n>1.95)){t.ai-=e;a.duel65!=null&&(a.duel65-=e*1.5);t.wait=Math.max(t.wait,.05);l.Y=n<1.9?-.7:n>2.6?.35:0;l.X=.35*(a.side||1);return l}let g=A.y-t.y,'),
  ('stage frame','hurt67.store(n)}});','hurt67.store(n)}});safe65(()=>env67.frame(e));'),
  ('stage reset','hurt67.reset(),M6(),','hurt67.reset(),env67.reset(v2===1),M6(),'),
  ('crowd reacts','v=K,P=nA,C=sA,w=W.k,','v=K,P=nA,C=sA,w=W.k;let r67=typeof env67==="object"&&env67?.fan(W,H);if(r67){P+=r67.up;v+=r67.x;C+=r67.z}'),
@@ -109,7 +109,7 @@ EDITS=[
  ('no jab grab','function grip10(t,v,key,ranged){\n','function grip10(t,v,key,ranged){\n if(rule68)return; // it swallowed the next half second of taps\n'),
  # study 68: arcade, lesson, level
  ('lesson offer','function Ki(t){prepareEffects59();','function Ki(t){if(!t&&lesson68.offer())return;prepareEffects59();'),
- ('lesson rival','function pX(t,A){if(zt)return','function pX(t,A){if(lesson68.on)return lesson68.cpu();if(zt)return'),
+ ('lesson computer','function pX(t,A){if(zt)return','function pX(t,A){if(lesson68.on)return lesson68.cpu();if(zt)return'),
  ('overlay gamepad','if(Ja?.active){Ja.pad(t),Nr=','if(ui68pad(t)){Nr={menu:!0,accept:!0,u:!0,i:!0,back:!0};return}if(Ja?.active){Ja.pad(t),Nr='),
  ('ladder result','Bc("result"),duel67.show(),','Bc("result"),duel67.show(),arcade68.over(ae.wins===2),'),
  ('ladder leave','function Yi(){','function Yi(){arcade68?.leave(),lesson68?.on&&lesson68.clean();'),
@@ -219,9 +219,9 @@ EDITS=[
  # study 74: aim for 60
  ('governor',(HERE/'db_old.txt').read_text(),src('pace74.js')),
  ('half of 120','function u2(t){\n if(lost55||document.hidden){Nb=t;requestAnimationFrame(u2);return}','function u2(t){\n if(lost55||document.hidden){Nb=t;requestAnimationFrame(u2);return}\n if(beat74(t)&&compact55&&t-Nb<13){requestAnimationFrame(u2);return}'),
- # study 74: straight into the fight, a next rival, stages that change, today's fight
+ # study 74: straight into the fight, a new opponent, stages that change, today's fight
  ('coach instead of a question','function Ki(t){if(!t&&lesson68.offer())return;','function Ki(t){if(t)lesson68.hush();else if(!_t&&lesson68.fresh)lesson68.coach();'),
- ('rival waits for the first hit','if(lesson68.on)return lesson68.cpu();','if(lesson68.on)return lesson68.cpu();if(lesson68.soft)return{X:0,Y:0};'),
+ ('computer waits for the first hit','if(lesson68.on)return lesson68.cpu();','if(lesson68.on)return lesson68.cpu();if(lesson68.soft)return{X:0,Y:0};'),
  ('fight button','ne("#fight").onclick=()=>Ki(!1);','ne("#fight").onclick=()=>first74.go();'),
  ('fight key','e&&A==="enter"?(t.preventDefault(),Ki(!1))','e&&A==="enter"?(t.preventDefault(),first74.go())'),
  ('fight pad','&&A==="u"?Ki(!1):','&&A==="u"?first74.go():'),

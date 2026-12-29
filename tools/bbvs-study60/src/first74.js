@@ -1,4 +1,4 @@
-// Study 74 • Fewer steps to the first punch, a new rival and a new stage after every win, one featured fight a day.
+// Study 74 • Fewer steps to the first punch, a new opponent and a new stage after every win, one featured fight a day.
 var first74=(()=>{
  const q=s=>document.querySelector(s),css=document.createElement('style');css.textContent=`
  #alt74{display:none;align-self:stretch;height:auto;min-height:0;margin:0;width:auto;min-width:6.4em;padding:0 .7em;font:italic 700 clamp(12px,min(1.25vw,2.2vh),19px)/1.05 O,Oswald,Impact,sans-serif;text-transform:uppercase;text-align:center;white-space:normal}
@@ -9,27 +9,28 @@ var first74=(()=>{
  body.arc68 #alt74,body.arc68 #day74{visibility:hidden}`;document.head.append(css);
  let quick=false,pinned=false,streak=0,losses=0,plan='',day=null,bag=[],met=[],ahead=null,busy=false;
  const seen=!lesson68.fresh,fights=()=>store68.get('fights74')??(seen?3:0),best=()=>store68.get('streak74')||0,pick=a=>a[Math.floor(Math.random()*a.length)];
- // The first three fights warm up from Easy to the chosen level. Later a win streak makes rivals a little sharper, losses in a row a little softer.
+ // The first three fights warm up from Easy to the chosen level. Later a win streak makes the computer a little sharper, losses in a row a little softer.
  function strength(){const l=rule68.level;if(l===1&&fights()<3)return fights()*.35;return Math.max(0,Math.min(2,l+.2*Math.min(5,streak)-(l===1?.2*Math.min(2,losses):0)))}
  // Stages come from a shuffled bag, so none repeats until all ten were seen. A stage picked by hand stays.
  function stage(){if(pinned)return to.id;if(!bag.length)bag=[...Array(10).keys()].filter(i=>i!==to.id).sort(()=>Math.random()-.5);const s=bag.pop();return s===to.id&&bag.length?bag.pop():s}
- function rival(me){met=met.slice(-14);const r=pick(Ln.map(f=>f.id).filter(i=>i!==me&&!met.includes(i)&&i!==Co.profile.id));met.push(r);return r}
+ // Nobody has a set opponent: each one is drawn from everybody, and nobody comes back until fourteen others were met.
+ function draw(me){met=met.slice(-14);const r=pick(Ln.map(f=>f.id).filter(i=>i!==me&&!met.includes(i)&&i!==Co.profile.id));met.push(r);return r}
  const clear=()=>{document.body.classList.remove('res74');plan=''};
  // The versus card first, then the heavy work behind it.
  function behind(a,b,work){if(busy)return;busy=true;load74.cover(a,b);requestAnimationFrame(()=>setTimeout(()=>{busy=false;work()},30))}
- // the next rival is drawn as soon as a match ends, so their file is usually here before the button is pressed
+ // the next opponent is drawn as soon as a match ends, so their file is usually here before the button is pressed
  function fetchAhead(id){body73.want(id);new Image().src=FACE74[id]}
- function look(){const me=ae.profile.id;ahead={me,foe:rival(me),place:stage()};fetchAhead(ahead.foe)}
+ function look(){const me=ae.profile.id;ahead={me,foe:draw(me),place:stage()};fetchAhead(ahead.foe)}
  function meet(me,foe,place,power){const side=ae.i;behind(side?foe:me,side?me:foe,()=>{rule68.ladder=power;if(place!==to.id)to.set74(place);if(ae.profile.id!==me||Co.profile.id!==foe)side?Jr(foe,me,1):Jr(me,foe,0);clear();Ki(false)})}
  function next(){day=null;const me=ae.profile.id;if(ahead?.me!==me||ahead.foe===Co.profile.id)look();const a=ahead;ahead=null;meet(me,a.foe,pinned?to.id:a.place,strength())}
  function again(){clear();if(!day)rule68.ladder=strength();Ki(false)}
  function begin(){day=null;clear();rule68.ladder=strength();Ki(false)}
- // The big button: fight from the menu, the next rival after a win, the same one after a loss.
+ // The big button: fight from the menu, the next opponent after a win, the same one after a loss.
  function go(){if(arcade68.on)return;if(ve==='result'&&plan)plan==='next'?next():again();else begin()}
  function over(win){if(arcade68.on||zt||_t){clear();return}const was=day;lesson68.hush();document.body.classList.add('res74');store68.set('fights74',fights()+1);
   if(win){streak++;losses=0;if(streak>best())store68.set('streak74',streak)}else{streak=0;losses++}
   if(was&&win){const d=store68.get('day74'),t=today();if(!d||d.d!==t)store68.set('day74',{d:t,n:d&&d.d===today(-1)?d.n+1:1})}
-  plan=win?'next':'again';q('#fight').textContent=win?'NEXT FIGHT':'REMATCH';alt.textContent=win?'Rematch':'New rival';
+  plan=win?'next':'again';q('#fight').textContent=win?'NEXT FIGHT':'REMATCH';alt.textContent=win?'Rematch':'New opponent';
   const st=q('#stats67');if(st&&win){const c=document.createElement('div');c.className='hot';c.innerHTML=was?`<b>${store68.get('day74').n}</b>Day streak`:`<b>${streak}</b>${streak>1&&streak>=best()?'Best streak':'Win streak'}`;st.prepend(c);st.children[4]?.remove()}
   label();look();if(win){const n=Fs.get(ahead.foe),b=document.createElement('small');b.textContent='vs '+(n.short||n.name);q('#fight').append(b)}}
  // ---- today's fight: one featured pair and stage for everybody, new at midnight

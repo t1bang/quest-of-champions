@@ -22,14 +22,14 @@ js=swap(js).replace("'art/'+","'a/'+").replace(b,'let A=window.__ai?pX(ae,t):dn?
 head,body=re.search(r'<head>(.*?)</head>',page,re.S).group(1),re.search(r'<body([^>]*)>(.*)</body>',page,re.S).group(2)
 styles=''.join(m.group() for m in re.finditer(r'<style[^>]*>.*?</style>',head,re.S)); scripts=re.findall(r'<script>(.*?)</script>',head+body,re.S); body=re.sub(r'<script[^>]*>.*?</script>','',body,flags=re.S)
 at=dict(re.findall(r'([\w-]+)="([^"]*)"',re.search(r'<html([^>]*)>',page).group(1))); bt=dict(re.findall(r'([\w-]+)="([^"]*)"',re.search(r'<body([^>]*)>',page).group(1)))
-# private build only: it opens on two of the new fighters, and the new ones are marked on the roster  (NEW75)
-NEW75=json.loads((HERE/'look75.json').read_text()); a75='var fX=Ln.slice(0,2)'; assert js.count(a75)==1; js=js.replace(a75,'var fX=["tone","oxmccoy"].map(q=>Ln.find(x=>x.id===q))')
+# private build only: it opens on two of the new fighters, drawn each time, and the new ones are marked on the roster  (NEW75)
+NEW75=json.loads((HERE/'look75.json').read_text()); a75='var fX=[Ln[0],Ln[1+Math.floor(Math.random()*(Ln.length-1))]]'; assert js.count(a75)==1; js=js.replace(a75,'var fX=(L=>{const a=Math.floor(Math.random()*L.length),b=(a+1+Math.floor(Math.random()*(L.length-1)))%L.length;return[L[a],L[b]].map(q=>Ln.find(x=>x.id===q))})(Object.keys(LIST75))')
 styles+='<style>'+','.join(f'#bb-select .bb-roster [data-id="{i}"]:is(:not([data-player]),[data-player=""]):after' for i in NEW75)+'{content:"NEW";position:absolute;z-index:4;top:0;right:0;left:auto;bottom:auto;width:auto;height:auto;inset:0 0 auto auto;font:700 max(8px,min(24cqw,24cqh))/1.25 O,sans-serif;letter-spacing:.04em;background:#ff4d17;color:#fff;padding:0 .4em;border:0;opacity:1;transform:none;pointer-events:none}</style>'
 G='game.js'; (out/G).write_text(js); (out/'boot.js').write_text(swap('\n;\n'.join(scripts))); (out/'markup.txt').write_text(swap(styles+body))
 wrap=lambda pre:'''<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Big Bang Vs. private build</title>
-<meta name="claude:search" content="Big Bang Vs. private build: Tone Da Boss, Dachaman, Tony T and Ox McCoy rebuilt from scratch with solid bodies, real materials and real light. No cel shading. The other 53 fighters still have the old look.">
+<meta name="claude:search" content="Big Bang Vs. private build: Tone Da Boss, Dachaman, Tony T, Ox McCoy, Kirsten, Ti, Soulja GP, JB3, Jory, Saan, Ike Midas, Lou Kane and Jay rebuilt from scratch with solid bodies, real materials and real light. No cel shading. The other 44 fighters still have the old look.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 </head><body style="background:#060a10;color:#cfe3ff"><p id="boot" style="font:16px sans-serif;padding:24px">Loading Big Bang Vs.</p>
 <script>'''+pre+'''
@@ -53,4 +53,15 @@ for r in bare: M.pop(r)
 for r,s in M.items():
     p=out/s; p.parent.mkdir(exist_ok=True)
     if not p.exists() or p.stat().st_size!=(game/r).stat().st_size: shutil.copy(game/r,p); n+=1
+# private build only: a page holds at most 512 files, so each new look travels in two pieces, one piece for the start and one for the big pictures
+for p in out.glob('look-*'): (p.name in M.values()) or p.unlink()
+PK={}
+for i,q in NEW75.items():
+    for part,L in (('a',[q['bin']]+q['lo']),('b',q['hi'])):
+        b=b'BBVSLOOK pieces of one fighter\n\0';b+=b'\0'*(-len(b)%16);tab=[]
+        for n_ in L: d=(game/n_).read_bytes(); tab.append((n_,len(b),len(d))); b+=d
+        nm=f"look-{i}-{part}-{hashlib.sha256(b).hexdigest()[:10]}.bin"; (out/nm).write_bytes(b); PK.update({n_:[nm,o_,z_] for n_,o_,z_ in tab})
+        for n_ in L: (out/n_).unlink(missing_ok=True)
+shim='(()=>{const PK='+json.dumps(PK,separators=(',',':'))+',C={},F=window.fetch;window.fetch=async function(u,o){const n=String(u?.url||u).split("/").pop().split("?")[0],p=PK[n];if(!p)return F.call(this,u,o);if(o?.cache==="reload")delete C[p[0]];const b=await(C[p[0]]??=F.call(this,p[0],o).then(r=>{if(!r.ok)throw Error("Network "+r.status);return r.arrayBuffer()}).catch(e=>{delete C[p[0]];throw e}));return new Response(new Blob([b.slice(p[1],p[1]+p[2])],{type:n.endsWith(".avif")?"image/avif":"application/octet-stream"}))}})();\n'
+(out/'boot.js').write_text(shim+(out/'boot.js').read_text())
 tot=sum(f.stat().st_size for f in out.rglob('*') if f.is_file()); print(len(M),'files, copied',n,'total MB',round(tot/1e6,1),{d:round(sum(f.stat().st_size for f in (out/d).iterdir())/1e6,1) for d in 'ahfb'},'others',[s for s in M.values() if '/' not in s])

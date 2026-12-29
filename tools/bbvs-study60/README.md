@@ -18,7 +18,7 @@ Editable source for the Study 60 changes. They are applied on top of the Study 5
 - `src/lite74.js`, `src/bake74.js`: skeletons and rig numbers made once here, not on the player's device. `bake74.py` writes them.
 - `src/load74.js`: what is fetched when, early shaders, the versus card.
 - `src/view74.js`, `src/soft74.js`, `src/pace74.js`: draws only what is seen, half-size background blur, holds 60 frames a second.
-- `src/first74.js`: straight into the fight, next rival, new stage, streak, today's fight.
+- `src/first74.js`: straight into the fight, a freshly drawn opponent, new stage, streak, today's fight.
 - `src/unzip74.js`: unpacker for iPhones before iOS 16.4.
 - `pics74.py`, `page74.css`: one file per picture, the page's own styles.
 - `bodies/`: how the body files are made.
@@ -26,3 +26,6 @@ Editable source for the Study 60 changes. They are applied on top of the Study 5
 - `edits.py`: every place the bundle is changed. The build stops if an anchor is missing or appears twice.
 
 Build from the Study 59 `index.html` or any later one; it only swaps the bundle name.
+
+- `looks77/`: the second set of new fighters (Kirsten, Ti, Soulja GP, JB3), from pictures to game files. `conf77.py` holds what is special about each one, `make77.py` does the work, `pack77.py` writes the files, `style77.py` lays the loose hair that `src/lock77.js` moves. `old4.py` gave the first four the same mouths, lids and elbows.
+- `pictures77/`: the design pictures and their surface maps, made with open models on our own machine (see CREDITS.txt).

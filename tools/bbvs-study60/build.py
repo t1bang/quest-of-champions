@@ -30,6 +30,7 @@ def build(game,out):
         n=s.count(old)
         if n!=1: raise SystemExit(f'{name}: anchor found {n} times')
         s=s.replace(old,new)
+    assert not re.search(r'rival:"|\.rival\)|bossOf',s)      # nobody has a set opponent: every one is drawn
     return s
 def edits():
     src=lambda n:(HERE/'src'/n).read_text(); J=lambda v:json.dumps(v,separators=(',',':')); t=BASEJS['t']

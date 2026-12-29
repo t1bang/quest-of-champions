@@ -1,78 +1,249 @@
 {
  "tone": {
-  "bin": "look-tone-f0d506e47b.bin",
+  "bin": "look-tone-d4c0423408.bin",
   "hi": [
    "look-tone-bhb-354865303a.avif",
    "look-tone-bhn-6f480a9fb4.avif",
    "look-tone-bhm-4d0fb92c6d.avif",
-   "look-tone-hhb-93dc6b4548.avif",
-   "look-tone-hhn-87b20541ac.avif",
-   "look-tone-hhm-2a0263551b.avif"
+   "look-tone-hhb-3e6e315da5.avif",
+   "look-tone-hhn-25362cb080.avif",
+   "look-tone-hhm-bcfc4e788e.avif"
   ],
   "lo": [
    "look-tone-blb-08f32a6c54.avif",
    "look-tone-bln-277e718fc6.avif",
    "look-tone-blm-5f41550667.avif",
-   "look-tone-hlb-35c37cad51.avif",
-   "look-tone-hln-45aeded37a.avif",
-   "look-tone-hlm-37b5b3992a.avif"
+   "look-tone-hlb-cd31ef0621.avif",
+   "look-tone-hln-3e8350125e.avif",
+   "look-tone-hlm-f654dfc024.avif"
   ]
  },
  "dachaman": {
-  "bin": "look-dachaman-4a76265bf5.bin",
+  "bin": "look-dachaman-b85f1fb498.bin",
   "hi": [
    "look-dachaman-bhb-1e52f0a3d4.avif",
    "look-dachaman-bhn-798dfdeb76.avif",
    "look-dachaman-bhm-b2635d6f5f.avif",
-   "look-dachaman-hhb-0b61fc7ed7.avif",
-   "look-dachaman-hhn-12c2fc3e5c.avif",
-   "look-dachaman-hhm-d6336860a3.avif"
+   "look-dachaman-hhb-2c802c63d1.avif",
+   "look-dachaman-hhn-1807c39165.avif",
+   "look-dachaman-hhm-3cb4403f5e.avif"
   ],
   "lo": [
    "look-dachaman-blb-eeec6654eb.avif",
    "look-dachaman-bln-d5e658c454.avif",
    "look-dachaman-blm-4ed66a6dfe.avif",
-   "look-dachaman-hlb-b8a88a95c9.avif",
-   "look-dachaman-hln-68766a21cb.avif",
-   "look-dachaman-hlm-9a78a9c6fb.avif"
+   "look-dachaman-hlb-7f4695954e.avif",
+   "look-dachaman-hln-b2e0479950.avif",
+   "look-dachaman-hlm-287e2fef7b.avif"
   ]
  },
  "tonyt": {
-  "bin": "look-tonyt-f61a449c23.bin",
+  "bin": "look-tonyt-dc1c30049d.bin",
   "hi": [
    "look-tonyt-bhb-e1b8c0d993.avif",
    "look-tonyt-bhn-a958ebcb84.avif",
    "look-tonyt-bhm-5fe3971512.avif",
-   "look-tonyt-hhb-a3631f5250.avif",
-   "look-tonyt-hhn-f7bf792174.avif",
-   "look-tonyt-hhm-4548bc2809.avif"
+   "look-tonyt-hhb-f01b600c80.avif",
+   "look-tonyt-hhn-c047604a3f.avif",
+   "look-tonyt-hhm-947399d95b.avif"
   ],
   "lo": [
    "look-tonyt-blb-9ecb9394ad.avif",
    "look-tonyt-bln-96019320e9.avif",
    "look-tonyt-blm-1507543ec9.avif",
-   "look-tonyt-hlb-6ea4ebc04b.avif",
-   "look-tonyt-hln-51f5aaeb8d.avif",
-   "look-tonyt-hlm-2ccc939ac0.avif"
+   "look-tonyt-hlb-36f74461e1.avif",
+   "look-tonyt-hln-f61138b43f.avif",
+   "look-tonyt-hlm-3f3da46c44.avif"
   ]
  },
  "oxmccoy": {
-  "bin": "look-oxmccoy-d34a9cce92.bin",
+  "bin": "look-oxmccoy-5b0d56cea3.bin",
   "hi": [
    "look-oxmccoy-bhb-d1e2796acb.avif",
    "look-oxmccoy-bhn-7c47ae0fb5.avif",
    "look-oxmccoy-bhm-4a972051e7.avif",
-   "look-oxmccoy-hhb-7e726f8f4d.avif",
-   "look-oxmccoy-hhn-46c6d7b8b5.avif",
-   "look-oxmccoy-hhm-94035c0b9a.avif"
+   "look-oxmccoy-hhb-98375d214e.avif",
+   "look-oxmccoy-hhn-6d4eeccb0f.avif",
+   "look-oxmccoy-hhm-d904a0bb4e.avif"
   ],
   "lo": [
    "look-oxmccoy-blb-261d153f0a.avif",
    "look-oxmccoy-bln-141da4188a.avif",
    "look-oxmccoy-blm-099ec4ce62.avif",
-   "look-oxmccoy-hlb-94490b420d.avif",
-   "look-oxmccoy-hln-26626c10bf.avif",
-   "look-oxmccoy-hlm-20459e343c.avif"
+   "look-oxmccoy-hlb-9651a1770a.avif",
+   "look-oxmccoy-hln-b6a45ec96e.avif",
+   "look-oxmccoy-hlm-fd529136b8.avif"
+  ]
+ },
+ "windsay": {
+  "bin": "look-windsay-2326b12aef.bin",
+  "hi": [
+   "look-windsay-bhb-2ffb09d1d3.avif",
+   "look-windsay-bhn-0f244f0a81.avif",
+   "look-windsay-bhm-39416c5f5e.avif",
+   "look-windsay-hhb-6006418268.avif",
+   "look-windsay-hhn-2aeda2cb49.avif",
+   "look-windsay-hhm-d20cc79295.avif"
+  ],
+  "lo": [
+   "look-windsay-blb-caf53b8e83.avif",
+   "look-windsay-bln-05427419b3.avif",
+   "look-windsay-blm-eb3e73d092.avif",
+   "look-windsay-hlb-357fcf73df.avif",
+   "look-windsay-hln-1d9e7a1e20.avif",
+   "look-windsay-hlm-2048b60cdb.avif"
+  ]
+ },
+ "ti": {
+  "bin": "look-ti-7722cddcc5.bin",
+  "hi": [
+   "look-ti-bhb-2f685a6826.avif",
+   "look-ti-bhn-1454f78957.avif",
+   "look-ti-bhm-de6be33fe5.avif",
+   "look-ti-hhb-930458d5df.avif",
+   "look-ti-hhn-6220a490f5.avif",
+   "look-ti-hhm-06a7a5bfe5.avif"
+  ],
+  "lo": [
+   "look-ti-blb-f5e72bd595.avif",
+   "look-ti-bln-f2aedfded8.avif",
+   "look-ti-blm-f72d6ac818.avif",
+   "look-ti-hlb-9dd36c13e0.avif",
+   "look-ti-hln-3b394b08d6.avif",
+   "look-ti-hlm-1a35dfc011.avif"
+  ]
+ },
+ "souljagp": {
+  "bin": "look-souljagp-e1d07223f2.bin",
+  "hi": [
+   "look-souljagp-bhb-575e45eee1.avif",
+   "look-souljagp-bhn-cd5b5c55e8.avif",
+   "look-souljagp-bhm-efc7e2ed19.avif",
+   "look-souljagp-hhb-2a5d4cd177.avif",
+   "look-souljagp-hhn-cfce25b4b3.avif",
+   "look-souljagp-hhm-b7ddfe34ae.avif"
+  ],
+  "lo": [
+   "look-souljagp-blb-35292308a9.avif",
+   "look-souljagp-bln-c4fa45b4c7.avif",
+   "look-souljagp-blm-043392604d.avif",
+   "look-souljagp-hlb-731de2ef4a.avif",
+   "look-souljagp-hln-5ac3168d1f.avif",
+   "look-souljagp-hlm-d97387f8b6.avif"
+  ]
+ },
+ "jbiii": {
+  "bin": "look-jbiii-ebe7195716.bin",
+  "hi": [
+   "look-jbiii-bhb-536f1b1abd.avif",
+   "look-jbiii-bhn-5d35fcf094.avif",
+   "look-jbiii-bhm-fedfbf1a5e.avif",
+   "look-jbiii-hhb-11bbf06ca6.avif",
+   "look-jbiii-hhn-f5bb60c927.avif",
+   "look-jbiii-hhm-02ea1ad897.avif"
+  ],
+  "lo": [
+   "look-jbiii-blb-6a663928bc.avif",
+   "look-jbiii-bln-117b5cfe7b.avif",
+   "look-jbiii-blm-585b34c24e.avif",
+   "look-jbiii-hlb-b1240724fa.avif",
+   "look-jbiii-hln-10261e0f6e.avif",
+   "look-jbiii-hlm-329e0706c6.avif"
+  ]
+ },
+ "saan": {
+  "bin": "look-saan-d90b0adbb4.bin",
+  "hi": [
+   "look-saan-bhb-63df1979c6.avif",
+   "look-saan-bhn-cbfcd25834.avif",
+   "look-saan-bhm-ecfde8da34.avif",
+   "look-saan-hhb-49dde25a7b.avif",
+   "look-saan-hhn-e6f406de42.avif",
+   "look-saan-hhm-c39a79da81.avif"
+  ],
+  "lo": [
+   "look-saan-blb-f688a9724b.avif",
+   "look-saan-bln-8e0c16ad80.avif",
+   "look-saan-blm-66eef57818.avif",
+   "look-saan-hlb-3f3d8bca30.avif",
+   "look-saan-hln-fd0b4b3067.avif",
+   "look-saan-hlm-1adc3c19cc.avif"
+  ]
+ },
+ "ikemidas": {
+  "bin": "look-ikemidas-8b9d6a4c7b.bin",
+  "hi": [
+   "look-ikemidas-bhb-09c47415d1.avif",
+   "look-ikemidas-bhn-83bd1ec5e4.avif",
+   "look-ikemidas-bhm-656a07c56d.avif",
+   "look-ikemidas-hhb-44d3694eb4.avif",
+   "look-ikemidas-hhn-c958995de8.avif",
+   "look-ikemidas-hhm-22a99cb981.avif"
+  ],
+  "lo": [
+   "look-ikemidas-blb-3808d5a50e.avif",
+   "look-ikemidas-bln-5c1a246cd6.avif",
+   "look-ikemidas-blm-c8f5d566ad.avif",
+   "look-ikemidas-hlb-8a79dfd42e.avif",
+   "look-ikemidas-hln-dba6543ee0.avif",
+   "look-ikemidas-hlm-473d4566ca.avif"
+  ]
+ },
+ "jay": {
+  "bin": "look-jay-8ce16e6b23.bin",
+  "hi": [
+   "look-jay-bhb-2252c9af04.avif",
+   "look-jay-bhn-7b7283b4c0.avif",
+   "look-jay-bhm-04f90be5e3.avif",
+   "look-jay-hhb-1d63f57fec.avif",
+   "look-jay-hhn-d8ee749d65.avif",
+   "look-jay-hhm-382a345d03.avif"
+  ],
+  "lo": [
+   "look-jay-blb-bf91abed6a.avif",
+   "look-jay-bln-e191569b14.avif",
+   "look-jay-blm-cf48611deb.avif",
+   "look-jay-hlb-c47145db18.avif",
+   "look-jay-hln-476e912114.avif",
+   "look-jay-hlm-c27b51cc99.avif"
+  ]
+ },
+ "loukane": {
+  "bin": "look-loukane-5096f2c4c1.bin",
+  "hi": [
+   "look-loukane-bhb-f773d04a04.avif",
+   "look-loukane-bhn-acc13ce550.avif",
+   "look-loukane-bhm-83678dd72d.avif",
+   "look-loukane-hhb-cc37d21244.avif",
+   "look-loukane-hhn-87d197f895.avif",
+   "look-loukane-hhm-9e75da3d5b.avif"
+  ],
+  "lo": [
+   "look-loukane-blb-6ac584467e.avif",
+   "look-loukane-bln-d6b5402e40.avif",
+   "look-loukane-blm-e6e39f8956.avif",
+   "look-loukane-hlb-9d931d9267.avif",
+   "look-loukane-hln-0236669a99.avif",
+   "look-loukane-hlm-63d76154df.avif"
+  ]
+ },
+ "jory": {
+  "bin": "look-jory-5495619faf.bin",
+  "hi": [
+   "look-jory-bhb-97e0ab885b.avif",
+   "look-jory-bhn-cd7cfc9aca.avif",
+   "look-jory-bhm-18ed04764c.avif",
+   "look-jory-hhb-7649788315.avif",
+   "look-jory-hhn-7606d58d27.avif",
+   "look-jory-hhm-f0b6a1d95a.avif"
+  ],
+  "lo": [
+   "look-jory-blb-ab140b1a62.avif",
+   "look-jory-bln-b4148f7a7a.avif",
+   "look-jory-blm-b51a6f736a.avif",
+   "look-jory-hlb-a2dfedd529.avif",
+   "look-jory-hln-6a6ab13285.avif",
+   "look-jory-hlm-3f3af5f7d0.avif"
   ]
  }
 }

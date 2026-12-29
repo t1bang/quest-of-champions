@@ -6,6 +6,12 @@ Fighter bodies
   http://www.apache.org/licenses/LICENSE-2.0). The meshes in this folder are
   modified: refitted to our skeleton, dressed, simulated and simplified.
 
+  The design pictures behind Kirsten, Ti, Soulja GP and JB3 were made with
+  FLUX.2 [klein] 4B by Black Forest Labs, and their surface maps with
+  YOSO-normal by Stable-X (both Apache License 2.0).
+  The surface maps of Jory, Saan, Ike Midas, Lou Kane and Jay were made with
+  YOSO-normal too.
+
 Fight motion
   Retargeted from the CMU Graphics Lab Motion Capture Database
   (mocap.cs.cmu.edu, free for all uses). BVH conversion by B. Hahne.

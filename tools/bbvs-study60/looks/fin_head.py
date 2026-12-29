@@ -129,6 +129,7 @@ def bleed(img,have):
     """fill the empty texels from the nearest used one"""
     from scipy.ndimage import distance_transform_edt
     i=distance_transform_edt(~have,return_distances=False,return_indices=True); return img[i[0],i[1]]
+HT={}      # corners for heads whose hair is part of the skull
 def make_head(k,T=2048,log=True):
     t0=time.time(); turncam(CH[k]['yaw']); d=np.load(O+k+'_h1.npz'); X,F,cav,acts,tube=d['X'],d['F'],d['cav'],d['acts'].astype(float),d['tube']; s=float(d['s']); eyes=list(zip(d['eyeC'],d['eyeR'])); LP=[d['eye0'],d['eye1']]; ml=d['mouth']; Vw=HV(k); S=Vw.S; rng=np.random.default_rng(3); parts=[]; nA=len(ACTS)
     if k in PC and k!='oxh': X=tuck(k,X,F,None)
@@ -152,7 +153,7 @@ def make_head(k,T=2048,log=True):
     for l in LP: q=np.maximum(q,1+14*np.exp(-(cKDTree(X[l]).query(X)[0]/.05)**2))
     q=np.maximum(q,1+10*np.exp(-(cKDTree(X[ml]).query(X)[0]/.07)**2)); q=np.maximum(q,1+3*np.exp(-(np.linalg.norm((X-front-[0,.17,0])*[1,.7,.7],axis=1)/.12)**2)); q=np.where(cav>.5,np.minimum(q,.4),q)
     if k in PC: q=np.where(~np.isin(np.arange(len(X)),np.unique(useF[grow(useF,h[:len(useF)],len(X),0)])),.3,q)
-    Xo=X+.6*D[:,1]; No=vnorm(Xo,F); x,f=light(Xo,Fs,10500,q); no=vnorm(x,f); a=nearcarry(Xo,No,np.column_stack([D.reshape(len(X),-1),cav,tube,N]),x,no); x=x-.6*a[:,3:6]; n=nrm(a[:,3*nA+2:3*nA+5]); add('skin',x,f,a[:,:3*nA].reshape(-1,nA,3),'pic',[0,5],1.,None,n); parts[-1]['hi']=(X,F,N); cv0=a[:,3*nA]; full=parts.pop()
+    Xo=X+.6*D[:,1]; No=vnorm(Xo,F); x,f=light(Xo,Fs,HT.get(k,10500),q); no=vnorm(x,f); a=nearcarry(Xo,No,np.column_stack([D.reshape(len(X),-1),cav,tube,N]),x,no); x=x-.6*a[:,3:6]; n=nrm(a[:,3*nA+2:3*nA+5]); add('skin',x,f,a[:,:3*nA].reshape(-1,nA,3),'pic',[0,5],1.,None,n); parts[-1]['hi']=(X,F,N); cv0=a[:,3*nA]; full=parts.pop()
     for nm,sel,dn_ in(('skin',(cv0[f]<=.5).any(1),1.),('mouth',(cv0[f]>.5).all(1),.33)): g_=f[sel]; xx_,ff_,u_=drop2(x,g_); q_=dict(full); q_.update(name=nm,X=xx_,F=ff_,N=n[u_],D=full['D'][u_],dens=dn_,cav=cv0[u_]*(nm=='mouth')); parts.append(q_)
     if k in PC:
         hp=grow(PF,h[len(useF):len(useF)+len(PF)],len(PX),2); fp=PF[hp]

@@ -32,8 +32,7 @@ var arcade68=(()=>{
  const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
  const cleared=()=>store68.get('cleared',{})||{},count=()=>Object.keys(cleared()).filter(k=>Fs.has(k)).length;
  const label=()=>{const b=document.querySelector('#arcade68');if(b)b.innerHTML='Arcade <span>'+count()+'/57</span>'};
- const bossOf=id=>id==='tone'?'windsay':'tone';
- function fresh(){const id=ae.profile.id,boss=bossOf(id),rival=Fs.get(id).rival,ok=x=>x!==id&&x!==boss;let pool=shuffle(Ln.map(p=>p.id)).filter(x=>ok(x)&&x!==rival).slice(0,8);if(ok(rival)&&Fs.has(rival)){pool.length=7;pool.push(rival)}
+ function fresh(){const id=ae.profile.id,all=shuffle(Ln.map(p=>p.id).filter(x=>x!==id)),boss=id==='tone'?all[8]:'tone',pool=all.filter(x=>x!==boss).slice(0,8);
   const places=shuffle([0,1,2,3,5,6,7,8,9]);run={id,order:[...pool,boss],places:[...places.slice(0,8),4],step:0,cont:0,time:0,level:rule68.level};save()}
  const save=()=>store68.set('run',run);
  const valid=r=>r&&Fs.has(r.id)&&Array.isArray(r.order)&&r.order.length===9&&r.order.every(x=>Fs.has(x)&&x!==r.id)&&r.step>=0&&r.step<9;
@@ -41,14 +40,14 @@ var arcade68=(()=>{
  function open(){on=true;document.body.classList.add('arc68');root.hidden=false;root.className='';root.replaceChildren();Ka()}
  function path(){const p=document.createElement('div');p.className='path';run.order.forEach((id,i)=>{const s=document.createElement('span');s.className=(i<run.step?'done':i===run.step?'now':'')+(i===8?' boss':'');s.title=Fs.get(id).name;s.append(tile(id));p.append(s)});return p}
  const strength=()=>Math.max(0,Math.min(2,run.level-.65+run.step*.15));
- function ladder(){open();const foe=run.order[run.step];first74.fetchAhead(foe);const boss=run.step===8,m=document.createElement('div');m.className='mid';m.innerHTML=`<h2><small>${boss?'FINAL BOSS':run.step===7?'YOUR RIVAL':'FIGHT '+(run.step+1)+' OF 9'}</small>Arcade</h2>`;
+ function ladder(){open();const foe=run.order[run.step];first74.fetchAhead(foe);const boss=run.step===8,m=document.createElement('div');m.className='mid';m.innerHTML=`<h2><small>${boss?'FINAL BOSS':'FIGHT '+(run.step+1)+' OF 9'}</small>Arcade</h2>`;
   m.append(path());const st=document.createElement('div');st.style.cssText='color:#ffcf8a;letter-spacing:.06em;text-transform:uppercase';st.textContent=yi[run.places[run.step]][1]+'  •  '+rule68.NAMES[run.level];m.append(st);
   const r=document.createElement('div');r.className='row68';primary=fight;back=quit;r.append(mk68('go','Fight',fight),mk68('','Menu',quit));m.append(r);root.append(side('you',run.id,'You'),side('foe',foe,boss?'Boss':'Next'),m)}
   function fight(){first74.behind(run.id,run.order[run.step],()=>{if(!on)return;root.hidden=true;document.body.classList.remove('arc68');Jr(run.id,run.order[run.step],0);home??=to.id;to.choose(run.places[run.step]);rule68.ladder=strength();for(const f of Ht)f.boss68=false;Co.boss68=run.step===8;Ki(false);if(run.step===8)Oi('FINAL BOSS',1.1)})}
  // Called when a match is decided.
  function over(win){if(!on||zt)return;run.time+=duel67.stat.time;document.body.classList.add('arc68');wait=win?2.6:2.0;wait*=win?1:-1;if(win&&run.step<8)first74.fetchAhead(run.order[run.step+1])}
  function tick(dt){if(!wait||ve!=='result')return;const w=wait>0;wait-=Math.sign(wait)*dt;if(w?wait>0:wait<0)return;wait=0;if(w){run.step++;if(run.step>8){done()}else{save();ladder()}}else lose()}
- function lose(){open();const m=document.createElement('div');m.className='mid';m.innerHTML=`<h2><small>${esc(Fs.get(run.order[run.step]).name)} wins</small>Continue?</h2>`;m.append(path());const go=()=>{run.cont++;save();fight()};primary=go;back=quit;const r=document.createElement('div');r.className='row68';r.append(mk68('go','Try again',go),mk68('','Menu',quit));m.append(r);root.append(side('you',run.id,'You'),side('foe',run.order[run.step],run.step===8?'Boss':'Rival'),m)}
+ function lose(){open();const m=document.createElement('div');m.className='mid';m.innerHTML=`<h2><small>${esc(Fs.get(run.order[run.step]).name)} wins</small>Continue?</h2>`;m.append(path());const go=()=>{run.cont++;save();fight()};primary=go;back=quit;const r=document.createElement('div');r.className='row68';r.append(mk68('go','Try again',go),mk68('','Menu',quit));m.append(r);root.append(side('you',run.id,'You'),side('foe',run.order[run.step],run.step===8?'Boss':'CPU'),m)}
  function done(){const id=run.id,c=cleared(),lv=run.level,had=c[id]!==undefined;c[id]=Math.max(lv,c[id]??0);store68.set('cleared',c);store68.set('run',null);const [t,x]=ends68[id]||['Champion of Cedar Rapids','The belt goes home with '+Fs.get(id).name+'.'],s=Math.floor(run.time%60),r0=run;
   open();root.className='ending';const e=document.createElement('div');e.className='end';e.innerHTML=`<h2><small>Arcade champion</small>${esc(t)}</h2><p>${esc(x)}</p><small>${Math.floor(run.time/60)}:${String(s).padStart(2,'0')} fight time  •  ${run.cont} continue${run.cont===1?'':'s'}  •  ${rule68.NAMES[lv]}<br>${count()} of 57 endings${had?'':'  •  new'}</small>`;
   const r=document.createElement('div');r.className='row68';primary=quit;back=quit;r.append(mk68('go','Finish',quit));e.append(r);root.append(side('you',id,'Champion'),e);label();bf(523,.5,'triangle',.16,1046);setTimeout(()=>bf(784,.7,'triangle',.14,1568),240)}
@@ -65,7 +64,7 @@ var lesson68=(()=>{
  const card=document.createElement('div');card.id='les68card';card.hidden=true;document.body.append(box,skip,card);
  let on=false,step=0,ok=0,t=0,wait=0,sent=0,far=0,chased=false,after=null,seen=!!store68.get('lesson'),live=false,plan=[],at=0,shown=false;
  const S=[
-  {b:'stick',T:'Move in',p:'Push the stick toward your rival',k:'Hold <b>W</b> to walk to your rival',g:'Push the left stick forward'},
+  {b:'stick',T:'Move in',p:'Push the stick toward your opponent',k:'Hold <b>W</b> to walk to your opponent',g:'Push the left stick forward'},
   {b:'punch',T:'Punch combo',p:'Tap <b>Punch</b> 3 times',k:'Press <b>J</b>, then <b>K</b>, then <b>L</b>',g:'Press <b>X, Y, RB</b> (□ △ R1)'},
   {b:'guard',T:'Guard',p:'Hold <b>Guard</b> and block a hit',k:'Hold <b>Shift</b> and block a hit',g:'Hold <b>LT</b> (L2) and block a hit'},
   {b:'kick',T:'Launch',p:'Tap <b>Punch, Punch, Kick</b>',k:'Press <b>W + L</b> to launch',g:'Forward + <b>RB</b> (R1)'},
@@ -108,6 +107,6 @@ var ui68pad=t=>{if(arcade68?.active){arcade68.pad(t);return true}if(lesson68?.ca
  const pair=document.createElement('div');pair.className='pair68';arc.after(pair);pair.append(R,T);
  const g=q('#graphics');g&&g.before(rule68.button(g.className));const les=document.createElement('button');les.type='button';les.textContent='30-SECOND LESSON';les.onclick=()=>{arcade68.on&&arcade68.quit();lesson68.start()};q('#airDrill')?.before(les);
  for(const e of document.querySelectorAll('#help-wrap p'))if(/Spend two to escape/.test(e.textContent))e.innerHTML=e.innerHTML.replace(/Spend two to escape a combo or three/,'Spend one to break out of a combo, two for a beam, or three');
- const p=q('#help-wrap p');if(p&&/hold Jab/i.test(p.textContent))p.textContent='Win two rounds to take the match. Mix punches and kicks. Repeating one move makes it weaker. Launch your rival, then chase them into the air.';
+ const p=q('#help-wrap p');if(p&&/hold Jab/i.test(p.textContent))p.textContent='Win two rounds to take the match. Mix punches and kicks. Repeating one move makes it weaker. Launch your opponent, then chase them into the air.';
  rule68.set(rule68.level);window.addEventListener('keydown',e=>{if(arcade68.key(e)||lesson68.key(e))e.stopImmediatePropagation()},true);
  queueMicrotask(()=>arcade68.label())})();
