@@ -12,8 +12,17 @@ def sculptall(k): subprocess.run([sys.executable,'joints77.py',k],check=True,cwd
 def place(k):
     """where the head sits on the body: size from the picture match, then the neck decides"""
     c=conf77.C[k]; f=O+'place.json'; P=json.load(open(f)); P[k]=place77.run(k)[0] if 'place' not in c else c['place']; json.dump(P,open(f,'w')); print(k,'head at',P[k])
+def hoodie(B,k):
+    import hood91
+    n=conf77.C[k]['evenedge']; pl=B.headbox(); q=np.load(O+HEAD[k]+('_h0.npz' if os.path.exists(O+HEAD[k]+'_h0.npz') else '_h1.npz')); sk=[L for L in B.L if L['name']=='skin'][0]; H=q['X']*pl['s']+np.array(pl['t']); h_=(H-B.ring['c'])@B.ring['ax']; Hf=q['F'][(h_[q['F']]>-.002).all(1)]; u_=np.unique(Hf); m_=np.zeros(len(H),int); m_[u_]=np.arange(len(u_)); H,Hf=H[u_],m_[Hf]
+    X0_=[L['X'].copy() for L in B.L if L['name']==n][0]
+    for L in B.L:
+        if L['name']==n and conf77.C[k].get('shorter'): y0,up=conf77.C[k]['shorter']; X=L['X']; lo=X[:,1].min(); t_=np.clip((y0-X[:,1])/(y0-lo),0,1); L['X']=X+np.array([0,1.,0])*(up*t_*(np.abs(X[:,0])<.17))[:,None]; print('   jersey shorter by',up)
+        if L['name']==n: q_=[(sk['X'],sk['F']),(H,Hf)]; hood91.smooth(L); hood91.lift(L,q_); hood91.smooth(L,K=dict(neck=10,sleeve=2,hem=7)); hood91.lift(L,q_)
+    from scipy.spatial import cKDTree
+    X1_=[L['X'] for L in B.L if L['name']==n][0]; d_,j_=cKDTree(X0_).query(B.full[0]); w_=np.clip((.014-d_)/.006,0,1)[:,None]; B.full=(B.full[0]+(X1_-X0_)[j_]*w_,)+tuple(B.full[1:])      # what hair and chains lie on moves along
 def body(k):
-    c=conf77.C[k]; B=Body(k).build(c.get('ring',.40),c.get('tilt',0.)); import shoe77; shoe77.fit(B,k); import elbow77; elbow77.fit(B,c.get('elbow')); pl=B.headbox(); h=HEAD[k]; d=weldhead(k,h,B.ring,pl['s'],pl['t'],c.get('hb',.05)); return B,pl,h,d
+    c=conf77.C[k]; B=Body(k).build(c.get('ring',.40),c.get('tilt',0.)); hoodie(B,k) if c.get('evenedge') else None; import shoe77; shoe77.fit(B,k); import elbow77; elbow77.fit(B,c.get('elbow')); pl=B.headbox(); h=HEAD[k]; d=weldhead(k,h,B.ring,pl['s'],pl['t'],c.get('hb',.05)); return B,pl,h,d
 def preview(k,B,pl,out):
     import face
     d=np.load(O+HEAD[k]+'_h1.npz'); XH=d['X']*pl['s']+pl['t']; L=B.L; X=np.vstack([p['X'] for p in L]+[XH]); off=np.r_[0,np.cumsum([len(p['X']) for p in L])]; F=np.vstack([p['F']+a for p,a in zip(L,off)]+[d['F']+off[-1]]); C={'top':(80,200,120),'pants':(200,170,60),'shoes':(230,230,230),'skin':(130,160,220),'vest':(90,150,200)}; col=np.vstack([np.tile(np.array(C[p['name']],float),(len(p['X']),1)) for p in L]+[np.tile([150.,175,225],(len(XH),1))]); c=B.ring['c']; a=[face.close(X,F,y,p,(0,.57,1.22),620,col=col) for y,p in((0,0),(-45,0),(-90,0),(180,0))]; b=[face.close(X,F,y,p,(0,c[1]-.05,.42),620,col=col) for y,p in((0,0),(-45,0),(-90,0),(160,5))]; cv2.imwrite(out,np.vstack([np.hstack(a),np.hstack(b)]))

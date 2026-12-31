@@ -45,6 +45,10 @@ const body73=(()=>{
  // ---- per frame
  const q0=Q(),q1=Q(),q2=Q(),q3=Q(),d0=V(),d1=V(),v0=V(),v1=V(),DN=new It.Vector3(0,-1,0);
  const spin=(o,ax,a)=>o.setFromAxisAngle(ax,a);
+ // the new look closes its hands for real: knuckles out, fingers tucked in, thumb locked across them
+ const tight=c=>{c=cl((c-.52)/.40);return c*c*(3-2*c)};
+ // a closed fist stays in line with the forearm, an open hand may bend as it likes. q0 is the straight hand, tw its turn round the arm
+ function straight(r,s,ax,tw,q){const c=tight(r.curl[s]);if(c<=0)return;q1.copy(q0).conjugate().premultiply(q);q2.copy(q1).multiply(spin(q3,ax,-tw));if(q2.w<0)q2.set(-q2.x,-q2.y,-q2.z,-q2.w);const a=2*Math.acos(Math.min(1,q2.w)),m=1.5-1.12*c;if(a<1e-3)return;const b=a/Math.cbrt(1+(a/m)**3);q3.identity().slerp(q2,b/a);r.sq[IX['Hand'+s]].copy(q3).multiply(spin(q2,ax,tw)).multiply(q0)}
  function twistOf(q,ax){let w=q.w,d=q.x*ax.x+q.y*ax.y+q.z*ax.z;if(w<0){w=-w;d=-d}return 2*Math.atan2(d,w)}
  function pose(t){
   const r=t.rig73;if(!r)return;const {h,list,qw,pw,sq,sp,dq}=r;
@@ -58,13 +62,14 @@ const body73=(()=>{
    limb(C,S,'Arm',.14);
    q0.copy(h.bq[IX['Fore0'+s]]).conjugate().multiply(h.bq[IX['Hand'+s]]).premultiply(qw[F]);d1.copy(DN).applyQuaternion(qw[F]);q2.copy(q0).conjugate().premultiply(qw[H]);const tw=twistOf(q2,d1);
    set('Fore0'+s,q3.copy(spin(q2,d1,tw*.22)).multiply(qw[F]),pw[F]);set('Fore1'+s,q3.copy(spin(q2,d1,tw*.68)).multiply(qw[F]),pw[F]);
-   v0.copy(d1).multiplyScalar(r.fore[s]).add(pw[F]);set('Hand'+s,qw[H],v0);
-   const HI=IX['Hand'+s];let curl=0;
+   v0.copy(d1).multiplyScalar(r.fore[s]).add(pw[F]);set('Hand'+s,qw[H],v0);if(r.fist)straight(r,s,d1,tw,qw[H]);
+   const HI=IX['Hand'+s];let curl=0,shut=0;
    for(const f of FING){
     let pi=HI;const sg=s==='R'?1:-1;
     for(let j=0;j<3;j++){const n=f+s+['','PIP','DIP'][j],i=IX[n],b=at[n];sp[i].copy(r.off[i]).applyQuaternion(sq[pi]).add(sp[pi]);
-     if(f==='Thumb'){const c=r.curl[s],e=THUMB[j];v0.set(e[0]*sg,e[1]*sg,e[2]);const an=v0.length();spin(q1,v0.multiplyScalar(1/an),an*c);sq[i].copy(sq[pi]).multiply(r.rel[i]).multiply(q1)}
-     else{sq[i].multiplyQuaternions(sq[pi],list[b].b.quaternion);if(j===0&&(f==='Index'||f==='Middle'))curl+=2*Math.acos(Math.min(1,Math.abs(list[b].b.quaternion.w)))/2}
+     if(f==='Thumb'){const c=r.curl[s],e=THUMB[j];v0.set(e[0]*sg,e[1]*sg,e[2]);const an=v0.length();spin(q1,v0.multiplyScalar(1/an),an*c).premultiply(r.rel[i]);if(j===0)shut=tight(c)}
+     else{q1.copy(list[b].b.quaternion);const a=2*Math.acos(Math.min(1,Math.abs(q1.w)));if(j===0){if(f==='Index'||f==='Middle')curl+=a/2;shut=tight(a*180/Math.PI/72)}}
+     if(r.fist&&shut>0)q1.slerp(r.fist[i],shut);sq[i].multiplyQuaternions(sq[pi],q1);
      pi=i}
    }
    r.curl[s]=cl(curl*180/Math.PI/72);

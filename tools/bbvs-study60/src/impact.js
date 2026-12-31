@@ -10,8 +10,8 @@ var impact60=(()=>{
  const soft75={value:0},mat=new It.ShaderMaterial({uniforms:{soft75},transparent:true,depthWrite:false,blending:It.CustomBlending,blendSrc:It.OneFactor,blendDst:It.OneMinusSrcAlphaFactor,
   vertexShader:`attribute vec4 at,look;attribute vec3 ink,run;varying vec2 q;varying vec4 L;varying vec3 C;
    void main(){q=uv*2.-1.;L=look;C=ink;vec4 o=viewMatrix*vec4(at.xyz,1.);float s=sin(look.w),c=cos(look.w);vec2 p=position.xy;
-    if(look.x>3.5||(look.x>1.5&&look.x<2.5)){vec3 v=mat3(viewMatrix)*run;vec2 d=normalize(v.xy+vec2(1e-4));float len=look.x>3.5?min(length(v.xy)*.13,1.9):min(length(v.xy)*.03,.2);
-     o.xy+=d*p.x*(at.w+len)+vec2(-d.y,d.x)*p.y*at.w*(look.x>3.5?.10:.8);}
+    if(look.x>3.5||(look.x>1.5&&look.x<2.5)){vec3 v=mat3(viewMatrix)*run;vec2 d=normalize(v.xy+vec2(1e-4));float len=look.x>3.5?min(length(v.xy)*.034,.46):min(length(v.xy)*.03,.2);
+     o.xy+=d*p.x*(at.w+len)+vec2(-d.y,d.x)*p.y*at.w*(look.x>3.5?.13:.8);}
     else {p*=at.w;if(look.x>2.5)p.y*=.25+.75*abs(cos(look.w*2.3));o.xy+=vec2(p.x*c-p.y*s,p.x*s+p.y*c);}
     gl_Position=projectionMatrix*o;}`,
   fragmentShader:`varying vec2 q;varying vec4 L;varying vec3 C;uniform float soft75;
@@ -31,7 +31,7 @@ var impact60=(()=>{
       c=r<.34?vec3(2.1,1.75,.85):r<.58?vec3(1.85,.98,.16):r<.82?vec3(1.5,.40,.035):r<.94?vec3(.78,.085,.012):vec3(.10,.012,.01);a=1.-smoothstep(.80,1.,age);add=.05;}
     else if(L.x<2.5){float r=length(q);if(r>1.)discard;a=(1.-r)*(1.-age);c=mix(C,vec3(3.),smoothstep(.55,0.,r));add=1.;}
     else if(L.x<3.5){if(abs(q.x)>.86||abs(q.y)>.86-.3*q.x*L.z)discard;c*=q.y>.1?1.12:.72;a=1.-smoothstep(.8,1.,age);}
-    else {float r=abs(q.y);a=(1.-r)*(1.-smoothstep(.2,1.,abs(q.x)))*(1.-age)*.75;add=.7;}
+    else {float r=abs(q.y),e=1.-abs(q.x),h=max(0.,1.-r/max(.05,e));a=h*h*smoothstep(0.,.45,e)*smoothstep(0.,.25,age)*(1.-age)*.34;add=.45;}
     gl_FragColor=vec4(c,1.);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
@@ -41,6 +41,10 @@ var impact60=(()=>{
  function put(kind,p,v,size,life,color,o={}){const c=new It.Color(color);if(o.gain)c.multiplyScalar(o.gain);
   const n={kind,p:p.clone(),v:v.clone(),size,life,age:0,c,seed:rnd(),spin:R(-3,3)*(o.spin??1),rot:rnd()*6.28,grow:o.grow??.8,drag:o.drag??2.5,g:o.g??0};
   if(pool.length<MAX)pool.push(n);else{pool[cursor]=n;cursor=(cursor+1)%MAX}}
+ // wind left behind a thrown body: always on the side he comes from and round him, never over him
+ const w0=V(),w1=V(),w2=V();
+ function wake(f){w0.set(f.vx,f.vy,f.vz);const v=w0.length();if(v<1)return;w0.divideScalar(v);w1.set(-w0.z,0,w0.x);if(w1.lengthSq()<.01)w1.set(1,0,0);w1.normalize();w2.crossVectors(w0,w1);const a=rnd()*6.283,r=R(.34,.62),o=Math.max(0,w0.y);
+  put(4,V(f.x,f.y+.85,f.z).addScaledVector(w0,-R(.55,.95)-.35*Math.abs(w0.y)).addScaledVector(w1,Math.cos(a)*r).addScaledVector(w2,Math.sin(a)*r*.8),w0.clone().multiplyScalar(v*.22),R(.16,.28),.17,0xf3efe8,{gain:1.1,drag:0,grow:0})}
  // Ground character for each arena: rubble, torn surface, dust and chip colours.
  const wood={rock:[0xb07c46,0x8b5c30,0xc99a5e,0x6d4522,0xa56f3b],top:0xd9481c,deep:0x2a160c,dust:0xe9c79c,chip:0xe2612d,long:1};
  const asphalt={rock:[0x35363c,0x2a2b31,0x46474e,0x3c3c43,0x55565c],top:0x24252b,deep:0x0b0b10,dust:0xa9a6ad,chip:0x5a5a62};
@@ -103,7 +107,7 @@ var impact60=(()=>{
     let v=Math.hypot(f.vx,f.vz);
     // Hard blowbacks keep their speed on the way out, so the edge of the stage is in reach.
     if(f.drive&&f.stun>0&&!h&&!(f.arc70&&f.y>.02)&&v>2.4&&v<17&&(f.x*f.vx+f.z*f.vz)>0){const k=Math.exp(CARRY*dt*(.35+.65*(f.drive.power||0)));f.vx*=k;f.vz*=k;v*=k}
-    if(f.drive&&(v>4||Math.abs(f.vy)>5)&&(b.trail-=dt)<=0){b.trail=.028;put(4,V(f.x+R(-.35,.35),f.y+R(.3,1.5),f.z+R(-.35,.35)),V(f.vx,f.vy,f.vz).multiplyScalar(.9),R(.22,.42),.2,f.drive.color??0xffffff,{gain:2.4,drag:0,grow:0});
+    if(f.drive&&(v>4||Math.abs(f.vy)>5)&&(b.trail-=dt)<=0){b.trail=.028;wake(f);
      if(f.y<.35)smoke(V(f.x,.03,f.z),1,.4)}
     if(f.y<=.01&&!f.stun&&(f.dash>0||f.pursuit>0||v>6)&&(b.foot-=dt)<=0){b.foot=.055;put(0,V(f.x-f.vx*.03,.09,f.z-f.vz*.03),V(-f.vx*.12,.5,-f.vz*.12),R(.2,.34),R(.26,.42),here().dust,{grow:1.2,drag:3,spin:.3})}}
    this.burn(dt);

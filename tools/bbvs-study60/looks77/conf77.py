@@ -1,5 +1,7 @@
 # how each of the four is finished
-import worn77,worn88
+import worn77,worn88,worn90,worn91
+def gear_bos(*a): import gear91; return gear91.bos(*a)
+def prints_bos(*a): import print91; print91.prints_rim.C=getattr(prints_bos,'C',[]); return print91.bos(*a)
 def gear_ike(*a): import gear88; return gear88.ike(*a)
 def gear_lou(*a): import gear88; return gear88.lou(*a)
 def gear_jay(*a): import gear88; return gear88.jay(*a)
@@ -37,6 +39,37 @@ def gear_jb(h,inf,cm,gv,B,pl):
     """ear defenders and shooting glasses, made to his head"""
     import gear77,head75; from cfg77 import O; from geo77 import U
     d=np.load(O+h+'_h1.npz'); X=d['X']; lm=np.load(O+h+'w_lm.npy'); import json; S=json.load(open(f'{O}{h}w.json'))['S']; b0,b1,t0,t1=head75.EARBOX[h]; ye=(S-lm[[33,263],1].mean())/U; ey=(S-(t0+t1)/2)/U; ez=((b0+b1)/2-S/2)/U; m=(np.abs(X[:,1]-ey)<.02)&(np.abs(X[:,2]-ez)<.05); ex=np.abs(X[m,0]).max(); m=(np.abs(X[:,1]-ye)<.03)&(X[:,2]>ez+.15); half=np.abs(X[m,0]).max(); zf=X[(np.abs(X[:,1]-ye)<.03)&(np.abs(X[:,0])<.05),2].max()+1.0*cm; print('   ears at',round(ex,3),round(ey,3),round(ez,3),'glasses',round(ye,3),round(zf,3),round(half,3),'top',round(float(X[:,1].max()),3)); return gear77.defenders((ex-.25*cm,ey,ez),X[:,1].max(),cm)+gear77.visor(ye-.1*cm,zf,half,cm,(ey+1.6*cm,ez+1.0*cm))
+def sidebrow(v,c):
+    """the end of the brow is taken from the picture in front only, or it shows twice"""
+    m=np.zeros(c.shape,bool)
+    if v in('left','right'): x=np.arange(c.shape[1])[None]; x=x if v=='left' else c.shape[1]-1-x; r=np.arange(c.shape[0])[:,None]; m=(r>268)&(r<430)&(x>602)
+    return m
+def softbrow(y0,y1):
+    ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
+    return lambda P:ss(.080,.124,P[:,2])*ss(y0,y0+.030,P[:,1])*(1-ss(y1-.036,y1,P[:,1]))
+def sidebrow_t(v,c):
+    m=np.zeros(c.shape,bool)
+    if v in('left','right'): x=np.arange(c.shape[1])[None]; x=x if v=='left' else c.shape[1]-1-x; r=np.arange(c.shape[0])[:,None]; m=(r>238)&(r<402)&(x>602)
+    return m
+def evenhue(P,col,k=.65,r=.036):
+    """where one picture is redder than the next, the skin comes back to one tone"""
+    from scipy.spatial import cKDTree
+    i=np.random.default_rng(4).choice(len(P),min(len(P),24000),replace=False); t=cKDTree(P[i]); q=np.stack([np.log((col[i,0]+.002)/(col[i,1]+.002)),np.log((col[i,2]+.002)/(col[i,1]+.002))],1); d,j=t.query(P[i],k=140,workers=2); a=np.exp(-(d/r)**2); low=(q[j]*a[...,None]).sum(1)/a.sum(1)[:,None]; md=np.median(low,0); d,j=t.query(P,k=6,workers=2); a=1/(d+.002); lo=(low[j]*a[...,None]).sum(1)/a.sum(1)[:,None]; e=np.exp(-k*np.clip(lo-md,-.5,.5)); o=col.copy(); o[:,0]*=e[:,0]; o[:,2]*=e[:,1]; return o
+def face_tny(P,N,N2,col,ro,cl):
+    """the light band at the temples, where the front picture meets those from the side, goes"""
+    from bod77 import evenskin; from cfg77 import O
+    y=(1056-np.load(O+'tnyhw_lm.npy')[[13,14],1].mean())/1000.; f=(cl[:,0]>.6)&(P[:,1]>.26); i=np.where(f)[0]
+    if len(i)>5000: q=evenskin(P[i],col[i],np.ones(len(i)),None,k=.70,r=.034,floor=9.); q=evenhue(P[i],q); lip=np.clip(1-np.abs(P[i,0])/.11,0,1)*np.clip(1-np.abs(P[i,1]-y)/.055,0,1); w=(1-np.clip(lip*3,0,1))[:,None]; col=col.copy(); col[i]=col[i]*(1-w)+q*w; print('   face evened: texels',len(i))
+    return col,N2,ro
+def face_bos(P,N,N2,col,ro,cl):
+    """broad shade out of the cheeks, and dark hair on the skin under the beard so nothing light shines through it"""
+    import gear91; from gear77 import vn; from scipy.spatial import cKDTree; from bod77 import evenskin
+    f=(cl[:,0]>.6)&(P[:,1]>.26)&(P[:,2]>-.16); i=np.where(f)[0]
+    if len(i)>5000: q=evenskin(P[i],col[i],np.ones(len(i)),None,k=.62,r=.036,floor=9.); q=evenhue(P[i],q); lip=np.clip(1-np.abs(P[i,0])/.11,0,1)*np.clip(1-np.abs(P[i,1]-.425)/.055,0,1); w=(1-np.clip(lip*3,0,1))[:,None]; col=col.copy(); col[i]=col[i]*(1-w)+q*w
+    L=gear91.LAST
+    if L.get('M') is not None:
+        d,j=cKDTree(L['V']).query(P,k=4,workers=2); a=1/(d+.002)**2; m=(L['M'][j]*a).sum(1)/a.sum(1); u=np.clip((m-.42)/.22,0,1)*np.clip((.022-d[:,0])/.010,0,1)*(cl[:,0]>.2)*np.clip((.478-P[:,1])/.012,0,1); u=np.clip(u*1.5-(1-u)*vn(P/.0045)*.8,0,1)[:,None]; h=np.array([.0085,.0072,.0070])*(.7+.8*vn(P/.004))[:,None]; col=col*(1-u)+h*u; ro=ro*(1-u[:,0])+.7*u[:,0]; print('   hair on the skin under the beard: texels',int((u>.5).sum()))
+    return col,N2,ro
 def onebrow(v,c):
     """the brow of the side picture sits a little off the one in front: only the front counts"""
     import cv2
@@ -82,6 +115,12 @@ C={
   bodycfg=dict(fixup={'pants':belt_ti},blotch=.85,grain=('pants','top'),near={'top':3},hem={'top':dict(w=.0050)},level={'top':.30},ban={'pants':box77(dict(right=(636,530,722,622),left=(494,530,580,622),back=(601,674,621,754))),'top':box77(dict(right=(532,356,582,406),left=(634,356,684,406)))},relief={'skin':1.1,'top':1.15,'pants':1.15,'shoes':1.2})),
 'gpb':dict(elbow=('L','R'),worn=worn77.gpb,gear=gear_gp,beard=.40,lashes=dict(L=(.42,.62),low=.35),ring=-.20,tilt=-10.,tris=dict(top=4400,pants=5000,skin=6600),bodycfg=dict(paint={'top':{1:(134,34,43)}},prints=('top',),odd=9.,even=.12,clean={'top':lambda P:P[:,1]>.853},power={'skin':24.,'top':16.},grain=('pants','top'),trim={'top':(5,10)},hem={'top':dict(w=.0066)},level={'top':.35},levelin={'top':(.85,.022,lambda P,N:np.clip((.655-P[:,1])/.03,0,1)*np.clip((-N[:,2]+.45)/.3,0,1)),'pants':(.7,.026,lambda P,N:np.clip((np.abs(N[:,0])-.35)/.25,0,1)*np.clip((P[:,1]-.30)/.05,0,1)*np.clip((.56-P[:,1])/.03,0,1))},ban={'pants':gapban(nearhand(box77(dict(left=(552,1040,622,1086),right=(593,1040,663,1086))))),'top':box77(dict(back=(430,538,790,652),front=(420,598,800,640)))},relief={'skin':1.15,'top':1.1,'pants':1.15,'shoes':1.2})),
 'jbb':dict(chinhair=True,throat=.040,skinfix=(.80,.80,.95),headcfg=dict(face=fade_jb,gain=np.array([1.08,1.08,1.06])),worn=worn77.jbb,ring=-.13,tilt=-12.,gear=gear_jb,tris=dict(vest=5600,top=3000,pants=5200,skin=5600),bodycfg=dict(blotch=.85,clean={'top':lambda P:np.ones(len(P),bool),'vest':lambda P:P[:,1]>.862},grain=('pants','top'),hem={'top':dict(w=.0054),'vest':dict(w=.0046)},level={'top':.30,'pants':.2},ban={'pants':gapban(nearhand(lambda v,c:np.zeros(c.shape,bool)))},relief={'skin':1.15,'top':1.1,'pants':1.15,'vest':1.3,'shoes':1.2})),
+# ---- the new Tone: jersey over a hoodie, title belt, headphones and red locs
+'bos':dict(chinhair=True,throat=.030,skinfix=(.80,.76,.74),headcfg=dict(views=ALLV,crown=1,ban=sidebrow,softban=softbrow(.632,.750),face=face_bos,gain=np.array([.80,.76,.74])),headtris=11000,facecm=12.4,worn=worn91.bos,gear=gear_bos,beard=.30,ring=-.02,tilt=-14.,place=dict(s=.189,t=[.001,.8862,.0185]),tris=dict(top=7600,pants=5000,skin=3400),evenedge='top',shorter=(.570,.018),allow=dict(top=[1,2,7]),
+  bodycfg=dict(ban={'pants':gapban(lambda v,c:np.zeros(c.shape,bool))},pattern={'top':('back',(502,275,650,422))},ownpattern=1,hem={'top':dict(w=.0060)},stripe=(.42,.012,.016),fixup={'top':prints_bos},near={'top':5},blotch=.85,power={'skin':24.,'top':16.},grain=('pants',),relief={'skin':1.15,'top':1.15,'pants':1.2,'shoes':1.2})),
+# ---- the new Tony T: head, body, harness and rig as real pieces
+'tny':dict(chinhair=True,throat=.034,headcfg=dict(views=ALLV,crown=1,ban=sidebrow_t,softban=softbrow(.660,.812),face=face_tny),headtris=12000,lashes=dict(L=(.40,.58),low=.3),worn=worn90.tny,ring=-.13,tilt=-12.,tris=dict(top=4400,pants=5400,skin=6600),
+  bodycfg=dict(ban={'pants':gapban(lambda v,c:np.zeros(c.shape,bool))},near={'top':3},blotch=.85,power={'skin':24.,'top':16.},grain=('top','pants'),hem={'top':dict(w=.0058)},gloves=worn90.gloves,relief={'skin':1.15,'top':1.15,'pants':1.2,'shoes':1.2})),
 # ---- the five from the four-view sheets
 'saa':dict(chinhair=True,throat=.040,headcfg=dict(views=ALLV,crown=1),headtris=13000,lashes=dict(L=(.40,.58),low=.3),facecm=12.4,worn=worn88.saa,ring=-.13,tilt=-12.,tris=dict(top=4200,pants=5200,skin=5600),
   bodycfg=dict(ban={'pants':gapban(lambda v,c:np.zeros(c.shape,bool))},stripe=(.012,.27,.27),blotch=.85,power={'skin':24.,'top':16.},grain=('top','pants'),near={'top':4},level={'top':.72,'pants':.35},relief={'skin':1.15,'top':1.15,'pants':1.2,'shoes':1.2})),

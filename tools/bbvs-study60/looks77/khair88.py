@@ -76,6 +76,20 @@ def lou(c,rng):
         for i,(dy,th,x1,x2,y1,cf) in enumerate(((.030,1.62,.098,.108,c.chin-.330,.60 if sg<0 else 0.),(.026,1.84,.120,.132,c.chin-.300,.80 if sg<0 else .55),(.022,2.04,.146,.160,c.chin-.260,0. if sg<0 else .72),(.012,2.20,.166,.186,c.chin-.215,0.))):
             a=c.on(sg*th,c.ear[0]+dy,-.004); e=np.array([sg*(ex+.014+.007*i),c.ear[1]+.030,c.ear[2]-.012-.012*i]); s1=np.array([sg*(x1*.86+.004*i),ysh+.045,c.ear[2]+.012-.004*i]); s2=np.array([sg*x1,ysh-.035,.070-.012*i]); s3=np.array([sg*x2,y1,.104-.014*i]); P=c.out(curve([a,(a+e)/2+np.array([sg*.012,.0,0]),e,s1,s2,s3]),.0125,rounds=8); q=rng.uniform(.92,1.10); L.append(rope(P,K,w*q,t*q,length(P)/lobe,0. if i%2 else 1.,.60,rng,cuff=cf,th=sg*1.1))
     return pack_(L,col,1,K,(84,48),(9,7),[0,240,110,28,5,1.2,.5,.3],1.0,.0115,.24,shine=.45)
+def bos(c,rng):
+    """red twisted locs, dark where they come out from under the cap: down the back over the hood, and a bunch on each side from behind the headphones to the chest"""
+    L=[]; K=8; ysh=c.chin-.070; w,t=.0112,.0104; lobe=.0215; col=[rgb(15,10,10),rgb(48,13,12),rgb(118,20,16),rgb(156,34,24)]; ex=float(np.abs(c.skin[0][(np.abs(c.skin[0][:,1]-c.ear[0]+.02)<.02)&(np.abs(c.skin[0][:,2]-c.ear[2])<.03),0]).max()); em=(c.ear[0]+c.ear[1])/2; low=c.ear[1]
+    tn=lambda:float(np.clip(rng.normal(.15,.05),.05,.28))
+    def fall(th,y0,x1,y1,off,zb):
+        nape=low-.010; P=[c.on(th,y0,-.005)]; r=c.rad(th,y0)
+        for y in np.linspace(y0-.010,nape,5): r=max(r,c.rad(th,y)); f=np.clip((y0-y)/.03,0,1); P.append(np.array([np.sin(th)*(r+off*f),y,c.zc+np.cos(th)*(r+off*f)]))
+        p=P[-1]; P.append(np.array([p[0]*.5+x1*.5,nape*.5+ysh*.5,min(p[2],zb+.012)*.6+zb*.4])); P.append(np.array([x1,ysh-.06,zb])); P.append(np.array([x1*1.05,y1,zb+.012])); return c.out(curve(P),off,rounds=7)
+    for n,y0,span,dx,off,dz,dp,end in((10,low+.040,.98,.128,.0145,-.026,1.,c.chin-.345),(9,low+.022,.92,.112,.0090,-.010,.62,c.chin-.310)):
+        for i in range(n): u=(i/(n-1)-.5)*2; P=fall(np.pi+u*span,y0+rng.normal(0,.004),-u*dx+rng.normal(0,.005),end+.050*abs(u)**1.5+rng.uniform(-.030,.040),off,c.back+dz+.016*abs(u)); q=rng.uniform(.90,1.14); L.append(rope(P,K,w*q,t*q,length(P)/lobe,tn(),.66,rng,deep=dp))
+    for sg in(1,-1):      # beside the face: out from under the cap behind the headphones, forward over the shoulder
+        for i,(th,dy,x1,x2,y1) in enumerate(((1.80,.028,.082,.082,c.chin-.200),(1.92,.022,.098,.098,c.chin-.232),(2.02,.030,.114,.116,c.chin-.206),(2.12,.018,.130,.134,c.chin-.170),(1.98,.014,.092,.106,c.chin-.150))):
+            y1=y1+rng.uniform(-.016,.016); a=c.on(sg*th,low+dy,-.005); b=np.array([sg*(ex+.006+.003*i),low+.004,c.ear[2]-.040-.003*i]); e=np.array([sg*(ex+.016+.004*i),low-.030,c.ear[2]-.016-.006*i]); s1=np.array([sg*(x1*.90+.002*i),ysh+.038,c.ear[2]+.020-.004*i]); s2=np.array([sg*x1,ysh-.035,.074-.010*i]); s3=np.array([sg*x2,y1,.108-.013*i]); P=c.out(curve([a,(a+b)/2+np.array([sg*.004,0,-.004]),b,e,s1,s2,s3]),.0120 if i<4 else .0175,rounds=8); q=rng.uniform(.95,1.16); L.append(rope(P,K,w*q,t*q,length(P)/lobe,tn()*.8,.70,rng,th=sg*1.1,deep=1.))
+    print('   locs',len(L)); return pack_(L,col,2,K,(60,34),(9,6),[0,240,110,40,16,6.,3.,2.],1.2,.0130,.34,shine=.30,rub=.10,bend=.88,hang=.80)
 def ike(c,rng):
     """a mop of short thick dreads: up and back from the hairline, then falling to the sides and the nape. golden ends on his right and at the back"""
     L=[]; K=6; ctr=np.array([0,c.eye+.028,c.zc-.004]); col=[rgb(23,15,13),rgb(60,41,33),rgb(116,72,22),rgb(204,146,58)]

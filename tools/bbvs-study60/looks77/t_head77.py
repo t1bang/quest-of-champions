@@ -92,6 +92,31 @@ def start(k,V,H,F,m,verbose=True):
             if ax==2: CZ.append(p[None]); DZ.append([val-p[2]]); CY.append(p[None]); DY.append([y-p[1]])
             else:
                 for sg in(1,-1): pp=p*[sg,1,1]; CX.append(pp[None]); CY.append(pp[None]); DY.append([y-p[1]]); CX_=val*sg-pp[0]; DXR.append(CX_)
+    if c.get('dome'):      # a bald skull: its round top is matched by direction from the middle, not row by row, and the ears stand off as far as in the picture
+        top_=min(r for r in prof if not np.isnan(prof[r]).all()); rc=int(lm[[33,263],1].mean()-70); yT=(S-rc)/U; zT=(prof[rc][0]+prof[rc][1])/2; yS=float(inv(yT)); q0,q1=ring(yS,2,-1),ring(yS,2,1); zS=(q0[2]+q1[2])/2; p=X[skin_v]; md=np.abs(p[:,0])<.03; dz,dy=p[:,2]-zS,p[:,1]-yS; an_=np.degrees(np.arctan2(dy,dz)); rd=np.hypot(dz,dy); KL=Vw.im['left'][:,:,3]>128; n_=0; zz_=[]
+        lo_=[i_ for i_,(q,w) in enumerate(zip(CZ,DZ))]; keepz=[]      # row by row points of the dome go
+        for i_,(q,w) in enumerate(zip(CZ,DZ)):
+            qq=np.atleast_2d(q); keepz.append(not(len(qq)==1 and qq[0,1]>yS+.02 and i_>1))
+        CZ[:]=[q for q,k_ in zip(CZ,keepz) if k_]; DZ[:]=[q for q,k_ in zip(DZ,keepz) if k_]
+        def reach(K,cx,cy,ux,uy):
+            t=np.arange(20,900); xx=np.round(cx+ux*t).astype(int).clip(0,S-1); yy=np.round(cy-uy*t).astype(int).clip(0,S-1); q=np.where(K[yy,xx])[0]; return t[q.max()]/U
+        r10=int(lm[10,1]); f10s=float(np.degrees(np.arctan2(Q[10,1]-yS,Q[10,2]-zS))); f10t=float(np.degrees(np.arctan2((S-r10)/U-yT,prof[r10][1]-zT))); gang=lambda q:f10t+(q-f10s)*(180-f10t)/(180-f10s); print('  top of the forehead at',round(f10s,1),'->',round(f10t,1),'degrees')
+        for a_ in np.arange(f10s+10,180,6.):
+            w=md&(np.abs(an_-a_)<5)
+            if w.sum()<2: continue
+            i_=np.where(w)[0]; j_=i_[rd[i_].argmax()]; t_=np.radians(gang(an_[j_])); R_=np.mean([reach(KL,S/2+zT*U,rc,np.cos(t_),np.sin(t_)),reach(Vw.im['right'][:,:,3]>128,S/2-zT*U,rc,-np.cos(t_),np.sin(t_))]); CZ.append(p[j_][None]); DZ.append([zT+np.cos(t_)*R_-p[j_,2]]); CY.append(p[j_][None]); DY.append([yT+np.sin(t_)*R_-p[j_,1]]); n_+=1
+        ax_=np.degrees(np.arctan2(p[:,1]-yS,np.abs(p[:,0]))); rx=np.hypot(p[:,1]-yS,p[:,0]); KF=Vw.im['front'][:,:,3]>128
+        for a_ in np.arange(8,88,7.):
+            w=np.where(np.abs(ax_-a_)<4)[0]
+            if len(w)<2: continue
+            j_=w[rx[w].argmax()]; t_=np.radians(ax_[j_]); R_=np.mean([reach(KF,S/2,rc,np.cos(t_),np.sin(t_)),reach(KF,S/2,rc,-np.cos(t_),np.sin(t_))])
+            for sg in(1,-1): pp=np.array([abs(p[j_,0])*sg,p[j_,1],p[j_,2]]); CX.append(pp[None]); DXR.append(np.cos(t_)*R_*sg-pp[0]); CY.append(pp[None]); DY.append([yT+np.sin(t_)*R_-pp[1]])
+            n_+=1
+        hE=max((lambda x:(x[1]-x[0])/2/U)(runs(KF[r])) for r in range(int(t0),int(t1),4)); hS=half[int(t0)-30]; ex=np.abs(E[:,0]).max(); p_=ring(float(inv((S-(t0-62))/U)),0,1); sx=min(abs(p_[0]),float(np.percentile(np.abs(E[:,0]),8))+.004); wr_=np.array([(lambda x:(x[1]-x[0])/2/U if x is not None else np.nan)(runs(KF[r])) for r in range(S)]); 
+        for id_ in(rim,mi[rim]):
+            q=X[id_]; f_=np.clip((np.abs(q[:,0])-sx)/max(1e-3,ex-sx),0,1); hr_=np.minimum(hE,np.interp(S-ty_*U,np.arange(S)[~np.isnan(wr_)],wr_[~np.isnan(wr_)])+.004); tx=hS+f_*np.maximum(0,hr_-hS)
+            for a1,b1 in zip(q,tx*np.sign(q[:,0])): CX.append(a1[None]); DXR.append(b1-a1[0])
+        print('  dome: directions matched',n_,'ears reach',round(hE,3),'skull',round(float(hS),3),'template',round(float(ex),3),round(float(sx),3))
     if c.get('skiphair'):      # the skull under a big head of hair is in no picture: the usual skull, as wide and as deep as his face asks for
         i_=[127,356,234,454,162,389]; kx=float(np.mean(np.abs(G[i_,0]))/np.mean(np.abs(Q[i_,0]))); ez=X[rim,2].mean(); tz0=float(np.mean(tz)); nz=[1,2,164]; kz=float(np.clip((np.nanmean([prof[int(np.clip(lm[i,1],0,S-1))][1] for i in nz])-tz0)/(Q[nz,2].mean()-ez),.85,1.15)); n_=0
         for r in range(int(min(r for r in prof if not np.isnan(prof[r]).all()) if 0 else S-yg[0]*U),int(t0),14):

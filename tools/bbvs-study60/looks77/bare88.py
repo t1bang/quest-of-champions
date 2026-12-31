@@ -2,8 +2,8 @@
 from cfg77 import *
 import json,cv2
 G_=np.array([.3,.6,.1]); U=1000.
-RING={'saa':dict(left=(579,354,62),right=(639,353,62)),'ike':dict(left=(574,356,78),right=(652,356,78)),'jay':dict(left=(579,353,56),right=(630,353,56))}      # the closed arm holes: left out
-TOPROW={'saa':300,'ike':300,'jay':318,'jor':240,'lou':250}
+RING={'bos':dict(left=(597,348,66),right=(626,348,66)),'tny':dict(left=(573,325,66),right=(642,330,66)),'saa':dict(left=(579,354,62),right=(639,353,62)),'ike':dict(left=(574,356,78),right=(652,356,78)),'jay':dict(left=(579,353,56),right=(630,353,56))}      # the closed arm holes: left out
+TOPROW={'bos':275,'tny':246,'saa':300,'ike':300,'jay':318,'jor':240,'lou':250}
 def classes(k,Bv,o):
     J=json.load(open('/home/claude/n3/ref/cut88.json'))[k]; F=J['meta']['front']; hem=1170-(F[3]-F[2])*J['s']; S=Bv.S; r=np.arange(S)[:,None]; Y,X=np.mgrid[:S,:S]
     for v in Bv.cl:

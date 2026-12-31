@@ -17,28 +17,31 @@ void main(){float i=st.x,t=st.y,s=t*${K-1}.,k=min(floor(s),${K-2}.),f=s-k;vec3 a
  // flat locks take part of their light from the whole head of hair, so they read as one mass
  N0=normalize(cos(A)*b2*(H/max(W,1e-5)+mix(.10,.25,ring))+sin(A)*u);N0=normalize(N0+ou*(mix(.62,.12,ring)*max(sin(A),0.)));T0=T;P=p+b2*(cos(A)*W)+u*(sin(A)*H);O=P;q0=vec4(t,A,h.z,h.w);q1=vec4(length(D),W,o.w+2.*ring,cos(A));gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);}`;
  const SURF=` float t=q0.x,A=q0.y,tone=q0.z,seed=q0.w,len=q1.x,ring=step(1.5,q1.z),deep=q1.z-2.*ring;vec3 v=normalize(cameraPosition-P),N=normalize(N0),T=normalize(T0),B=cross(T,N);
- float near=1.-smoothstep(1.6,6.,distance(cameraPosition,P)),s1=n75(vec3(q1.w*4.6,sin(A)*4.6+seed*30.,t*len*7.+seed*40.)),s2=n75(vec3(q1.w*13.,sin(A)*13.-seed*20.,t*len*16.+seed*90.));
+ float near=1.-smoothstep(1.6,6.,distance(cameraPosition,P)),s1=n75(vec3(q1.w*4.6,sin(A)*4.6+seed*30.,t*len*7.+seed*40.)),s2=n75(vec3(q1.w*13.,sin(A)*13.-seed*20.,t*len*16.+seed*90.)),s3=near>.02?n75(vec3(q1.w*39.+seed*50.,sin(A)*39.,t*len*5.+seed*17.)):.5;
  // far away single hairs are finer than a pixel: they become one soft tone instead of glitter
- float far=1.-near;s1=mix(s1,.5,.72*far);s2=mix(s2,.5,far);
+ float far=1.-near;s1=mix(s1,.5,.72*far);s2=mix(s2,.5,far);s3=mix(s3,.5,far);
+ // a broad lock is made of two or three thinner ones that lie side by side and part towards the ends
+ float sb=q1.w*mix(1.55,.80,ring)+seed*7.+(s1-.5)*.30+.22*sin(t*6.+seed*20.),rf=fract(sb)-.5,rd=1.-4.*rf*rf,sg=sin(A)<0.?-1.:1.;
+ if(t>.45&&rd<smoothstep(.45,1.,t)*mix(.62,.40,ring))discard;
  // ends come apart into fine points
- float wd=abs(q1.w);if(t>.70&&mix(s1,s2,.55)<smoothstep(.70,1.02,t)*.92*mix(.42,1.,wd))discard;
+ float wd=abs(q1.w);if(t>.62&&mix(s1,mix(s2,s3,.55),.62)<smoothstep(.62,1.02,t)*.90*mix(.46,1.,wd))discard;
  // on the poster pages the paper outline follows the hair, not each loose end
  if(page77>.5&&t>.74+.16*s1)discard;
  // combed locks come out of the hair above strand by strand
- {float r0=mix(.10,.045,ring);if(t<r0&&mix(s1,s2,.5)>smoothstep(-.2*r0,r0,t)*1.05)discard;}
+ {float r0=mix(.20,.06,ring);if(t<r0&&mix(s1,mix(s2,s3,.6),.6)>smoothstep(-.2*r0,r0,t)*1.05)discard;}
  // the sides of a lock are single hairs too
- if(wd>.66&&s2<smoothstep(.66,1.,wd)*.80*near)discard;
- vec3 n=normalize(N+B*((s1-.5)*.75+(s2-.5)*.70*near)+T*((s2-.5)*.12));
- float g=smoothstep(.0,.30,t),g2=smoothstep(.35,1.,t+(seed-.5)*.3);vec3 C=mix(mix(hairA,hairB,g),hairC,g2);C=mix(C,hairD*(.62+.55*g2),tone*mix(1.,smoothstep(.10,.50,t+(s1-.5)*.12),ring));C*=(.62+.76*s1)*(1.-.34*near+.68*near*s2);
- float ao=mix(mix(.86,.42,ring),1.,smoothstep(.0,.20,t))*mix(.40,1.,deep)*(.70+.30*smoothstep(.15,.6,s1)),ro=.46,metal=0.,skin=0.;
- vec3 Ta=normalize(T+n*(-.10+(s1-.5)*.34)),Tb=normalize(T+n*(.16+(s2-.5)*.42));
+ if(wd>.56&&near>.02&&n75(vec3(q1.w*30.+seed*31.,sin(A)*30.,t*len*3.2+seed*9.))<smoothstep(.56,1.,wd)*.84*near)discard;
+ vec3 n=normalize(N+B*(rf*sg*mix(1.25,.80,ring)*(.45+.55*near)+(s1-.5)*.62+((s2-.5)*.62+(s3-.5)*.95)*near)+T*((s2-.5)*.12));
+ float g=smoothstep(.0,.30,t),g2=smoothstep(.35,1.,t+(seed-.5)*.3);vec3 C=mix(mix(hairA,hairB,g),hairC,g2);C=mix(C,hairD*(.62+.55*g2),tone*mix(1.,smoothstep(.10,.50,t+(s1-.5)*.12),ring));C*=(.62+.76*s1)*(1.-.34*near+.68*near*s2)*(1.-.42*near+.84*near*s3);
+ float ao=mix(mix(.86,.42,ring),1.,smoothstep(.0,.20,t))*mix(.40,1.,deep)*(.70+.30*smoothstep(.15,.6,s1))*mix(.50,1.,sqrt(rd)),ro=.46,metal=0.,skin=0.;
+ vec3 Ta=normalize(T+n*(-.10+(s1-.5)*.30+(s3-.5)*.34)),Tb=normalize(T+n*(.16+(s2-.5)*.42));
  float nv=dot(n,v);if(nv<.02){n=normalize(n+v*(.02-nv));nv=.02;}`;
  const has=h=>!!h?.hair,lo=()=>typeof compact55!=='undefined'&&compact55;
  function wear(t,h){off(t);const o=h.hair,K=o.K,all=o.n,q=bytes(o.res),k=o.unit,few=lo()?Math.min(all,o.few||all):all,n=few,px=new Float32Array(K*n*4),kd=new Float32Array(3*n*4),L=[];
   for(let i=0;i<n;i++){const l=o.locks[i],r=[];for(let j=0;j<K;j++)r.push(V(q[(i*K+j)*3]*k,q[(i*K+j)*3+1]*k,q[(i*K+j)*3+2]*k));L.push({a:l[0],b:l[1],m:l[2],r});kd.set([l[3]*(few<all?1.18:1),l[4],l[5],l[6],l[7],l[8],l[9],l[10],l[11],l[12],l[13],l[14]],i*12)}
   const tx=(d,w)=>{const x=new It.DataTexture(d,w,n,It.RGBAFormat,It.FloatType);x.minFilter=x.magFilter=It.NearestFilter;x.needsUpdate=true;return x},rope=tx(px,K),kind=tx(kd,3),c=o.col,C=a=>({value:new It.Color(...a)}),u={...t.real75.head.lit75.uniforms,rope:{value:rope},kind:{value:kind},hq:{value:new It.Vector4(0,0,0,1)},page77:{value:0},hairA:C(c[0]),hairB:C(c[1]),hairC:C(c[2]),hairD:C(c[3])},RP=o.rope?rope88.shader(o,K):null,vs=RP?RP.vs:VS(K);
-  const spec='float sp=D75(nh,ro)*V75(w1,nv,ro);if(skin>.01)sp=mix(sp,sp*.75+.22*D75(nh,ro*.62)*V75(w1,nv,ro*.62),skin);';if(!real75.F0.includes(spec))throw Error('hair light');
-  const F=(RP?RP.pre:'')+real75.F0.replace('/*SURF*/',RP?RP.surf:SURF).replace(spec,RP?`vec3 sp;if(metal>.5)sp=vec3(D75(nh,ro)*V75(w1,nv,ro));else{float th=dot(Ta,h),t2=dot(Tb,h);sp=vec3(pow(max(0.,1.-th*th),mix(14.,40.,near))*mix(.30,.85,near))*${(o.shine??1).toFixed(2)}+C*(pow(max(0.,1.-t2*t2),mix(5.,8.,near))*mix(4.,6.5,near))*${(o.shine??1).toFixed(2)};sp*=smoothstep(-.1,.35,nl)*mix(.12,1.,ao);}`:'float th=dot(Ta,h),t2=dot(Tb,h);vec3 sp=vec3(pow(max(0.,1.-th*th),mix(18.,64.,near))*mix(.42,1.7,near))+C*(pow(max(0.,1.-t2*t2),mix(5.,9.,near))*mix(5.5,10.,near));sp*=smoothstep(-.1,.35,nl)*mix(.25,1.,ao);').replaceAll('state.x','(state.x*.22)').replaceAll('state.y','(state.y*.35)').replaceAll('rimCue.','.25*rimCue.').replace('vec3(mix(.040,.030,skin))','vec3(.046)').replace('*mix(1.,.80,skin);}','*.42;}').replace('varying vec2 vuv;varying vec3 P,X0,Y0,O;varying float hem;\nuniform sampler2D tB,tN,tM;','varying vec3 P,N0,T0,O;varying vec4 q0,q1;varying vec2 q2;uniform vec3 hairA,hairB,hairC,hairD;uniform float page77;\n'.replace('varying vec2 q2;',RP?'varying vec2 q2;':''));
+  const spec='float sp=D75(nh,ro)*V75(w1,nv,ro);if(skin>.01)sp=mix(sp,sp*.75+.11*D75(nh,ro*.62)*V75(w1,nv,ro*.62),skin);';if(!real75.F0.includes(spec))throw Error('hair light');
+  const F=(RP?RP.pre:'')+real75.F0.replace('/*SURF*/',RP?RP.surf:SURF).replace(spec,RP?`vec3 sp;if(metal>.5)sp=vec3(D75(nh,ro)*V75(w1,nv,ro));else{float th=dot(Ta,h),t2=dot(Tb,h);sp=vec3(pow(max(0.,1.-th*th),mix(14.,40.,near))*mix(.30,.85,near))*${(o.shine??1).toFixed(2)}+C*(pow(max(0.,1.-t2*t2),mix(5.,8.,near))*mix(4.,6.5,near))*${(o.shine??1).toFixed(2)};sp*=smoothstep(-.1,.35,nl)*mix(.12,1.,ao);}`:'float th=dot(Ta,h),t2=dot(Tb,h);vec3 sp=vec3(pow(max(0.,1.-th*th),mix(18.,58.,near))*mix(.30,.98,near)*(.35+1.3*s3))+C*(pow(max(0.,1.-t2*t2),mix(5.,9.,near))*mix(4.6,7.6,near));sp*=smoothstep(-.1,.35,nl)*mix(.25,1.,ao);').replaceAll('state.x','(state.x*.22)').replaceAll('state.y','(state.y*.35)').replaceAll('rimCue.','.25*rimCue.').replace('vec3(mix(.040,.030,skin))','vec3(.046)').replace('*mix(1.,.57,skin);}','*.42;}').replace('varying vec2 vuv;varying vec3 P,X0,Y0,O;varying float hem;\nuniform sampler2D tB,tN,tM;','varying vec3 P,N0,T0,O;varying vec4 q0,q1;varying vec2 q2;uniform vec3 hairA,hairB,hairC,hairD;uniform float page77;\n'.replace('varying vec2 q2;',RP?'varying vec2 q2;':''));
   const near=geometry(n,lo()?o.segs[1]:o.segs[0],lo()?o.sides[1]:o.sides[0]),far=lo()?near:geometry(n,Math.round(o.segs[0]*(RP?.62:.56)),RP?Math.max(6,o.sides[0]-3):4);const m=new It.Mesh(near,new It.ShaderMaterial({uniforms:u,vertexShader:vs,fragmentShader:F}));m.frustumCulled=false;m.layers.enable(2);m.layers.enable(6);t.root.add(m);m.lit75=m.material;m.dark75=new It.ShaderMaterial({uniforms:u,vertexShader:vs,fragmentShader:'void main(){gl_FragColor=vec4(1.);}',colorWrite:false});
   const G=o.guides.map((g,gi)=>{const r=[];for(let j=0;j<K;j++)r.push(V(g[j*3],g[j*3+1],g[j*3+2]));const l=r.map((p,j)=>j?p.distanceTo(r[j-1]):0);return{r,l,far:l.reduce((a,b)=>a+b,0),P:r.map(()=>V()),Q:r.map(()=>V()),f:o.face?.[gi]||null,s:o.sway?.[gi]||0,d:V()}});
   t.lock77={o,K,L,G,m,rope,kind,px,near,far,t:-1,fresh:true,rp:!!RP}}

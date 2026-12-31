@@ -12,7 +12,7 @@ def sidepx(h,p):
     if h in NEWH: return (float(p[0]),float(np.interp(p[1],r[:,0],r[:,1])))
     return (1056-1-112-p[0],float(np.interp(p[1]+48,r[:,0],r[:,1])))
 for h,c in H.items():
-    head75.CH[h]=t_head.CH[h]=dict(ph=c['ph'],yaw=c['yaw'],hat=c.get('hat'),side={i:sidepx(h,p) for i,p in c.get('side',{}).items()},**{q:c[q] for q in('lid','eyeback','eyebig','sidegain','skiphair','eyefirm') if q in c}); head75.EARBOX[h]=c['ear']; t_head.CUT[h]=c['cut']; t_head.RIMR[h]=c['rimr']; t_head.RIMB[h]=c['rimb']; hprep.VM[h]={'left':c['rows'],'right':c['rows']}
+    head75.CH[h]=t_head.CH[h]=dict(ph=c['ph'],yaw=c['yaw'],hat=c.get('hat'),side={i:sidepx(h,p) for i,p in c.get('side',{}).items()},**{q:c[q] for q in('lid','eyeback','eyebig','sidegain','skiphair','eyefirm','dome') if q in c}); head75.EARBOX[h]=c['ear']; t_head.CUT[h]=c['cut']; t_head.RIMR[h]=c['rimr']; t_head.RIMB[h]=c['rimb']; hprep.VM[h]={'left':c['rows'],'right':c['rows']}
 _old=t_head.skip
 def skip(k,v,c):
     """hair that is only tied up for the picture is no part of the skull"""

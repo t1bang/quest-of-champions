@@ -33,12 +33,12 @@ def grown(c,a):
     k=c>=0; _,l=cv2.distanceTransformWithLabels((~k).astype(np.uint8),cv2.DIST_L2,5,labelType=cv2.DIST_LABEL_PIXEL); lut=np.zeros(l.max()+1,int); lut[l[k]]=c[k]; o=lut[l]; o[a<=.5]=-1; return o
 # ------------------------------------------------------------------ bodies
 S1=1216; BASE=S1-46; TALL=1066
-BODY={'jor':'jory','saa':'saan','ike':'ikemidas','lou':'loukane','jay':'jay'}; HEADS={'jorh':('jory',.78),'saah':('saan',.70),'ikeh':('ikemidas',.72),'louh':('loukane',.68),'jayh':('jay',.70)}
-UPPER={'lou':(2,)}
+BODY={'jor':'jory','saa':'saan','ike':'ikemidas','lou':'loukane','jay':'jay','tny':'tonyt','bos':'tone'}; HEADS={'bosh':('tone',.5),'tnyh':('tonyt',.5),'jorh':('jory',.78),'saah':('saan',.70),'ikeh':('ikemidas',.72),'louh':('loukane',.68),'jayh':('jay',.70)}
+UPPER={'lou':(2,)}; LOWER={'bos':(3,)}      # his title belt sits over the jersey
 def rmap(src,dst,S):
     s,d=np.asarray(src,float),np.asarray(dst,float); r=np.arange(S,dtype=float)+.5; f=np.interp(r,d,s); a=(s[1]-s[0])/(d[1]-d[0]); b=(s[-1]-s[-2])/(d[-1]-d[-2]); f=np.where(r<d[0],s[0]+(r-d[0])*a,f); return np.where(r>d[-1],s[-1]+(r-d[-1])*b,f)-.5
-def hemrow(c,y,h,up):
-    a=np.isin(c[:-1],up)&np.isin(c[1:],(3,7)); r,x=np.where(a); k=(r>y+.36*h)&(r<y+.62*h); return float(np.median(r[k])) if k.sum()>30 else None
+def hemrow(c,y,h,up,lo=(3,7)):
+    a=np.isin(c[:-1],up)&np.isin(c[1:],lo); r,x=np.where(a); k=(r>y+.36*h)&(r<y+.62*h); return float(np.median(r[k])) if k.sum()>30 else None
 def mirror(m,cx,rng=24):
     """the column a figure is symmetrical about"""
     best=(-1,cx); m=m.astype(np.uint8); W=m.shape[1]
@@ -59,7 +59,7 @@ def body(k,tag=''):
     if not tag:
         meta={}; 
         for n,(i,x,y,w,h) in zip(NAMES,b):
-            m=l==i; hem=hemrow(np.where(m,c,-1),y,h,UPPER.get(k,(1,))); e=mirror(m[:,max(0,x-60):x+w+60],w/2+min(60,x)) if n in('front','back') else (0,w/2+min(60,x)); meta[n]=[float(e[1]+max(0,x-60)),float(y),hem,float(y+h)]; print('  ',n,'middle',round(meta[n][0],1),'of',x+w/2,'sym',round(float(e[0]),3),'rows',y,hem,y+h)
+            m=l==i; hem=hemrow(np.where(m,c,-1),y,h,UPPER.get(k,(1,)),LOWER.get(k,(3,7))); e=mirror(m[:,max(0,x-60):x+w+60],w/2+min(60,x)) if n in('front','back') else (0,w/2+min(60,x)); meta[n]=[float(e[1]+max(0,x-60)),float(y),hem,float(y+h)]; print('  ',n,'middle',round(meta[n][0],1),'of',x+w/2,'sym',round(float(e[0]),3),'rows',y,hem,y+h)
         # both sides lie on each other
         L,R_=meta['left'],meta['right']; f2=lambda n,sg:cv2.warpAffine((l==b[NAMES.index(n)][0]).astype(np.uint8),np.float32([[sg*.25,0,150-sg*.25*meta[n][0]],[0,.25,-.25*meta[n][1]]]),(300,560),flags=cv2.INTER_NEAREST); A,B=f2('left',1),f2('right',-1); bst=max(((A&np.roll(B,d,1)).sum()/(A|np.roll(B,d,1)).sum(),d) for d in range(-20,21)); d=bst[1]*4/2; L[0]-=d; R_[0]-=d; print('   sides match',round(float(bst[0]),3),'moved',d); J[k]=dict(meta=meta,s=s); json.dump(J,open(P+'cut88.json','w'))
     meta=J[k]['meta']; s=J[k]['s']; F=meta['front']; dst=[BASE-TALL,BASE-(F[3]-F[2])*s,BASE]

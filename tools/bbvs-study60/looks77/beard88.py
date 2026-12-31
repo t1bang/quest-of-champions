@@ -20,7 +20,7 @@ def masks(h,gv):
     K=np.ones((5,5),np.uint8); return {v:(cv2.morphologyEx(cv2.morphologyEx(m.astype(np.uint8),cv2.MORPH_CLOSE,np.ones((11,11),np.uint8)),cv2.MORPH_OPEN,K)>0)&(gv.im[v][...,3]>128) for v,m in o.items()}
 def beard(h,inf,hX,hF,target=5200,log=False):
     b=B[h]; bset(h); gv=GV(h,'b'); M=masks(h,gv); G=gv.only(M,own=True,blur=b['blur']); rows=spanrows(gv,M,front=('front',),side=('left','right')); ok=rows[0]; r=np.where(ok)[0]; print('   beard rows',r.min(),r.max(),'width',round(float(np.nanmax(rows[1][:,1]-rows[1][:,0])),3),'depth',round(float(np.nanmin(rows[2][:,0])),3),round(float(np.nanmax(rows[2][:,1])),3)); c=carver(gv,M,hX,hF,deep={'front':.035,'left':.03,'right':.03}); V,F=solidform(gv,rows,p=b['p'],carve=c); V,F=wholes(V,F,.2); V,F=shape(G,V,F,log=log); V,F=wholes(V,F,.2); _,A0,_=lap(F,len(V))
-    for i in range(14): V=V+(.45 if i%2==0 else -.465)*(A0@V-V)
+    for i in range(b.get('sm',14)): V=V+(.45 if i%2==0 else -.465)*(A0@V-V)
     # the upper rim grows out of the skin: flush there, free further down
     hn=vnorm(hX,hF); t_=cKDTree(hX); q_=np.clip(np.abs(V[:,0])*U/b['hw'],0,1.2); yr=(gv.S-(b['y0']+(b['y1']-b['y0'])*np.maximum(q_**2,np.clip((b['z'][0]-V[:,2])/(b['z'][0]-b['z'][1]),0,1.3))))/U
     for _ in range(3):

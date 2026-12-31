@@ -6,7 +6,7 @@ import pack75,hashlib,os,json,pickle
 from pack75 import buf,geo,textures
 from extra75 import balls
 pack75.OUT=OUT=os.environ.get('LOOKOUT','/home/claude/w88/')
-ID={'kir':'windsay','tib':'ti','gpb':'souljagp','jbb':'jbiii','jor':'jory','saa':'saan','ike':'ikemidas','lou':'loukane','jay':'jay'}; SC={'kir':.975,'tib':.96,'gpb':1.025,'jbb':1.0,'jor':.985,'saa':1.0,'ike':1.03,'lou':1.01,'jay':1.0}
+ID={'kir':'windsay','tib':'ti','gpb':'souljagp','jbb':'jbiii','jor':'jory','saa':'saan','ike':'ikemidas','lou':'loukane','jay':'jay','tny':'tonyt','bos':'tone'}; SC={'bos':1.02,'tny':1.0,'kir':.975,'tib':.96,'gpb':1.025,'jbb':1.0,'jor':.985,'saa':1.0,'ike':1.03,'lou':1.01,'jay':1.0}
 def strip(p,ring,s,t,body=None):
     """a narrow hidden band under the neck's edge, so no light gets through"""
     X=p['X']*s+t; h=(X-ring['c'])@ring['ax']; F=p['F']; _,wi=np.unique(np.round(X,6),axis=0,return_inverse=True); wi=wi.ravel(); e=np.vstack([F[:,[0,1]],F[:,[1,2]],F[:,[2,0]]]); ew=np.sort(wi[e],1); key=ew[:,0].astype(np.int64)*(wi.max()+1)+ew[:,1]; _,inv,c=np.unique(key,return_inverse=True,return_counts=True); op=e[c[inv.ravel()]==1]; op=op[(np.abs(h[op])<.004).all(1)]

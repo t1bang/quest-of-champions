@@ -24,12 +24,12 @@ void main(){float i=st.x,t=st.y,s=t*${K-1}.,k=min(floor(s),${K-2}.),f=s-k;vec3 a
  float along=t*len,f1=n75(vec3(L.z*${o.rope===3?'3.2':'4.4'}+L.y*9.,along*46.+L.w*A,seed*90.)),f2=near>.01?n75(vec3(L.z*13.+L.y*17.,along*120.,seed*40.)):.5,f3=near>.01?n75(vec3(A*9.+s*2.,along*420.,seed*60.)):.5;f1=mix(.5,f1,.35+.65*near);f2=mix(.5,f2,near);f3=mix(.5,f3,near);
  // loose hairs: the outline is not a clean edge
  {float e=dot(N,v);if(near>.05&&cuff<.5&&e<${o.rope===1?'.16':'.30'}&&f3*.62+f2*.38>.30+e*${o.rope===1?'5.':'2.6'})discard;}
- float amp=${(o.bulge??.30).toFixed(3)}*${o.rope===3?'1.55':'1.75'};vec3 n=normalize(N-(B*clamp(dA*amp,-1.5,1.5)+T*clamp(ds*rw*amp,-1.6,1.6)-B*((f1-.5)*.55+(f2-.5)*${o.rope===1?'.55':'.75'})*(.35+.65*near)-T*((f3-.5)*${o.rope===1?'.22':'.60'})*near)*(1.-cuff));
+ float amp=${(o.bulge??.30).toFixed(3)}*${o.rope===3?'1.55':'1.75'};vec3 n=normalize(N-(B*clamp(dA*amp,-1.5,1.5)+T*clamp(ds*rw*amp,-1.6,1.6)-B*((f1-.5)*.55+(f2-.5)*${o.rope===1?'.62':'1.10'})*(.35+.65*near)-T*((f3-.5)*${o.rope===1?'.26':'1.05'})*near)*(1.-cuff));
  float ao=mix(.24,1.,smoothstep(.06,.70,H))*mix(.42,1.,deep)*mix(.50,1.,smoothstep(.0,.10,t)),ro=.52,metal=0.,skin=0.;
  ${o.rope===1?`// each of the three strands keeps its colour from the root to the end
  float ho=step(L.y+.5,tone),va=n75(vec3(floor(s-.86)+L.w*3.,seed*50.,L.y));vec3 C=mix(mix(hairA,hairB,f1),mix(hairC,hairD,f1*.75+.35*va),ho);C*=(.60+.80*f2)*(.78+.44*va);`
  :`// roots dark, ends in their own colour, with a ragged border
- float rag=n75(vec3(cos(A)*1.6+seed*20.,sin(A)*1.6,along*26.+seed*70.)),g=smoothstep(-.10,.10,t-tone+(rag-.5)*.30);vec3 C=mix(mix(hairA,hairB,smoothstep(.02,.45,t+(rag-.5)*.3)),mix(hairC,hairD,smoothstep(.0,.35,t-tone)*(.35+.65*rag)),g);C*=(.52+.96*mix(f1,f2,.5))*(.80+.40*rag);ro=.74;`}
+ float rag=n75(vec3(cos(A)*1.6+seed*20.,sin(A)*1.6,along*26.+seed*70.)),g=smoothstep(-.10,.10,t-tone+(rag-.5)*.30);vec3 C=mix(mix(hairA,hairB,smoothstep(.02,.45,t+(rag-.5)*.3)),mix(hairC,hairD,smoothstep(.0,.35,t-tone)*(.35+.65*rag)),g);C*=(.52+.96*mix(f1,f2,.5))*(.80+.40*rag);ro=.90;C*=.80+.40*n75(vec3(A*16.,along*240.,seed*33.));`}
  C*=mix(.42,1.,smoothstep(.08,.62,H));
  if(cuff>.01){float g=.5+.5*sin(A*14.),r2=.5+.5*sin(along*1500.);C=mix(C,vec3(.80,.43,.085)*(.80+.25*r2),cuff);ro=mix(ro,.24,cuff);metal=cuff;ao=mix(ao,1.,cuff);n=normalize(mix(n,normalize(N+T*(r2-.5)*.5),cuff));}
  vec3 dir=normalize(T-B*L.w*${o.rope===1?'.75':'.35'}),Ta=normalize(dir+n*(-.08+(f1-.5)*.30)),Tb=normalize(dir+n*(.14+(f2-.5)*.36));

@@ -11,6 +11,7 @@ const real75=(()=>{
   const m=new It.Matrix4();h.bq=[];h.bp=[];for(const k of body73.SLOT){const b=/^(Arm|Fore|Leg)[01]/.test(k)?k.slice(0,-2)+k.slice(-1):k,[P,R]=h.bind[b];m.set(R[0],R[1],R[2],0,R[3],R[4],R[5],0,R[6],R[7],R[8],0,0,0,0,1);h.bq.push(new It.Quaternion().setFromRotationMatrix(m));h.bp.push(V(...P))}
   for(const[,P]of h.extra||[]){h.bq.push(new It.Quaternion());h.bp.push(V(...P))}
   {const g=h.g[0],p=g.attributes.position.array,n=p.length/4,o=new Float32Array(n*4);for(let i=0;i<4*n;i++)o[i]=p[i]*g.ps;h.n=n;h.pos=o;h.a={skinIndex:{v:g.attributes.jx.array},skinWeight:{v:g.attributes.jw.array}}}
+  if(h.fist)h.fistq=body73.SLOT.map(k=>h.fist[k]?new It.Quaternion(...h.fist[k]):null);
   h.real=true;return h}
  async function get(n){let e;for(let i=0;i<2;i++)try{const r=await fetch(new URL(n,dir),{cache:i?'reload':'default'});if(!r.ok)throw Error('Network '+r.status);const type=n.endsWith('.avif')?{type:'image/avif'}:{},rd=r.body?.getReader?.();if(!rd)return await r.blob();const parts=[];let z=0;for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);z+=value.length;prog.set(n,z)}return new Blob(parts,type)}catch(x){e=x}throw e}
  async function pic(n,srgb){const b=await get(n);let im;try{im=await createImageBitmap(b,{colorSpaceConversion:'none',premultiplyAlpha:'none'})}catch{try{im=await createImageBitmap(b)}catch(x){real75.off=true;throw Error('This device cannot open '+n)}}const t=new It.Texture(im);t.flipY=false;t.generateMipmaps=true;t.minFilter=It.LinearMipmapLinearFilter;t.magFilter=It.LinearFilter;t.anisotropy=small()?2:8;if(srgb)t.colorSpace='srgb';t.needsUpdate=true;t.onUpdate=()=>{im.close?.()};return t}
@@ -48,7 +49,15 @@ void main(){
 }`.replace('normal.w75','hem75').replace('attribute vec4 jx,jw;','attribute vec4 jx,jw;attribute float hem75;');
  const TEX=` vec3 C=texture2D(tB,vuv).rgb,m=texture2D(tM,vuv).rgb,nt=texture2D(tN,vuv).xyz*2.-1.0039;float ao=m.x,ro=m.y,metal=smoothstep(.70,.92,m.z),skin=smoothstep(.12,.42,m.z)*(1.-smoothstep(.56,.72,m.z));
  vec3 X=normalize(X0),Y=normalize(Y0-X*dot(X,Y0)),Z=cross(X,Y),n=normalize(X*nt.x+Y*nt.y+Z*nt.z),v=normalize(cameraPosition-P);
- float nv=dot(n,v);if(nv<.02){n=normalize(n+v*(.02-nv));nv=.02;}`;
+ // skin has a soft sheen, no varnish. close up it shows its grain; from fight distance that is finer than a pixel and is left out
+ ro=mix(ro,min(1.,ro+.09),skin);
+ #ifdef GRAIN75
+ if(skin>.4){float k=(1.-smoothstep(.00038,.00120,length(fwidth(O))))*skin;if(k>.01){vec3 q=O*833.,p=O*333.+7.;float h0=abs(n75(q)*2.-1.),h1=abs(n75(p)*2.-1.);
+  vec3 g=(vec3(abs(n75(q+vec3(.17,0.,0.))*2.-1.),abs(n75(q+vec3(0.,.17,0.))*2.-1.),abs(n75(q+vec3(0.,0.,.17))*2.-1.))-h0)*.60+(vec3(abs(n75(p+vec3(.17,0.,0.))*2.-1.),abs(n75(p+vec3(0.,.17,0.))*2.-1.),abs(n75(p+vec3(0.,0.,.17))*2.-1.))-h1)*.42;
+  g=X*g.x+Y*g.y+Z*g.z;n=normalize(n-(g-n*dot(g,n))*k);ro=clamp(ro+((h0-.45)*.10+(n75(O*143.)-.5)*.12)*k,.06,1.);}}
+ #endif
+ // the inner side of cloth, seen where a hem gapes, lies in the dark
+ float nv=dot(n,v);{float bk=1.-smoothstep(-.45,-.12,nv);C*=1.-.62*bk;ao*=1.-.72*bk;}if(nv<.02){n=normalize(n+v*(.02-nv));nv=.02;}`;
  const FS0=`
 varying vec2 vuv;varying vec3 P,X0,Y0,O;varying float hem;
 uniform sampler2D tB,tN,tM;uniform highp sampler2D depthMap;uniform mat4 lightClip;uniform float castLight,matte,grime67,expo,mark75;
@@ -70,14 +79,14 @@ void main(){
  vec3 f0=mix(vec3(mix(.040,.030,skin)),C,metal),dif=C*(1.-metal),c=vec3(0.);float occ=min(1.,ao*1.05),sha=shade75(n);
  // soft skin: light creeps round the edge and comes back red
  vec3 wr=mix(vec3(.02),vec3(.34,.13,.085),skin);
- #define LIT(LD,LC,SH,WX) {vec3 l=LD;float nl=dot(n,l),w1=clamp(nl,0.,1.);if(nl>-.47){vec3 dl=clamp((nl+wr+WX)/(1.+wr+WX),0.,1.);dl*=dl*.35+.65;vec3 h=normalize(l+v);float nh=clamp(dot(n,h),0.,1.),vh=clamp(dot(v,h),0.,1.);float sp=D75(nh,ro)*V75(w1,nv,ro);if(skin>.01)sp=mix(sp,sp*.75+.22*D75(nh,ro*.62)*V75(w1,nv,ro*.62),skin);vec3 F=F75(f0,vh);c+=(LC)*(SH)*(dif*dl*.3183*(1.-F)+F*sp*w1);}}
+ #define LIT(LD,LC,SH,WX) {vec3 l=LD;float nl=dot(n,l),w1=clamp(nl,0.,1.);if(nl>-.47){vec3 dl=clamp((nl+wr+WX)/(1.+wr+WX),0.,1.);dl*=dl*.35+.65;vec3 h=normalize(l+v);float nh=clamp(dot(n,h),0.,1.),vh=clamp(dot(v,h),0.,1.);float sp=D75(nh,ro)*V75(w1,nv,ro);if(skin>.01)sp=mix(sp,sp*.75+.11*D75(nh,ro*.62)*V75(w1,nv,ro*.62),skin);vec3 F=F75(f0,vh);c+=(LC)*(SH)*(dif*dl*.3183*(1.-F)+F*sp*w1);}}
  LIT(sunD,sunC*1.38,mix(1.,sha,.94)*mix(.55,1.,ao),0.)
  LIT(keyD,vec3(1.22,1.13,1.03),mix(.35,1.,ao)*mix(.62,1.,sha),.12)
  {float e1=smoothstep(.0,.55,1.-nv);float rs=1.-.42*skin;LIT(rimA,rimC*(1.1+1.5*e1)*rs,mix(.25,1.,ao),0.) LIT(rimB,rimC*(.7+1.2*e1)*rs,mix(.25,1.,ao),0.)}
  float cloth0=(1.-metal)*(1.-skin)*smoothstep(.52,.72,ro);
  // sky and ground
  float up=n.y*.5+.5;vec3 amb=mix(gndC,skyC,up)*.62;vec3 mb=pow(vec3(occ),mix(vec3(1.),vec3(.72,.95,1.05),skin));c+=dif*amb*mb;
- {vec3 r=reflect(-v,n);vec2 ab;{vec4 q=ro*vec4(-1.,-.0275,-.572,.022)+vec4(1.,.0425,1.04,-.04);float a4=min(q.x*q.x,exp2(-9.28*nv))*q.x+q.y;ab=vec2(-1.04,1.04)*a4+q.zw;}float so=clamp(pow(nv+occ,exp2(-16.*ro-1.))-1.+occ,0.,1.);c+=room75(r,ro)*(f0*ab.x*(1.-.35*cloth0)+ab.y*(1.-.80*cloth0)*mix(1.,.38,smoothstep(.18,.50,ro)))*so*mix(.55,1.,sha)*mix(1.,.80,skin);}
+ {vec3 r=reflect(-v,n);vec2 ab;{vec4 q=ro*vec4(-1.,-.0275,-.572,.022)+vec4(1.,.0425,1.04,-.04);float a4=min(q.x*q.x,exp2(-9.28*nv))*q.x+q.y;ab=vec2(-1.04,1.04)*a4+q.zw;}float so=clamp(pow(nv+occ,exp2(-16.*ro-1.))-1.+occ,0.,1.);c+=room75(r,ro)*(f0*ab.x*(1.-.35*cloth0)+ab.y*(1.-.80*cloth0)*mix(1.,.38,smoothstep(.18,.50,ro)))*so*mix(.55,1.,sha)*mix(1.,.57,skin);}
  // cloth catches light on its fuzz
  float cloth=(1.-metal)*(1.-skin)*smoothstep(.62,.85,ro);c+=cloth*(dif*.75+.0025)*pow(1.-nv,3.)*(amb*1.6+rimC*.30)*occ;
  // the fight's own lights: blasts, beams, power
@@ -91,7 +100,7 @@ void main(){
  gl_FragColor=vec4(c,mark75);
  #include <colorspace_fragment>
 }`;
- const FS=FS0.replace('/*SURF*/',TEX);
+ const FS=FS0.replace('/*SURF*/',TEX),FSG='#define GRAIN75\n'+FS,skinFS=()=>small()?FS:FSG;
  // ---- the picture finish. per arena: how dim the stands are, how wide the light, its tint, how much the floor mirrors, lamp haze, exposure
  const vec=(a,b,c,d)=>new It.Vector4(a,b,c,d),FIN=[[.46,5.6,[.90,.98,1.10],.34,[0,0,0],.84,.85],[.42,5.6,[.92,.98,1.08],.07,[0,0,0],.92,.9],[.46,5.6,[1.02,.97,.96],.20,[0,0,0],.86,.85],[.40,5.0,[.86,.94,1.18],.30,[.10,.085,.07],1.0,.95],[.34,4.8,[.90,.90,1.16],.55,[.085,.07,.12],1.04,.95],[.34,4.8,[.92,.92,1.10],.55,[.08,.08,.10],.96,.9],[.30,4.2,[.86,.95,1.14],.16,[.105,.098,.088],1.02,.6,[.80,.66,.68],.27],[.44,5.6,[1.,.98,.99],.06,[0,0,0],.96,.95],[.42,5.4,[.97,.97,1.04],.10,[0,0,0],.96,.95],[.50,6.,[1.03,.99,.97],.03,[0,0,0],.86,.85]];
  const G={new75:{value:0},gloss75:{value:0},ground75:{value:1},deck75:{value:V(1,1,1)},expo75:{value:1},inv75:{value:new It.Matrix4()},vp75:{value:new It.Matrix4()},cam75:{value:V()},tint75:{value:V(1,1,1)},lampC75:{value:V()},pool75:{value:vec(0,0,6,.5)},foot75:{value:[0,1,2,3].map(()=>vec(0,9,0,0))},hip75:{value:[0,1].map(()=>vec(99,9,99,0))}},wp=V();
@@ -101,11 +110,11 @@ void main(){
  function fit(t){
   const h=store.get(t.profile.id);if(!h)return false;const bones=t.skinMesh.skeleton.bones;
   for(const n in h.bones){const b=bones.find(b=>b.name===n);if(b)b.position.fromArray(h.bones[n])}
-  body73.rig(t,h);const u=t.paint.uniforms,N4=()=>new It.Vector4(0,0,0,0),S=t.rig73.sway=N4();Object.assign(u,U,{dq73:{value:t.rig73.dq},sway73:{value:S},dent73:{value:N4()},push73:{value:N4()},tB:{value:h.tex[0]},tN:{value:h.tex[1]},tM:{value:h.tex[2]},pscale:{value:h.g[0].ps}});
+  body73.rig(t,h);t.rig73.fist=h.fistq;const u=t.paint.uniforms,N4=()=>new It.Vector4(0,0,0,0),S=t.rig73.sway=N4();Object.assign(u,U,{dq73:{value:t.rig73.dq},sway73:{value:S},dent73:{value:N4()},push73:{value:N4()},tB:{value:h.tex[0]},tN:{value:h.tex[1]},tM:{value:h.tex[2]},pscale:{value:h.g[0].ps}});
   if(!u.grime67)u.grime67={value:0};if(!u.rimCue)u.rimCue={value:new It.Vector4()};
   t.skinMesh.geometry.dispose();{const g=new It.BufferGeometry(),o=h.g[0];for(const n in o.attributes)g.setAttribute(n,o.attributes[n]);g.setIndex(o.index);g.boundingSphere=o.boundingSphere;t.skinMesh.geometry=g}if(t.garments51){for(const m of t.garments51){m.removeFromParent();m.geometry.dispose()}t.garments51=null}
-  t.paint.vertexShader=VS(2*t.rig73.ns,false);t.paint.fragmentShader=FS;t.paint.vertexColors=false;t.paint.side=It.DoubleSide;t.paint.needsUpdate=true;t.skinDepth.vertexShader=t.paint.vertexShader;t.skinDepth.vertexColors=false;t.skinDepth.side=It.DoubleSide;t.skinDepth.needsUpdate=true;
-  drop(t);const mk=(g,tx,extra={})=>new It.Mesh(g,new It.ShaderMaterial({uniforms:{...u,tB:{value:h.tex[tx]},tN:{value:h.tex[tx+1]},tM:{value:h.tex[tx+2]},pscale:{value:g.ps},...extra},vertexShader:VS(2*t.rig73.ns,true),fragmentShader:FS}));
+  t.paint.vertexShader=VS(2*t.rig73.ns,false);t.paint.fragmentShader=skinFS();t.paint.vertexColors=false;t.paint.side=It.DoubleSide;t.paint.needsUpdate=true;t.skinDepth.vertexShader=t.paint.vertexShader;t.skinDepth.vertexColors=false;t.skinDepth.side=It.DoubleSide;t.skinDepth.needsUpdate=true;
+  drop(t);const mk=(g,tx,extra={})=>new It.Mesh(g,new It.ShaderMaterial({uniforms:{...u,tB:{value:h.tex[tx]},tN:{value:h.tex[tx+1]},tM:{value:h.tex[tx+2]},pscale:{value:g.ps},...extra},vertexShader:VS(2*t.rig73.ns,true),fragmentShader:skinFS()}));
   const dark=v=>new It.ShaderMaterial({uniforms:v.uniforms,vertexShader:v.vertexShader,fragmentShader:'void main(){gl_FragColor=vec4(1.);}',colorWrite:false,side:It.DoubleSide});const face={value:new Float32Array(5)},look={value:new It.Vector2()},head=mk(h.g[1],3,{face75:face,fms:{value:h.g[1].ms},sway73:{value:N4()},look75:look,eyeA:{value:V(...h.eyes[0])},eyeB:{value:V(...h.eyes[1])}});head.frustumCulled=false;h.long=h.id==='oxmccoy'||!!h.beard;head.layers.enable(2);head.layers.enable(6);/* 6: the roster's own camera */t.root.add(head);head.lit75=head.material;head.dark75=dark(head.material);
   t.real75={h,head,face:face.value,look:look.value,w:[0,0,0,0,0],beard:h.long?{x:V(),v:V(),t:-1}:null,t:0,next:2+Math.random()*3};t.root.scale.setScalar(h.scale);t.uni73=h.scale;if(strand75.has(t.profile.id,h))strand75.wear(t,h);t.head.visible=false;body73.pose(t);return true}
  function drop(t){const r=t.real75;if(!r)return;r.head.removeFromParent();r.head.lit75.dispose();r.head.dark75.dispose();strand75.off(t);t.real75=null;t.head.visible=true}

@@ -29,3 +29,9 @@ Build from the Study 59 `index.html` or any later one; it only swaps the bundle 
 
 - `looks77/`: the second set of new fighters (Kirsten, Ti, Soulja GP, JB3), from pictures to game files. `conf77.py` holds what is special about each one, `make77.py` does the work, `pack77.py` writes the files, `style77.py` lays the loose hair that `src/lock77.js` moves. `old4.py` gave the first four the same mouths, lids and elbows.
 - `pictures77/`: the design pictures and their surface maps, made with open models on our own machine (see CREDITS.txt).
+
+- `looks90/`: the second pass over the 13 new-look fighters, run on their finished meshes just before packing: new cloth and skin under the arms, a body under every gap a camera can look into, necks that follow the skin they sit on, clean collars and jacket corners. `pack90.py <id>` does one fighter.
+
+- Tony T was rebuilt after that with a new face and a new outfit. `looks77/worn90.py` models what is worn over the clothes (harness, shoulder cap, chains, cross, pouches, gloves) and `looks90/cling90.py` keeps it on the cloth. `faces/<id>.webp` is a redrawn portrait: it takes the place of that fighter's old picture everywhere, `pics74.py` puts it in.
+
+- Tone Da Boss followed: `looks77/belt91.py` draws his title belt, `print91.py` what is printed on the jersey, `gear91.py` makes headphones, glasses, nose ring and the full beard, `worn91.py` lays belt, chain, cords, bracelet and watch on him, `hood91.py` gives the hood a clean hem. `sword91.py` is the blade on Tony T's back (`HARN['sword']=0` in `worn90.py` leaves it out). In `looks90/`, `crotch91.py` sews a clean strip into trousers whose legs touch and `strap91.py` makes the leather of the belt in one piece round the waist. All of these are drawn by the scripts, no pictures of brands or leagues are used.

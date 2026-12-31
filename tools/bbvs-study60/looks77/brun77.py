@@ -31,10 +31,18 @@ def ringtable(P,V,ring,h0,h1,med=True,n=36):
     for i in range(V.shape[1]): o[:,i]=np.interp(g,np.r_[g[ok]-2*np.pi,g[ok],g[ok]+2*np.pi],np.tile(o[ok,i],3))
     for _ in range(3): o=.5*o+.25*np.roll(o,1,0)+.25*np.roll(o,-1,0)
     gg=ring['g']; return np.stack([np.interp(gg,np.r_[g,g[0]+2*np.pi],np.r_[o[:,i],o[:1,i]]) for i in range(o.shape[1])],1)
+# the pictures of the whole body show a beard in front of the neck: the neck behind it runs straight down
+THROAT={'bos':dict(y0=.898,z=.0365,up=.05)}
+def nobeard(k,L,full):
+    o=THROAT[k]
+    for X,F in [(p['X'],p['F']) for p in L if p['name']=='skin']+[(full[0],full[1])]:
+        z=o['z']+o['up']*(X[:,1]-o['y0'])-.026*np.clip(np.abs(X[:,0])/.055,0,1.3)**2; m=(X[:,1]>o['y0']-.006)&(np.abs(X[:,0])<.072)&(X[:,2]>z); w=np.clip((X[:,1]-o['y0']+.006)/.008,0,1)*m; X[:,2]=X[:,2]*(1-w)+(z+.04*(X[:,2]-z))*w; _,A,_=lap(F,len(X)); near=grow(F,len(X),m,3)
+        for i in range(16): X[near]+=(.5*(A@X-X))[near]
+        print('   beard taken off the neck: corners',int(m.sum()))
 class Body:
     def __init__(s,k): s.k=k; s.Vw=bviews(k,k+'N'); s.r=fighter(k); hx=drop(s.r['X0'],s.r['F0'],s.r['W0'],s.r['W0'][:,HAND].sum(1)>.5); s.occ=cover(hx[0],hx[1],s.Vw)
     def build(s,ringat=.45,tilt=0.):
-        s.L,s.full=layers(s.k,s.Vw,s.r,s.occ); sk=s.L[-1]; h_=O+HEAD[s.k]+'_h0.npz'
+        s.L,s.full=layers(s.k,s.Vw,s.r,s.occ); sk=s.L[-1]; nobeard(s.k,s.L,s.full) if s.k in THROAT else None; h_=O+HEAD[s.k]+'_h0.npz'
         if os.path.exists(h_):
             pl=s.headbox(); d=np.load(h_); H=d['X']*pl['s']+np.array(pl['t']); Xs=neckbend(s.k,[sk['X']]+[L['X'] for L in s.L[:-1]]+[s.full[0]]+[c for L in s.L for c in L['C']],sk['F'],H,d['F'],s.r,ringat,tilt); sk['X']=Xs[0]; j=1
             for L in s.L[:-1]: L['X']=Xs[j]; j+=1

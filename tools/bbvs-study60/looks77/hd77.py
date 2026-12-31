@@ -3,7 +3,7 @@ import sys; sys.path[:0]=['/home/claude/n3/m4']
 from bod77 import *
 import fin_head,t_head,ann75,time
 from fin_head import make_head,eyecolor,rich,paint,ROUGH as RO0,tuck
-EY=fin_head.EYES; EY.update(kirh=('587f9e','1b3044'),tih=('5e3818','2a1408'),gph=('56707f','1f2e3a'),jbh=('4c2a15','1e0e06'),jorh=('5a3718','241106'),saah=('6b4524','2a1709'),ikeh=('4a2a14','1c0d06'),louh=('4f2d14','1e0e06'),jayh=('5c3a1c','24130a'))
+EY=fin_head.EYES; EY.update(kirh=('587f9e','1b3044'),tih=('5e3818','2a1408'),gph=('56707f','1f2e3a'),jbh=('4c2a15','1e0e06'),jorh=('5a3718','241106'),saah=('6b4524','2a1709'),ikeh=('4a2a14','1c0d06'),louh=('4f2d14','1e0e06'),jayh=('5c3a1c','24130a'),tnyh=('452612','1b0c06'),bosh=('4a2913','1c0d06'))
 from cfg77 import rich,Lazy
 import fine88
 def skinof(Vw,rows=(.35,.95),view='front'):
@@ -41,7 +41,10 @@ def bakehead(h,parts,Vw,cfg,T=2048):
     for i,p in enumerate(parts):
         yy,xx,t,w=texels(p['uv'],p['F'],T); f=p['F'][t]; M_=sp.csr_matrix((w.ravel().astype(np.float32),f.ravel().astype(np.int32),np.arange(0,3*len(f)+1,3)),(len(f),len(p['X']))); ev=lambda A:M_@A; P=ev(p['X']); N=nrm(ev(p['N'])); n=len(P)
         if p['kind']=='pic' and p['name'] in('skin','mouth'):
-            hx,hf,hn=p['hi']; N=nrm(nearcarry(hx,hn,hn,P,N)); col,dn,cl,see=paint(P,N,sX,sF,Vw,albS,detS,p['allow'],views=views,ban=cfg.get('ban'),front=cfg.get('front',300.)); cv_=ev(p['cav'][:,None])[:,0] if 'cav' in p else np.zeros(n); inn=(cv_>.5)|(p['name']=='mouth'); col,dn,see=crownfill(P,N,see,col,dn,cl,*(cfg['crown'] if isinstance(cfg['crown'],tuple) else ())) if cfg.get('crown') and p['name']=='skin' else (col,dn,see); see=np.where(inn,0,see); q=np.where(~inn)[0]
+            hx,hf,hn=p['hi']; N=nrm(nearcarry(hx,hn,hn,P,N)); col,dn,cl,see=paint(P,N,sX,sF,Vw,albS,detS,p['allow'],views=views,ban=cfg.get('ban'),front=cfg.get('front',300.));
+            if cfg.get('softban') is not None and p['name']=='skin':      # two ways to paint a place, one runs softly into the other
+                c0,d0,l0,s0=paint(P,N,sX,sF,Vw,albS,detS,p['allow'],views=views,ban=None,front=cfg.get('front',300.)); q_=cfg['softban'](P)[:,None]; col=col*q_+c0*(1-q_); dn=dn*q_+d0*(1-q_); cl=cl*q_+l0*(1-q_); see=see*q_[:,0]+s0*(1-q_[:,0])
+            cv_=ev(p['cav'][:,None])[:,0] if 'cav' in p else np.zeros(n); inn=(cv_>.5)|(p['name']=='mouth'); col,dn,see=crownfill(P,N,see,col,dn,cl,*(cfg['crown'] if isinstance(cfg['crown'],tuple) else ())) if cfg.get('crown') and p['name']=='skin' else (col,dn,see); see=np.where(inn,0,see); q=np.where(~inn)[0]
             if len(q): col[q],dn[q],cl[q]=fillfrom(P[q],N[q],see[q],[col[q],dn[q]*see[q,None],cl[q]])
             amp=cfg.get('amp',1.15); N2=nrm(N+dn*amp); cl/=np.maximum(1e-6,cl.sum(1,keepdims=True)); ro=cl@np.array(RO0[:8]); ro=ro*(1-cl[:,0])+cfg.get('skinrough',.52)*cl[:,0]; met=np.zeros(n); sk=np.maximum(cl[:,0],cl[:,5]*.55); red=np.clip((col[:,0]/np.maximum(.01,col[:,1])-1.9)*.8,0,1); ro-=.06*red*cl[:,0]; col=col*cfg.get('gain',np.ones(3))
             if inn.any(): m=inn; col[m]=np.array([.22,.035,.03])*(.4+.6*np.clip((P[m,2]-P[m,2].min())/max(1e-6,np.ptp(P[m,2])),0,1))[:,None]; ro[m]=.22; sk[m]=1; N2[m]=N[m]
