@@ -12,11 +12,42 @@ Fighter bodies
   The surface maps of Jory, Saan, Ike Midas, Lou Kane and Jay were made with
   YOSO-normal too.
 
-Fight motion
+Fight motion (moves, falls, get-ups and powers)
   Retargeted from the CMU Graphics Lab Motion Capture Database
   (mocap.cs.cmu.edu, free for all uses). BVH conversion by B. Hahne.
   Some moves from the OpenGame Game Character Database (opengame.io/gcd),
   used in this game under its own-game licence and reworked for our skeleton.
+
+  Martial arts takes from the Open Motion Project by the Advanced Computing
+  Center for the Arts and Design, The Ohio State University (ACCAD), licensed
+  under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/).
+  Changes: cut, repeated and fitted to our fighters.
+  Karate takes from "Multimodal dataset of 37 Kyokushin karate athletes" by
+  Agnieszka Szczesna, Monika Blaszczyszyn and Magdalena Pawlyta
+  (https://doi.org/10.6084/m9.figshare.12315629, CC0).
+  Side steps from "HOLD: Humanoid Omniskill Loco-manipulation Dataset", RAI
+  Institute and Boston Dynamics, October 2026,
+  https://github.com/rai-opensource/hold, licensed under CC BY 4.0
+  (https://creativecommons.org/licenses/by/4.0/). Changes: cut, repeated and
+  fitted to our fighters. The authors do not endorse this game.
+
+Forty-four of the fighters
+  Bodies, faces, clothes and hair: Made with Crayon Humans by Crayon
+  (https://github.com/hyp3rclaw/crayon-humans), licensed under CC BY 4.0
+  (https://creativecommons.org/licenses/by/4.0/).
+  Changes: new proportions, skulls, beards, prints, hats, glasses, jewellery and
+  dreads, fitted to the game's own skeleton, surfaces painted again and packed for
+  the web. Not endorsed by Crayon.
+  Their faces follow our own drawings, which were measured with MediaPipe Face
+  Landmarker by Google (Apache License 2.0) and enlarged with Real-ESRGAN,
+  Copyright (c) 2021 Xintao Wang (BSD 3-Clause License).
+
+The crowd
+  Made with Crayon Humans by Crayon (https://github.com/hyp3rclaw/crayon-humans),
+  licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
+  Changes: made lighter and recoloured for the game.
+  They move with recordings from the Microsoft Rocketbox library (MIT License,
+  below), the CMU database and Mesh2Motion (CC0).
 
 Rendering
   three.js, Copyright (C) 2010-2025 three.js authors (MIT License).
@@ -25,3 +56,24 @@ Rendering
 
 Characters, portraits, clothing, hair, stages, effects and code
   Big Bang Interactive.
+
+Microsoft Rocketbox
+  MIT License, Copyright (c) 2020 Microsoft
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy
+  of this software and associated documentation files (the "Software"), to deal
+  in the Software without restriction, including without limitation the rights
+  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+  copies of the Software, and to permit persons to whom the Software is
+  furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included in all
+  copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+  SOFTWARE.

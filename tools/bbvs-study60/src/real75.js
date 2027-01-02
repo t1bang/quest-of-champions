@@ -22,6 +22,8 @@ const real75=(()=>{
  const PLACE=[L([3.0,2.75,2.4],[.50,.60,.78],[.34,.29,.24],[1.5,1.6,1.9]),L([3.1,2.7,2.2],[.52,.60,.74],[.36,.30,.24],[1.6,1.6,1.8]),L([2.9,2.7,2.5],[.52,.60,.76],[.32,.30,.27],[1.5,1.6,1.9]),L([2.8,2.6,2.5],[.55,.58,.68],[.36,.32,.30],[1.4,1.6,2.0]),L([2.5,2.35,2.65],[.36,.42,.62],[.26,.22,.29],[1.6,1.7,2.8]),L([2.7,2.5,2.45],[.40,.42,.56],[.30,.25,.26],[2.3,1.6,1.9]),L([3.1,2.85,2.5],[.42,.46,.56],[.36,.24,.20],[1.7,1.9,2.3]),L([3.2,2.7,2.0],[.54,.60,.72],[.40,.32,.22],[1.8,1.5,1.3]),L([3.1,2.8,2.3],[.52,.62,.76],[.36,.32,.24],[1.6,1.6,1.7]),L([2.7,2.6,2.6],[.52,.56,.70],[.34,.31,.32],[1.4,1.6,2.0])];
  const U={sunD:{value:V(.4,.8,.4)},sunC:{value:new It.Color()},skyC:{value:new It.Color()},gndC:{value:new It.Color()},rimC:{value:new It.Color()},keyD:{value:V()},rimA:{value:V()},rimB:{value:V()},expo:{value:1},mark75:{value:1}},cx=V(),cy=V(),cz=V(),cg=new It.Color();
  function light(){const p=ja.place??0,o=PLACE[p]||PLACE[0],d=[2.2,-2.59,2.5,1.1,2.25,1.2,2.1,2.7,1.15,-2.36][p]+(p>=4&&p<=6?.43*Math.sin(wn*.68):0);U.sunD.value.set(6.5*Math.cos(d),10.94,6.5*Math.sin(d)).normalize();U.sunC.value.copy(o.s);U.skyC.value.copy(o.k);{const c=U.skyC.value,y=c.r*.3+c.g*.6+c.b*.1;c.lerp(cg.setRGB(y,y,y),.45)}U.gndC.value.copy(o.g);U.rimC.value.copy(o.r);U.expo.value=o.e*.74;
+  // the select screen is a photo studio: white light, so nobody's skin turns orange
+  if(Es.active&&ve==='menu'){U.sunC.value.setRGB(2.55,2.62,2.80);U.skyC.value.setRGB(.66,.70,.80);U.gndC.value.setRGB(.44,.43,.47);U.rimC.value.setRGB(1.9,2.,2.3);U.expo.value=.80}
   Je.matrixWorld.extractBasis(cx,cy,cz);U.keyD.value.copy(cx).multiplyScalar(-.55).addScaledVector(cy,.55).addScaledVector(cz,.75).normalize();U.rimA.value.copy(cx).multiplyScalar(.86).addScaledVector(cy,.38).addScaledVector(cz,-.52).normalize();U.rimB.value.copy(cx).multiplyScalar(-.88).addScaledVector(cy,.30).addScaledVector(cz,-.62).normalize()}
  const VS=(ns,head)=>`#define NS75 ${ns}
 ${head?'#define HEAD75':''}
@@ -47,7 +49,7 @@ void main(){
  if(push73.w>0.){vec3 r=world.xyz-modelMatrix[3].xyz-dent73.xyz;float e2=dot(r,r),g=exp(-e2*34.),e1=sqrt(e2);world.xyz+=push73.xyz*g+normalize(cross(X0,Y0)*normal.z+X0*normal.x+Y0*normal.y)*length(push73.xyz)*.5*sin(e1*34.-push73.w*46.)*exp(-e1*7.)*(1.-g);}
  gl_Position=projectionMatrix*viewMatrix*world;P=world.xyz;
 }`.replace('normal.w75','hem75').replace('attribute vec4 jx,jw;','attribute vec4 jx,jw;attribute float hem75;');
- const TEX=` vec3 C=texture2D(tB,vuv).rgb,m=texture2D(tM,vuv).rgb,nt=texture2D(tN,vuv).xyz*2.-1.0039;float ao=m.x,ro=m.y,metal=smoothstep(.70,.92,m.z),skin=smoothstep(.12,.42,m.z)*(1.-smoothstep(.56,.72,m.z));
+ const TEX=` vec3 C=texture2D(tB,vuv).rgb,m=texture2D(tM,vuv).rgb,nt=texture2D(tN,vuv).xyz*2.-1.0039;dull75=smoothstep(.025,.065,m.z)*(1.-smoothstep(.115,.15,m.z));float ao=m.x,ro=m.y,metal=smoothstep(.70,.92,m.z),skin=smoothstep(.12,.42,m.z)*(1.-smoothstep(.56,.72,m.z));
  vec3 X=normalize(X0),Y=normalize(Y0-X*dot(X,Y0)),Z=cross(X,Y),n=normalize(X*nt.x+Y*nt.y+Z*nt.z),v=normalize(cameraPosition-P);
  // skin has a soft sheen, no varnish. close up it shows its grain; from fight distance that is finer than a pixel and is left out
  ro=mix(ro,min(1.,ro+.09),skin);
@@ -72,21 +74,21 @@ const vec2 T75[8]=vec2[8](vec2(-.33,.94),vec2(.89,.34),vec2(-.78,-.42),vec2(.28,
 float shade75(vec3 n){if(castLight<.5||(lightClip[0][0]==1.&&lightClip[1][1]==1.))return 1.;vec4 q=lightClip*vec4(P+n*.022,1.);vec3 s=q.xyz/q.w*.5+.5;if(any(greaterThan(abs(s.xy-.5),vec2(.495))))return 1.;float r=6.2832*fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584)))),c=cos(r),i=sin(r),v=0.;mat2 m=mat2(c,i,-i,c);for(int k=0;k<4;k++)v+=step(s.z-.0011,texture2D(depthMap,s.xy+m*T75[k]*.0032).x);if(v<.5||v>3.5)return v*.25;for(int k=4;k<8;k++)v+=step(s.z-.0011,texture2D(depthMap,s.xy+m*T75[k]*.0032).x);return v*.125;}
 // what a surface mirrors: sky over ground, a bright strip where the sun and the arena lamps are
 vec3 room75(vec3 r,float ro){float w=mix(.12,.75,ro);vec3 c=mix(gndC*.62,skyC*.95,smoothstep(-w,w,r.y));float k=mix(90.,2.4,sqrt(ro)),g=mix(3.2,.55,sqrt(ro));c+=sunC*g*.34*exp(k*(dot(r,sunD)-1.));c+=vec3(1.05,1.0,.95)*g*.85*exp(k*.55*(dot(r,keyD)-1.));c+=rimC*g*.42*(exp(k*.5*(dot(r,rimA)-1.))+exp(k*.5*(dot(r,rimB)-1.)));return c;}
-void main(){
+void main(){float dull75=0.;
 /*SURF*/
  float wet=0.;if(grime67>.02){float g=.55*n75(O*vec3(17.,12.,17.))+.45*n75(O*41.+4.),low=1.-smoothstep(.2,1.3,O.y),t=.86-grime67*(.24+.10*low),s=smoothstep(t-.10,t+.10,g);C=mix(C,C*vec3(.50,.42,.36)+vec3(.018,.012,.007),s*.7*(1.-metal*.5));ro=mix(ro,min(1.,ro+.25),s*(1.-skin));wet=skin*grime67*(1.-s)*.5;}
  ro=clamp(ro-wet*.18,.06,1.);
  vec3 f0=mix(vec3(mix(.040,.030,skin)),C,metal),dif=C*(1.-metal),c=vec3(0.);float occ=min(1.,ao*1.05),sha=shade75(n);
  // soft skin: light creeps round the edge and comes back red
  vec3 wr=mix(vec3(.02),vec3(.34,.13,.085),skin);
- #define LIT(LD,LC,SH,WX) {vec3 l=LD;float nl=dot(n,l),w1=clamp(nl,0.,1.);if(nl>-.47){vec3 dl=clamp((nl+wr+WX)/(1.+wr+WX),0.,1.);dl*=dl*.35+.65;vec3 h=normalize(l+v);float nh=clamp(dot(n,h),0.,1.),vh=clamp(dot(v,h),0.,1.);float sp=D75(nh,ro)*V75(w1,nv,ro);if(skin>.01)sp=mix(sp,sp*.75+.11*D75(nh,ro*.62)*V75(w1,nv,ro*.62),skin);vec3 F=F75(f0,vh);c+=(LC)*(SH)*(dif*dl*.3183*(1.-F)+F*sp*w1);}}
+ #define LIT(LD,LC,SH,WX) {vec3 l=LD;float nl=dot(n,l),w1=clamp(nl,0.,1.);if(nl>-.47){vec3 dl=clamp((nl+wr+WX)/(1.+wr+WX),0.,1.);dl*=dl*.35+.65;vec3 h=normalize(l+v);float nh=clamp(dot(n,h),0.,1.),vh=clamp(dot(v,h),0.,1.);float sp=D75(nh,ro)*V75(w1,nv,ro);if(skin>.01)sp=mix(sp,sp*.75+.11*D75(nh,ro*.62)*V75(w1,nv,ro*.62),skin);sp*=1.-.62*dull75;vec3 F=F75(f0,vh);c+=(LC)*(SH)*(dif*dl*.3183*(1.-F)+F*sp*w1);}}
  LIT(sunD,sunC*1.38,mix(1.,sha,.94)*mix(.55,1.,ao),0.)
  LIT(keyD,vec3(1.22,1.13,1.03),mix(.35,1.,ao)*mix(.62,1.,sha),.12)
  {float e1=smoothstep(.0,.55,1.-nv);float rs=1.-.42*skin;LIT(rimA,rimC*(1.1+1.5*e1)*rs,mix(.25,1.,ao),0.) LIT(rimB,rimC*(.7+1.2*e1)*rs,mix(.25,1.,ao),0.)}
  float cloth0=(1.-metal)*(1.-skin)*smoothstep(.52,.72,ro);
  // sky and ground
  float up=n.y*.5+.5;vec3 amb=mix(gndC,skyC,up)*.62;vec3 mb=pow(vec3(occ),mix(vec3(1.),vec3(.72,.95,1.05),skin));c+=dif*amb*mb;
- {vec3 r=reflect(-v,n);vec2 ab;{vec4 q=ro*vec4(-1.,-.0275,-.572,.022)+vec4(1.,.0425,1.04,-.04);float a4=min(q.x*q.x,exp2(-9.28*nv))*q.x+q.y;ab=vec2(-1.04,1.04)*a4+q.zw;}float so=clamp(pow(nv+occ,exp2(-16.*ro-1.))-1.+occ,0.,1.);c+=room75(r,ro)*(f0*ab.x*(1.-.35*cloth0)+ab.y*(1.-.80*cloth0)*mix(1.,.38,smoothstep(.18,.50,ro)))*so*mix(.55,1.,sha)*mix(1.,.57,skin);}
+ {vec3 r=reflect(-v,n);vec2 ab;{vec4 q=ro*vec4(-1.,-.0275,-.572,.022)+vec4(1.,.0425,1.04,-.04);float a4=min(q.x*q.x,exp2(-9.28*nv))*q.x+q.y;ab=vec2(-1.04,1.04)*a4+q.zw;}float so=clamp(pow(nv+occ,exp2(-16.*ro-1.))-1.+occ,0.,1.);c+=room75(r,ro)*(f0*ab.x*(1.-.35*cloth0)+ab.y*(1.-.80*cloth0)*mix(1.,.38,smoothstep(.18,.50,ro)))*so*mix(.55,1.,sha)*mix(1.,.57,skin)*(1.-.72*dull75);}
  // cloth catches light on its fuzz
  float cloth=(1.-metal)*(1.-skin)*smoothstep(.62,.85,ro);c+=cloth*(dif*.75+.0025)*pow(1.-nv,3.)*(amb*1.6+rimC*.30)*occ;
  // the fight's own lights: blasts, beams, power
@@ -129,11 +131,11 @@ void main(){
   if(b.t<0||wn-b.t>.3||wn<b.t){b.x.copy(bT);b.v.set(0,0,0)}b.t=wn;const n=Math.max(1,Math.ceil(dt*120)),h=dt/n;bS.set(0,-1,0).lerp(bD,.62).normalize().multiplyScalar(L).add(bA);for(let i=0;i<n;i++){b.v.addScaledVector(bT.copy(bS).sub(b.x),h*150);b.v.multiplyScalar(Math.exp(-h*9));b.x.addScaledVector(b.v,h)}
   bT.copy(b.x).sub(bA);const m=bT.length()||1;bT.multiplyScalar(L/m).add(bA).sub(bA.addScaledVector(bD,L));const q=bT.length();if(q>.16)bT.multiplyScalar(.16/q);bT.applyQuaternion(bQ.invert()).divideScalar(t.root.scale.x);bT.z=Math.max(bT.z,-.035);t.real75.head.lit75.uniforms.sway73.value.set(bT.x,bT.y,bT.z,0)}
  // close cameras aim at a set height; a ducking head would slip out of the picture, so the frame follows the face
- const aE=V(),aD=V();let aim=0,held=0,near=null;const unaim=()=>{if(held){Je.position.y-=held;held=0;Je.updateMatrixWorld()}};
+ const aE=V(),aD=V(),aR=V(),aS=V();let aim=0,held=0,near=null,slide=0,slid=0;const unaim=()=>{if(held||slid){Je.position.y-=held;if(slid)Je.position.sub(aS);held=slid=0;Je.updateMatrixWorld()}};
  const aL=V(99,99,99);function follow(dt){let best=null,bd=2.7;Je.getWorldDirection(aD);for(const t of Ht)if(t.real75&&t.root.visible&&t.skinMesh.visible){t.head.getWorldPosition(aE);aE.y+=.03;const d=aE.distanceTo(Je.position);if(d<bd&&d>.3&&aE.sub(Je.position).divideScalar(d).dot(aD)>.70){bd=d;best=t}}
-  let want=0;if(best){best.head.getWorldPosition(aE);aE.y+=.03;const off=aE.y-Je.position.y-aD.y*bd,half=Math.tan(Je.fov*Math.PI/360)*bd;
+  let want=0,wide=0;if(best){/* an upright screen is narrow: the face must not leave it at the side either */if(bd<1.75){best.head.getWorldPosition(aE).sub(Je.position);aR.setFromMatrixColumn(Je.matrixWorld,0);const x=aE.dot(aR),W=Math.tan(Je.fov*Math.PI/360)*bd*Je.aspect*(Je.aspect<1?.12:.34);wide=Math.sign(x)*Math.max(0,Math.abs(x)-W)}best.head.getWorldPosition(aE);aE.y+=.03;const off=aE.y-Je.position.y-aD.y*bd,half=Math.tan(Je.fov*Math.PI/360)*bd;
    if(bd<1.75){want=cl(off,-.55,.35);want=Math.sign(want)*Math.max(0,Math.abs(want)-.04)*.92}else if(fin65?.on)want=cl(off-half*.50,0,.45)}
-  const cut=aL.distanceToSquared(Je.position)>.35;aL.copy(Je.position);if(best!==near||cut)aim=want;near=best;aim+=(want-aim)*(1-Math.exp(-dt*14));if(best&&Math.abs(aim)>.002){held=aim;Je.position.y+=aim;Je.updateMatrixWorld()}}
+  const cut=aL.distanceToSquared(Je.position)>.35;aL.copy(Je.position);if(best!==near||cut){aim=want;slide=wide}near=best;aim+=(want-aim)*(1-Math.exp(-dt*14));slide+=(wide-slide)*(1-Math.exp(-dt*14));if(best&&Math.abs(slide)>.002){slid=1;aS.copy(aR).multiplyScalar(slide);Je.position.add(aS);Je.updateMatrixWorld()}if(best&&Math.abs(aim)>.002){held=aim;Je.position.y+=aim;Je.updateMatrixWorld()}}
  let sig=null,last=-1;function frame(){unaim();const o=on();if(!sig){const S=df.parent||df;sig=['Skywalk • personal signatures','T1 • signature ink','Zenith • contact and air'].map(n=>S.getObjectByName(n)).filter(Boolean);if(sig.length<3)sig=null}if(sig)for(const m of sig)m.layers.mask=o?0:1;swoosh75.frame(o);lamps(o);const dt=last<0?0:cl(wn-last,0,.05);last=wn;if(o)follow(dt);light();for(const t of Ht)if(t.real75){t.head.visible=false;mood(t,dt);swing(t,dt);strand75.step(t,dt)}}
  // the showcase draws one fighter on his own: same light, same face, beard and hair as in a fight
  let labT=-1;function lab(){const dt=labT<0?0:cl(wn-labT,0,.05);labT=wn;light();for(const t of Ht)if(t.real75&&t.root.visible){t.head.visible=false;mood(t,dt);swing(t,dt);strand75.step(t,dt)}}
